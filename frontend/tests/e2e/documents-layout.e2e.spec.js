@@ -86,6 +86,9 @@ test('planner navigation starts at the top and keeps the main menu above the sti
   await menu.locator('a[href="/cutting"]').focus();
   await expect(menu.locator('a[href="/cutting"]')).toHaveCSS('outline-style', 'solid');
   for (const route of ['/cutting', '/sheet-cutting', '/tile-layout']) {
+    if (await menu.locator('.app-nav-menu').isVisible()) {
+      await menu.locator('.app-nav-menu').click();
+    }
     await menu.locator(`a[href="${route}"]`).click();
     await expect(steps).toBeVisible();
     await expect(page.locator('h1')).toBeFocused();
@@ -108,7 +111,9 @@ test('planner navigation starts at the top and keeps the main menu above the sti
         await page.screenshot({ path: testInfo.outputPath(`sticky-navigation-${width}.png`) });
       }
     }
+    await menu.locator('.app-nav-menu').click();
     await page.locator('#language-select').selectOption('nb-NO');
+    await page.keyboard.press('Escape');
     await expect.poll(async () => {
       const nav = await menu.boundingBox();
       return Math.abs((await steps.boundingBox()).y - nav.height);

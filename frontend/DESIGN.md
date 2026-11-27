@@ -1,6 +1,6 @@
 ---
 name: Partsible
-description: The self-hosted README — a plain, warm open-source homepage with one amber signal, for a cutting-plan tool that proves itself with a real diagram.
+description: The self-hosted README — warm paper by day, crisp charcoal and vivid orange by night, with aligned structure and restrained interaction.
 colors:
   ground: "#fafaf7"
   ground-2: "#f2efe6"
@@ -14,6 +14,11 @@ colors:
   accent: "#a34f18"
   accent-ink: "#ffffff"
   accent-bg: "#fdf0e4"
+  header: "#fafaf7"
+  header-control: "#f2efe6"
+  interactive-line: "#8a846f"
+  card-hover: "#f2efe6"
+  icon-bg: "#fdf0e4"
   revision: "#cc2200"
   revision-bg: "#fdeeea"
   shop: "#16150f"
@@ -22,22 +27,27 @@ colors:
   builtin: "#3d6a2c"
   builtin-bg: "#eaf2e3"
   done: "#3d6a2c"
-  night-ground: "#17150f"
-  night-ground-2: "#201d15"
-  night-ground-3: "#322d20"
-  night-card: "#201d15"
-  night-ink: "#ece7d8"
-  night-ink-2: "#c7c2ae"
-  night-ink-3: "#8f8b78"
-  night-ink-4: "#4a4738"
-  night-rule-hair: "#322d20"
-  night-accent: "#e0813a"
-  night-accent-ink: "#17150f"
-  night-accent-bg: "#3a2413"
+  night-ground: "#0e1014"
+  night-ground-2: "#171b22"
+  night-ground-3: "#303845"
+  night-card: "#1b2028"
+  night-ink: "#f8fafc"
+  night-ink-2: "#cbd1db"
+  night-ink-3: "#afb9c8"
+  night-ink-4: "#454f5e"
+  night-rule-hair: "#303845"
+  night-accent: "#ff7a18"
+  night-accent-ink: "#0e1014"
+  night-accent-bg: "#42200b"
+  night-header: "#111419"
+  night-header-control: "#222832"
+  night-interactive-line: "#626d7e"
+  night-card-hover: "#222833"
+  night-icon-bg: "#2b323d"
   night-revision: "#ff6b45"
   night-revision-bg: "#2e1410"
-  night-field: "#14120d"
-  night-field-line: "#8f8b78"
+  night-field: "#0b0d11"
+  night-field-line: "#7e8b9e"
   night-builtin: "#9fcb8b"
   night-builtin-bg: "#1c2716"
   night-done: "#9fcb8b"
@@ -50,10 +60,10 @@ typography:
     letterSpacing: "-.03em"
   headline:
     fontFamily: "Archivo, system-ui, sans-serif"
-    fontSize: "34px"
+    fontSize: "40px"
     fontWeight: 800
-    lineHeight: 1.12
-    letterSpacing: "-.015em"
+    lineHeight: 1.08
+    letterSpacing: "-.02em"
   'title':
     fontFamily: "Archivo, system-ui, sans-serif"
     fontSize: "15px"
@@ -142,10 +152,10 @@ components:
     rounded: "{rounded.2xl}"
     padding: "22px"
   hp-card-icon:
-    backgroundColor: "{colors.accent-bg}"
+    backgroundColor: "var(--icon-bg)"
     textColor: "{colors.accent}"
     rounded: "{rounded.md}"
-    size: "42px"
+    size: "44px"
 ---
 
 # Design System: Partsible
@@ -156,15 +166,36 @@ This is the repository's normative interface contract. Current rules below take
 precedence over the historical rationale explicitly identified as such. Obsidian
 holds the review programme and evidence, not a second design system. The product
 UI is an **Operate** surface; Help and saved instructions prioritize **Read**.
-Preserve the existing warm-paper visual identity; remediation is not a restyle.
+Preserve the warm-paper day edition and the approved charcoal night edition.
+
+### Approved Start-Page Baseline — 2026-11-27
+
+The start page is the first page approved in a page-by-page design review.
+Shared header and night-theme tokens apply across the app, but do not imply
+approval of other pages. Continue their review individually, using this page
+as the visual baseline. Decisions and rejected previews are archived in the
+Obsidian Partsible project's `UI/` directory; this file remains normative.
+
+- Prefer crisp charcoal, near-white type and vivid orange over low-separation
+  warm dark surfaces or pale, washed-out brown/peach alternatives.
+- Keep Archivo; strengthen hierarchy through size, weight and contrast rather
+  than replacing the font. Neutral charcoal tiles hold orange tool icons.
+- Treat invisible alignment lines as a design requirement: shared header/body
+  containers and gutters, with an inset header divider.
+- Use subtle, interaction-triggered card motion only; no bounce, glow, idle
+  movement or extra hero animation. Honor reduced-motion preferences.
+- Keep the hero headline and material illustration. Use shorter, larger
+  supporting copy, a slightly smaller desktop illustration and tighter spacing.
+- Retain tool order, destinations, authentication behavior and the day-default
+  preference. No new CTA, tool grouping or model-first reorder was approved.
 
 ### Creative North Star: "The Self-Hosted README"
 
 Partsible reads like a well-made open-source project's own homepage, not a printed
-catalog and not a SaaS pitch deck. The whole product sits on warm, slightly
-grey-cream paper with ink type, rounded cards, and exactly one signal color —
-a warm amber-orange — reserved for the call to action, the one figure that
-matters, and the active state. Where the previous system ("The Trade Catalog")
+catalog and not a SaaS pitch deck. Day uses warm grey-cream paper and ink;
+night uses deep charcoal and near-white type. Rounded cards and one signal
+color — amber by day, vivid orange by night — identify actions and active
+states. Where the previous system ("The Trade Catalog")
 proved itself through print density — ruled tables, folio numbers, a die-cut
 tab rail — this system proves itself through what the tools produce: the
 homepage's hero is one illustration of the materials the tools plan — a
@@ -181,8 +212,8 @@ last of the old catalog's reference-number vocabulary ("4.12A," "Fig. 4.12,"
 "Section 4," the Help contents' "9.01–9.06") wherever it survived under the
 new skin.
 
-The day edition (paper) is the default; the night edition (the same system on
-warm dark stock) re-picks its own ink, accent, and rule values rather than
+The day edition (paper) is the default; the night edition (charcoal) re-picks
+its own ink, accent, and rule values rather than
 inverting the day ones — `useDarkMode` starts at `false`. Every semantic role
 is a CSS custom property in `frontend/src/index.css`, so both editions come
 from one stylesheet.
@@ -249,7 +280,8 @@ one red for correction.
 
 ### Primary
 
-- **Signal Amber** (`{colors.accent}` `#a34f18`, night `#e0813a`): The one
+- **Signal Amber / Orange** (`{colors.accent}` `#a34f18`, night `#ff7a18`):
+  The one
   color that means "this is the action or the figure that matters." Fills
   primary and order buttons, the "Build" emphasis in the homepage headline,
   the blade that reveals the hero illustration, icon chips on the homepage
@@ -257,8 +289,9 @@ one red for correction.
   focus rings, `::selection`, and the current nav link's underline. Darkened
   from an earlier, brighter `#c1631f` after a contrast audit found white
   button text failed WCAG AA (4.1:1) against it; `#a34f18` clears 4.5:1+ with
-  white text in both editions.
-- **Press Ink** (`{colors.ink}` `#16150f`, night `#ece7d8`): All type, all
+  white text in the day edition. Night uses dark `--accent-ink` on orange,
+  not white text.
+- **Press Ink** (`{colors.ink}` `#16150f`, night `#f8fafc`): All type, all
   rules. In the night edition ink becomes the near-white type color and the
   ground becomes near-black.
 
@@ -278,17 +311,25 @@ one red for correction.
   disabled surfaces.
 - **Grey Board** (`{colors.ground-3}` `#e9e6da`): Disabled controls, the
   off state of the day/night switch.
-- **Card** (`{colors.card}` `#ffffff`, night `#201d15`): The raised-surface
+- **Card** (`{colors.card}` `#ffffff`, night `#1b2028`): The raised-surface
   color for cards, sheets, and plates — one step brighter than the page in
   both editions, so a card visibly separates from the ground behind it.
 - **Secondary Ink** (`{colors.ink-2}` `#5c594c`): Running prose, captions.
-- **Caption Ink** (`{colors.ink-3}` `#6f6a55`, night `#8f8b78`): Uppercase
+- **Caption Ink** (`{colors.ink-3}` `#6f6a55`, night `#afb9c8`): Uppercase
   labels, muted captions, table headers. Darkened from `#8b8776` after the
   same contrast audit found it fell to 3.4–3.6:1 on paper and card — it now
   clears 4.5:1+ on both.
-- **Hairline** (`{colors.rule-hair}` `#e9e6da`, night `#322d20`): Decorative
+- **Hairline** (`{colors.rule-hair}` `#e9e6da`, night `#303845`): Decorative
   card/table separators. Functional control boundaries use `--field-line`;
   active, focus and error boundaries use their semantic state tokens.
+- **Interactive boundary** (`--interactive-line`, day `--field-line`, night
+  `#626d7e`): Homepage card boundaries and the inset header/footer dividers.
+  Do not strengthen every decorative hairline to make interactive cards clearer.
+- **Icon tile** (`--icon-bg`, day `--accent-bg`, night `#2b323d`): Neutral
+  dark icon backgrounds, not the brown `--accent-bg` reserved for orange tints.
+- **Header** (`--header`, day `--ground`, night `#111419`): Full-width
+  navigation surface. Links use `--ink`, never muted `--ink-2`; the approved
+  dark pairing measures approximately 17.6:1.
 
 ### Color Rules
 
@@ -326,11 +367,13 @@ uppercase label read as a label, not as a second brand voice.
   to produce. Not used on the homepage; the homepage's proof is the diagram
   itself, not a pulled-out statistic.
 - **Headline** (`{typography.headline}`): The homepage's single H1
-  (`.hp-h1`), 34px, dropping to 28px under 900px.
+  (`.hp-h1`), 40px, dropping to 29px at 900px and below.
 - **Title** (`{typography.title}`): Section titles (`.section-title`) and
-  homepage card titles (`.hp-card h2` at 16.5px) — both sit directly under
+  homepage card titles (`.hp-card h2` at 19px/700) — both sit directly under
   the page's one H1, so card titles are real `<h2>`s, never a skipped level.
 - **Body** (`{typography.body}`): Base 14px at 1.45 line-height.
+  Homepage card descriptions use 14px/1.55; its short hero lede uses 17px/1.6
+  (16px at 900px and below), capped at 43ch.
 - **Data** (`{typography.data}`): Table figures, right-aligned, tabular.
 - **Label** (`{typography.label}`): Archivo Narrow, uppercase, 11px,
   `.1em` tracking — job-block terms, form labels, table headers.
@@ -354,9 +397,12 @@ exceptions must remain readable; do not introduce arbitrary new sizes.
 
 ## Layout
 
-A single centered column, `max-width: 1080px`, replacing the old two-column
-catalog-plus-trim-edge frame entirely. Content padding is 24px at desk width,
-16px on a phone (`.cat-body`).
+A single centered column, `--content-max: 1080px`, replacing the old two-column
+catalog-plus-trim-edge frame entirely. Header and body share `--page-gutter`:
+24px above 767px and 16px at 767px and below. The logo, hero, card edges and
+footer align at the left; the last header control, cards and footer align at
+the right. Keep the header background full-width but inset its bottom divider
+to these content edges. Do not add visible grid guides to production.
 
 The homepage's lead spread (`.hp-top`) is a named CSS Grid whose areas
 **reorder by breakpoint**, not just reflow: desktop pairs the hero text with
@@ -365,6 +411,12 @@ under 900px the areas become `text` → `cards` → `visual`, so the launcher
 lands right after a short headline instead of being pushed off-screen by the
 diagram. This reorder was added specifically because the first version buried
 the cards below the fold on a phone.
+
+Desktop hero columns share the cards' 16px gap. The illustration uses 92% of
+its column, aligned right and vertically centered against the text block;
+below 900px it is centered at up to 480px, still after the cards. Desktop
+row gaps are 24px, narrow-layout gaps 20px. Keep the existing headline;
+descriptions on the cards carry the detailed capability list, not the hero.
 
 Planners are **stepped**, not an inputs-and-answer spread: enter requirements,
 read the result, save it. The `.plan-steps` rail renders only the current step.
@@ -382,7 +434,7 @@ Optional board pricing/strategy uses `Disclosure`; stock and kerf never collapse
 
 The global menu is always sticky at the viewport top. The step rail starts in
 normal document flow and sticks beneath the menu only when scrolling reaches
-it. Its offset follows the menu's measured height, including wrapped mobile
+it. Its offset follows the menu's measured height, including expanded mobile
 navigation and locale changes; never pin both surfaces at `top: 0`. Focus and
 anchor destinations account for both sticky surfaces so headings remain visible.
 
@@ -446,10 +498,10 @@ and focus treatments below are deliberately quiet:
 ### Shadow Vocabulary
 
 - **Card rest** (`box-shadow: 0 1px 2px rgba(22,21,15,.05)`): Every `.card`,
-  `.hp-card` at rest — barely perceptible, just enough to read as "paper
+  except `.hp-card`, which has no added shadow — just enough to read as "paper
   lifted a hair off the page."
-- **Card hover** (`box-shadow: 0 6px 16px -10px rgba(22,21,15,.18)`): The
-  homepage launcher cards on hover, paired with the border turning amber.
+- **Homepage hover:** A crisp boundary and surface change, not a shadow or glow.
+  Motion details are in Cards / Containers below.
 - **Recessed field** (`box-shadow: inset 0 2px 3px rgba(0,0,0,.07)`): every
   `.form-input` and `.form-select`. The one inward shadow: it makes a field read
   as something to fill in rather than something to press.
@@ -470,8 +522,8 @@ glass, glow, or a gradient wash.
 Rounded is the real form language now: `4px` (checkboxes) → `6px` (plate
 bars, `.cell-in-plan`) → `8–10px` (buttons, inputs) → `12px` (`.job-block`,
 `.btn-order`, cut-diagram frame) → `16px` (cards, `.answer-field`, the
-inserted sheet) → `9999px` (the day/night
-switch, radio dots). This is a full reversal of the previous system's
+inserted sheet) → `9999px` (radio dots). The header theme control uses an 8px
+radius, not an accent-filled pill. This is a full reversal of the previous system's
 zero-radius rule; Tailwind's `borderRadius` scale now resolves to real
 values rather than clamping every step to 0.
 
@@ -528,16 +580,25 @@ the same action vocabulary.
 
 `.card`, `.card-modern`, and `.glass-card` are now genuinely one thing: a
 card surface (`--card` background, 1px hairline, 16px radius, the quiet
-rest shadow) — no longer flattened shims. `.hp-card` is the same recipe at
-14px radius with an icon chip (`--accent-bg` fill, `--accent` icon, 10px
-radius, 42px square).
+rest shadow) — no longer flattened shims. The approved `.hp-card` exception
+uses a 12px radius, `--interactive-line` border, no added shadow, 24px padding
+and 18px internal gaps (20px/14px at 640px and below). Its icon tile is
+44px square with a 10px radius, `--icon-bg` fill and `--accent` symbol.
+
+**Card motion:** Fine pointers with hover support get a 3px lift, a 4px forward
+arrow movement, an orange boundary and a subtle `--card-hover` surface.
+Entry is 220ms, return 160ms, using `cubic-bezier(.16,1,.3,1)` for transforms.
+Press feedback is `scale(.995)` with no lift, 90ms. Never move layout, bounce,
+glow, or add idle motion. Keyboard focus uses a 3px orange outline with 4px
+offset; it does not require hover. Reduced motion disables transitions and
+transforms, retaining instantaneous state colors and focus indicators.
 
 ### Inputs / Fields
 
 - **Style:** `--field` fill (a hair off the card in day, darker than the card
   at night, so a field reads as sunk in), a solid 1.5px `--field-line` edge,
   8px radius, 40px minimum height, the recessed inset shadow. The edge clears
-  3:1 against the card in both editions (3.7:1 day, 4.9:1 night): the earlier
+  3:1 against the card in both editions: the earlier
   hairline edge was too faint to tell a field from text in the night edition.
 - **Dropdown (`.form-select`):** The same field with a divided chevron block on
   the right, so it reads as "choose" rather than "type". Things you fill in
@@ -1026,19 +1087,26 @@ warnings use theme-aware semantic colors; enabled catalogue rows are never faded
 through ancestor opacity. Field errors describe only affected controls; related
 opening fields may share one explanation without repeating live alerts.
 
-- **Style:** `.app-nav` — one top bar, wordmark left, plain links center,
-  day/night switch right. The current route's link gets a 2px amber
-  underline; nothing else marks "current."
+- **Style:** `.app-nav` — one sticky full-width surface, wordmark left,
+  14px/600 near-white links in the charcoal edition, account/language and a
+  neutral theme button right. Links have 20px gaps; the wordmark is 18px.
+  The current route's link gets a 2px accent underline. Keep its divider
+  inset to the shared page grid, not full viewport width.
 - **Labels match content 1:1.** Each nav link names exactly the tool its
-  matching homepage card names ("STL model," "STEP / CAD" as two separate
-  links) rather than a combined label that hides that there are two
-  different upload targets.
-- **Narrow screens:** Under 1024px, links wrap to their own row under the
-  wordmark row rather than collapsing into a drawer — there is no hamburger in
-  this system. Signed in, the links and account controls do not fit on one
-  row below that width in any language.
+  matching homepage card names. The model route accepts STL and STEP;
+  do not invent separate upload destinations.
+- **Narrow screens:** At 1100px and below, a labelled 44px menu button
+  discloses tool links in two columns, then account and language controls.
+  Keep logo, theme and menu controls visible when collapsed. The disclosure
+  uses `aria-expanded` and `aria-controls`, not application-menu roles;
+  closed content is removed from keyboard navigation. Escape closes and
+  restores trigger focus. Following a route closes it; crossing the desktop
+  breakpoint resets it and recovers focus if a desktop link becomes hidden.
+  The panel is in document flow, not a modal or floating overlay.
 - **Account:** The signed-in email is cut with an ellipsis (full address in its
-  title), so a long address never pushes into the links.
+  title). Desktop variants with email, administration or Lite catalogue links
+  place tool links on a deliberate full-width second row, keeping account
+  controls on the wordmark row instead of squeezing or overlapping links.
 - **Modal header (`.masthead`):** A quieter, separate pattern reused only
   for the Load sheet — plate-paper background, plain title,
   an underlined text "Close" instead of a colored chip.
@@ -1075,9 +1143,9 @@ but make the diagram the single source for the sequence.
 drawing at 895×490) of the
 materials the tools plan: a plywood sheet, oak boards with a hatched
 offcut, a tile grid with its amber start tile, wallpaper strips off a roll,
-and the cutting plan between them. No card, border, or caption; it fills the
-right-hand column so the drawing's edges line up with the tool card below
-it. It is
+and the cutting plan between them. No card, border, or caption; its slightly
+smaller desktop composition is right-aligned in the right-hand grid column.
+It is
 decorative (`aria-hidden`); the headline and tool cards carry the meaning.
 
 **Intentional exception:** this illustration is the only place on the site
@@ -1136,12 +1204,14 @@ as CSS viewport sizes. Homepage footer destinations wrap rather than overflow.
 - **Inserted sheet (`.cat-overlay` / `.cat-sheet`):** A 50%-ink scrim behind
   a rounded, card-colored sheet — this system's modal.
 
-### Day / Night Switch
+### Day / Night Control
 
-A 42×24px pill (`{rounded.full}`) with a 1.5px hairline border; off is
-plate-paper, on is amber, the thumb is card-colored and slides 120ms linear.
-Grows to 52×30px on phones. No icon in the thumb — the position is the
-whole affordance, with `aria-label`/`title` covering the rest.
+A neutral 44×44px button, 8px radius, `--header-control` background and
+`--field-line` border. A drawn sun in night mode offers the day edition;
+a drawn moon in day mode offers the night edition. Its localized accessible
+name/title names that action, and `aria-pressed` reflects whether night is on.
+Keep the existing stored preference and day default. Do not restore the
+solid orange switch: it competed with the navigation and primary actions.
 
 ## Do's and Don'ts
 

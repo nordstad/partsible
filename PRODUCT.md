@@ -166,6 +166,11 @@ Absent — must not be fabricated:
    components when the interaction genuinely matches. Improve shared patterns
    centrally rather than adding page-specific copies. Avoid speculative
    abstractions for one-off needs.
+5. **Approved visual baseline.** The start page is the first approved surface
+   in the page-by-page UI review. Use its crisp charcoal night palette, clear
+   typography, invisible alignment grid and restrained feedback as the shared
+   direction; retain the warm-paper day palette. Other pages still require
+   their own review. `frontend/DESIGN.md` defines the actual tokens and behavior.
 
 ### Planning and Trust
 
