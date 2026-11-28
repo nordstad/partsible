@@ -17,11 +17,11 @@
   named it and chosen its project.
 */
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import Modal, { modalTrigger } from './Modal';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { optimizeCutting, saveProject, getProjectGroups, getUserProjects, getUserSettings, movePlanToProject } from '../utils/api';
+import { optimizeCutting, saveProject, getProjectGroups, getUserProjects, getUserSettings } from '../utils/api';
 import { materialLabel } from '../utils/materialLabel';
 import { boardPartCount, restoreBoardParts } from '../utils/boardParts';
 import { boardStockLabel } from '../utils/boardStockLabel';
@@ -40,7 +40,6 @@ import {
   validatePartFields,
 } from '../utils/validators';
 import { useAuth } from '../contexts/AuthContext';
-import { useAccountContext } from '../contexts/useAccountContext';
 import BoardLengthRow from './BoardLengthRow';
 import CatalogPage from './CatalogPage';
 import ConfirmDialog from './ConfirmDialog';
@@ -48,10 +47,10 @@ import CostAnalysisPanel from './CostAnalysisPanel';
 import Disclosure from './Disclosure';
 import FormField, { SectionCard, SectionStatus, splitUnit } from './FormField';
 import SavePlanCard from './SavePlanCard';
-import MovePlanMenu from './MovePlanMenu';
-import { useProjectChoice, rememberProjectChoice } from '../hooks/useProjectChoice';
+import { useProjectChoice } from '../hooks/useProjectChoice';
 import { millimetresError, isWholeMillimetres } from '../utils/measurementInput';
 import { focusSection } from '../utils/focusSection';
+import { focusDestination } from '../utils/focusDestination';
 import Loader from './Loader';
 import InfoTip from './InfoTip';
 import PlanSteps from './PlanSteps';
@@ -78,7 +77,6 @@ const CuttingOptimizer = () => {
   const { t, i18n } = useTranslation();
   const { choice: catalogueChoice, setChoice: setCatalogueChoice } = useCatalogueChoice();
   const { user } = useAuth();
-  const accountContext = useAccountContext();
   const location = useLocation();
   const navigate = useNavigate();
   const [step, setStep] = useState(STEP_PARTS);
@@ -107,6 +105,8 @@ const CuttingOptimizer = () => {
 
   /* the save step */
   const [projectGroups, setProjectGroups] = useState([]);
+  const [projectsStatus, setProjectsStatus] = useState('loading');
+  const [projectLoadAttempt, setProjectLoadAttempt] = useState(0);
   const [projectName, setProjectName] = useState("");
   const { groupId, setGroupId, newName, setNewName, resolve: resolveProject } = useProjectChoice({
     groups: projectGroups,
@@ -116,6 +116,10 @@ const CuttingOptimizer = () => {
   const [saveAttempted, setSaveAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(null);
+  const [saveError, setSaveError] = useState(null);
+  const saveRequest = useRef(null);
+  const saveHeading = useRef(null);
+  const saveErrorHeading = useRef(null);
   const [editingProject, setEditingProject] = useState(null);
   const [saveMode, setSaveMode] = useState('new');
   const [updateConfirmOpen, setUpdateConfirmOpen] = useState(false);
@@ -166,9 +170,28 @@ const CuttingOptimizer = () => {
       setCurrency(DEFAULT_CURRENCY);
     });
 
-    getProjectGroups().then(setProjectGroups).catch(() => {});
     getUserProjects().then(setUserProjects).catch(() => {});
-  }, [user]);
+  }, [user?.id]);
+
+  useEffect(() => {
+    let current = true;
+    setProjectsStatus('loading');
+    getProjectGroups().then(groups => {
+      if (!current) return;
+      setProjectGroups(groups);
+      setProjectsStatus('ready');
+    }).catch(() => {
+      if (current) setProjectsStatus('error');
+    });
+    return () => { current = false; };
+  }, [user?.id, projectLoadAttempt]);
+
+  useLayoutEffect(() => () => { saveRequest.current = null; }, [user?.id]);
+
+  useLayoutEffect(() => {
+    if (saved) focusDestination(saveHeading.current);
+    else if (saveError) focusDestination(saveErrorHeading.current);
+  }, [saved, saveError]);
 
   // A cutlist handed over from an uploaded model lands here as the starting parts
   useEffect(() => {
@@ -197,6 +220,9 @@ const CuttingOptimizer = () => {
      went with it, so the diagram on the plan step is never a plan for
      different parts. Prices are excluded: they have their own apply button. */
   const retirePlan = () => {
+    saveRequest.current = null;
+    setSaving(false);
+    setSaveError(null);
     inputRevision.current += 1;
     setLoading(false);
     setResult(null);
@@ -487,6 +513,8 @@ const CuttingOptimizer = () => {
        input that would invalidate the plan already retires it explicitly. */
     setLoading(true);
     setSaved(null);
+    setSaveError(null);
+    setSaveAttempted(false);
     // Captured before the await so the comparison is against the plan the user
     // was actually looking at when they pressed the button.
     const before = withPrices && appliedCost ? {
@@ -537,12 +565,21 @@ const CuttingOptimizer = () => {
     : '';
 
   const savePlan = async () => {
+    if (saveRequest.current || saved || projectsStatus !== 'ready') return;
+    const request = {};
+    saveRequest.current = request;
+    const isCurrent = () => saveRequest.current === request;
+    let stage = 'project';
+    setSaveError(null);
     setSaving(true);
     try {
+      const projectGroupId = await resolveProject({ isCurrent });
+      if (!isCurrent()) return;
+      stage = 'plan';
       const project = await saveProject({
         id: saveMode === 'update' ? editingProject?.id : undefined,
         name: projectName.trim(),
-        projectGroupId: await resolveProject(),
+        projectGroupId,
         parts,
         boards,
         sawKerf,
@@ -563,21 +600,30 @@ const CuttingOptimizer = () => {
         } : null,
         result,
       });
+      if (!isCurrent()) return;
       setSaved(project);
       setUserProjects(prev => saveMode === 'update'
         ? prev.map(p => p.id === project.id ? project : p)
         : [project, ...prev]);
     } catch (error) {
-      setApiError(error.message || t('auditUi.saveFailed'));
+      if (isCurrent()) setSaveError({ stage, message: error.message || t('auditUi.saveFailed') });
+    } finally {
+      if (isCurrent()) {
+        saveRequest.current = null;
+        setSaving(false);
+      }
     }
-    setSaving(false);
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (saveRequest.current || saved || projectsStatus !== 'ready') return;
     setSaveAttempted(true);
     setApiError("");
-    if (!projectName.trim()) return;
+    if (!projectName.trim()) {
+      focusSection('board-save');
+      return;
+    }
     if (saveMode === 'update') {
       setUpdateConfirmOpen(true);
       return;
@@ -588,19 +634,6 @@ const CuttingOptimizer = () => {
   const savedGroupName = saved
     ? projectGroups.find(g => g.id === saved.project_group_id)?.name
     : null;
-  const selectedGroupName = projectGroups.find(g => g.id === groupId)?.name;
-  const moveSavedPlan = async (group) => {
-    try {
-      const moved = await movePlanToProject({ ...saved, projectType: 'board' }, group.id);
-      setSaved(moved);
-      rememberProjectChoice(group.id);
-      return true;
-    } catch (error) {
-      setApiError(t('projectUi.moveFailed', { message: error.message }));
-      return false;
-    }
-  };
-
   /* ── the rail ──────────────────────────────────────────────────────────── */
   const steps = [
     {
@@ -630,7 +663,7 @@ const CuttingOptimizer = () => {
 
   return (
     <CatalogPage>
-      <PlanSteps steps={steps} current={step} onSelect={setStep} />
+      <PlanSteps steps={steps} current={step} onSelect={setStep} disabled={saving} />
 
       {apiError && (
         <div className="alert-danger" style={{ marginBottom: '20px' }} role="alert" data-testid="api-error">
@@ -1020,14 +1053,14 @@ const CuttingOptimizer = () => {
 
       {/* ── 03 · keep it ──────────────────────────────────────────────────── */}
       {step === STEP_SAVE && plan && (
-        <form className="step-view is-form" onSubmit={modalTrigger(handleSave)}>
-          <div className="step-head" style={{ marginBottom: '22px' }}>
+        <form className="step-view is-form board-save" onSubmit={modalTrigger(handleSave)} noValidate>
+          <div className="step-head">
             <div>
-               <h1 className="step-h1">{saved ? t('workflow.planSaved') : t('workflow.saveThisPlan')}</h1>
+               <h1 ref={saveHeading} className="step-h1" tabIndex={-1}>{saved ? t('boardSaveUi.savedTitle') : t('workflow.saveThisPlan')}</h1>
               <p className="step-lede">
                 {saved
-                   ? t('ui.keptPlan', accountContext)
-                   : t('ui.namePlan')}
+                    ? t('boardSaveUi.savedIntro')
+                    : t('boardSaveUi.intro')}
               </p>
             </div>
           </div>
@@ -1036,22 +1069,32 @@ const CuttingOptimizer = () => {
             <div className="saved-mark">
               <Tick size={16} />
               <div>
-                   <b>{t('ui.savedAs', { name: saved.name })}</b>
+                   <h2>{saved.name}</h2>
                 <p>
-                    {savedGroupName ? t('ui.filedUnder', { group: savedGroupName }) : t('ui.unfiled')}
-                </p>
-                <MovePlanMenu groups={projectGroups} currentGroupId={saved.project_group_id} onMove={moveSavedPlan} />
-                <p className="synthetic">
-                  {t('ui.addMorePlans')} <Link to="/">{t('ui.startAnotherPlan')}</Link>
+                    {savedGroupName ? t('boardSaveUi.inProject', { group: savedGroupName }) : t('ui.unfiled')}
                 </p>
               </div>
             </div>
           ) : (
+            <>
+            <p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('boardUi.requiredFields')}</p>
             <SavePlanCard
               id="board-save"
               nameId="plan-name"
               modeId="board-save-mode"
-              nameLabel={t('ui.name')}
+              nameLabel={t('workflow.planName')}
+              nameTip={false}
+              disabled={saving}
+              projectLoading={projectsStatus === 'loading'}
+              projectError={projectsStatus === 'error'}
+              onProjectRetry={() => setProjectLoadAttempt(attempt => attempt + 1)}
+              projectHint={t('boardSaveUi.projectHint')}
+              createOnSaveHint={t('boardSaveUi.createOnSave')}
+              status={<SectionStatus
+                error={nameError ? t('boardSaveUi.enterName') : null}
+                todo={projectsStatus !== 'ready' ? t('boardSaveUi.waitingForProjects') : saving ? t('common.saving') : !projectName.trim() ? t('boardSaveUi.enterName') : null}
+                done={t('boardSaveUi.ready')}
+              />}
               projectName={projectName}
               onProjectName={setProjectName}
               nameError={nameError}
@@ -1066,26 +1109,37 @@ const CuttingOptimizer = () => {
               newName={newName}
               onNewName={setNewName}
             />
+            </>
           )}
 
+          {saveError && !saved && <div className="board-save-error alert-danger" role="alert">
+            <h2 ref={saveErrorHeading} tabIndex={-1}>{t(saveError.stage === 'project' ? 'boardSaveUi.projectFailed' : 'boardSaveUi.saveFailed')}</h2>
+            <p>{saveError.message}</p>
+            <p>{t('boardSaveUi.retryHint')}</p>
+          </div>}
           <div className="step-foot">
-            <button type="button" className="btn-text" onClick={() => setStep(STEP_PLAN)}>
+            <button type="button" className="btn-text" onClick={() => setStep(STEP_PLAN)} disabled={saving}>
               <ArrowLeft /> {t('workflow.backToPlan')}
             </button>
             {saved ? (
               <div className="step-foot-act">
-                <Link to="/dashboard" className="btn-order">
-                   {t('ui.openDashboard')} <ArrowRight size={15} />
+                <Link to={`/cutting/plan/${encodeURIComponent(saved.id)}`} className="btn-order">
+                   {t('projectUi.openPlan')} <ArrowRight size={15} />
                 </Link>
               </div>
             ) : (
               <div className="step-foot-act">
-                <button type="submit" className="btn-order" disabled={saving}>
-                    {saving ? <><Loader /> {t('common.saving')}</> : saveMode === 'update' ? t('workflow.updatePlan') : selectedGroupName ? t('ui.saveToProject', { project: selectedGroupName }) : t('workflow.savePlan')}
+                <button type="submit" className="btn-order" disabled={saving || projectsStatus !== 'ready'}>
+                    {saving ? <><Loader /> {t('common.saving')}</> : <>{saveError ? t('boardSaveUi.retrySave') : saveMode === 'update' ? t('workflow.updatePlan') : t('workflow.savePlan')} <ArrowRight size={15} /></>}
                 </button>
               </div>
             )}
           </div>
+          <p className={saving ? 'board-save-pending' : 'sr-only'} role="status">{saving ? t('boardSaveUi.pending') : saved ? t('workflow.planSaved') : ''}</p>
+          {saved && <div className="board-save-links">
+            <Link to="/dashboard" className="btn-text">{t('projects.myProjects')}</Link>
+            <Link to="/" className="btn-text">{t('ui.startAnotherPlan')}</Link>
+          </div>}
         </form>
       )}
 

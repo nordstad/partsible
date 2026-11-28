@@ -34,7 +34,8 @@ export function useProjectChoice({ groups, onCreated, fallbackName }) {
 
   // Returns the id to save under, making the project first so that a failure
   // there saves nothing.
-  const resolve = async () => {
+  const resolve = async ({ isCurrent = () => true } = {}) => {
+    if (!isCurrent()) return;
     if (groupId !== NEW_PROJECT) {
       rememberProjectChoice(groupId);
       return groupId;
@@ -49,6 +50,7 @@ export function useProjectChoice({ groups, onCreated, fallbackName }) {
         throw new Error(`${t('auditUi.createProjectFailed')}: ${err.message}`);
       }
     }
+    if (!isCurrent()) return;
     if (!existing) onCreated(group);
     setPicked(group.id);
     rememberProjectChoice(group.id);

@@ -47,6 +47,15 @@ const fillMaterial = () => {
   fireEvent.change(screen.getByLabelText('Width (mm)'), { target: { value: '45' } });
 };
 
+const openSaveStep = async () => {
+  await screen.findByRole('heading', { name: /Required parts/i });
+  fillMaterial();
+  fireEvent.click(screen.getByRole('button', { name: /Plan the cuts/i }));
+  await screen.findByRole('heading', { name: /Your cutting plan/i });
+  fireEvent.click(screen.getByRole('button', { name: /Name and save/i }));
+  await screen.findByRole('heading', { name: /Save this plan/i });
+};
+
 const catalogue = {
   country: 'SE',
   country_name: 'Sweden',
@@ -430,7 +439,7 @@ describe('CuttingOptimizer', () => {
     await screen.findByRole('heading', { name: /Your cutting plan/i });
     fireEvent.click(screen.getByRole('button', { name: /Name and save/i }));
     await screen.findByRole('heading', { name: /Save this plan/i });
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Rails' } });
+    fireEvent.change(screen.getByLabelText('Plan name'), { target: { value: 'Rails' } });
     fireEvent.click(screen.getByRole('button', { name: /^Save/i }));
 
     await waitFor(() => expect(saveProject).toHaveBeenCalled());
@@ -459,7 +468,7 @@ describe('CuttingOptimizer', () => {
     expect(screen.queryByRole('option', { name: 'Not in a project' })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'New project name (optional)' })).toHaveValue('My plans');
 
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Rails' } });
+    fireEvent.change(screen.getByLabelText('Plan name'), { target: { value: 'Rails' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'New project name (optional)' }), { target: { value: 'Matstol' } });
     fireEvent.click(screen.getByRole('button', { name: /^Save/i }));
 
@@ -477,7 +486,7 @@ describe('CuttingOptimizer', () => {
     await screen.findByRole('heading', { name: /Your cutting plan/i });
     fireEvent.click(screen.getByRole('button', { name: /Name and save/i }));
     await screen.findByRole('heading', { name: /Save this plan/i });
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Rails' } });
+    fireEvent.change(screen.getByLabelText('Plan name'), { target: { value: 'Rails' } });
 
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'New project name (optional)' }), { key: 'Enter' });
 
@@ -485,7 +494,7 @@ describe('CuttingOptimizer', () => {
     expect(createProjectGroup).toHaveBeenCalledWith('My plans');
   });
 
-  it('tells a maker who just saved that more plans can join the same project', async () => {
+  it('opens the saved artifact directly and keeps project management out of completion', async () => {
     getCatalogue.mockResolvedValue({ data: catalogue, etag: '"x"' });
     renderOptimizer();
     await screen.findByRole('heading', { name: /Required parts/i });
@@ -494,11 +503,102 @@ describe('CuttingOptimizer', () => {
     await screen.findByRole('heading', { name: /Your cutting plan/i });
     fireEvent.click(screen.getByRole('button', { name: /Name and save/i }));
     await screen.findByRole('heading', { name: /Save this plan/i });
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Rails' } });
+    fireEvent.change(screen.getByLabelText('Plan name'), { target: { value: 'Rails' } });
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'New project name (optional)' }), { key: 'Enter' });
 
-    expect(await screen.findByText(/Add more plans to this project to get one shopping list/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Plan saved' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Open plan' })).toHaveAttribute('href', '/cutting/plan/p1');
+    expect(screen.getByRole('link', { name: 'My projects' })).toHaveAttribute('href', '/dashboard');
     expect(screen.getByRole('link', { name: 'Start another plan' })).toHaveAttribute('href', '/');
+    expect(screen.queryByRole('button', { name: /Move to/ })).not.toBeInTheDocument();
+  });
+
+  it('focuses an empty plan name on save and treats an optional project name as ready', async () => {
+    renderOptimizer();
+    await openSaveStep();
+    const name = screen.getByLabelText('Plan name');
+    expect(screen.getByText('Required fields')).toBeInTheDocument();
+    fireEvent.submit(name.closest('form'));
+    await waitFor(() => expect(name).toHaveFocus());
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(saveProject).not.toHaveBeenCalled();
+    fireEvent.change(name, { target: { value: 'Rails' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'New project name (optional)' }), { target: { value: '   ' } });
+    expect(screen.getByText('Ready to save')).toBeInTheDocument();
+    expect(name).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  it('guards repeated submits and locks all save fields and step navigation during creation and save', async () => {
+    let finishGroup, finishSave;
+    createProjectGroup.mockImplementationOnce(() => new Promise(resolve => { finishGroup = resolve; }));
+    saveProject.mockImplementationOnce(() => new Promise(resolve => { finishSave = resolve; }));
+    renderOptimizer();
+    await openSaveStep();
+    const name = screen.getByLabelText('Plan name');
+    fireEvent.change(name, { target: { value: 'Rails' } });
+    const form = name.closest('form');
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    expect(createProjectGroup).toHaveBeenCalledTimes(1);
+    expect(name).toBeDisabled();
+    expect(screen.getByLabelText('Project')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Back to the plan' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^01/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^02/ })).toBeDisabled();
+    await act(async () => finishGroup({ id: 'g1', name: 'My plans' }));
+    expect(saveProject).toHaveBeenCalledTimes(1);
+    fireEvent.submit(form);
+    expect(saveProject).toHaveBeenCalledTimes(1);
+    await act(async () => finishSave({ id: 'p1', name: 'Rails', project_group_id: 'g1' }));
+    expect(screen.getByRole('heading', { name: 'Plan saved' })).toHaveFocus();
+  });
+
+  it('retains the draft, focuses the local error and reuses a created project when retrying a failed save', async () => {
+    saveProject.mockRejectedValueOnce(new Error('offline'));
+    renderOptimizer();
+    await openSaveStep();
+    fireEvent.change(screen.getByLabelText('Plan name'), { target: { value: 'Rails' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save plan' }));
+    expect(await screen.findByRole('heading', { name: 'The plan could not be saved.' })).toHaveFocus();
+    expect(screen.getByLabelText('Plan name')).toHaveValue('Rails');
+    expect(screen.getByLabelText('Project')).toHaveValue('g1');
+    expect(screen.getByRole('alert')).toHaveTextContent('offline');
+    fireEvent.click(screen.getByRole('button', { name: 'Try saving again' }));
+    await screen.findByRole('heading', { name: 'Plan saved' });
+    expect(createProjectGroup).toHaveBeenCalledTimes(1);
+    expect(saveProject).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not confuse failed project loading with a first project and retries without losing the name', async () => {
+    getProjectGroups.mockRejectedValueOnce(new Error('offline'));
+    renderOptimizer();
+    await openSaveStep();
+    fireEvent.change(screen.getByLabelText('Plan name'), { target: { value: 'Rails' } });
+    expect(screen.getByLabelText('Project')).toBeDisabled();
+    expect(screen.queryByRole('textbox', { name: 'New project name (optional)' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save plan' })).toBeDisabled();
+    fireEvent.submit(screen.getByLabelText('Plan name').closest('form'));
+    expect(createProjectGroup).not.toHaveBeenCalled();
+    expect(saveProject).not.toHaveBeenCalled();
+    getProjectGroups.mockResolvedValueOnce([{ id: 'existing', name: 'Workshop' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Try loading projects again' }));
+    await waitFor(() => expect(screen.getByLabelText('Project')).toHaveValue('existing'));
+    expect(screen.getByLabelText('Plan name')).toHaveValue('Rails');
+    fireEvent.click(screen.getByRole('button', { name: 'Save plan' }));
+    await waitFor(() => expect(saveProject).toHaveBeenCalledWith(expect.objectContaining({ projectGroupId: 'existing' })));
+    expect(createProjectGroup).not.toHaveBeenCalled();
+  });
+
+  it('does not send an unsent plan write after leaving during project creation', async () => {
+    let finishGroup;
+    createProjectGroup.mockImplementationOnce(() => new Promise(resolve => { finishGroup = resolve; }));
+    const { unmount } = renderOptimizer();
+    await openSaveStep();
+    fireEvent.change(screen.getByLabelText('Plan name'), { target: { value: 'Rails' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save plan' }));
+    unmount();
+    await act(async () => finishGroup({ id: 'g1', name: 'My plans' }));
+    expect(saveProject).not.toHaveBeenCalled();
   });
 
   it('ignores a late plan response after the parts change', async () => {

@@ -1,4 +1,23 @@
 const locale = {
+  boardSaveUi: {
+    intro: 'Give the plan a name and choose a project.',
+    savedTitle: 'Plan saved',
+    savedIntro: 'You can open it again from My projects.',
+    inProject: 'In project {{group}}',
+    ready: 'Ready to save', enterName: 'Enter a plan name',
+    projectHint: 'A project groups plans for the same job and one shopping list.',
+    createOnSave: 'The project is created when you save the plan.',
+    waitingForProjects: 'Waiting for projects',
+    projectsUnavailable: 'Projects are not available yet',
+    projectsLoading: 'Loading your projects…',
+    projectsLoadFailed: 'Projects could not be loaded. Try again before saving.',
+    retryProjects: 'Try loading projects again',
+    pending: 'Saving the plan… Wait until it finishes.',
+    projectFailed: 'The project could not be created.',
+    saveFailed: 'The plan could not be saved.',
+    retryHint: 'Your details are still here. Check the connection and try again.',
+    retrySave: 'Try saving again',
+  },
   boardResultUi: {
     cutLayout: 'Cut layout', enlarge: 'Enlarge', textCuts: 'Show cuts as text',
     diagramCaption: 'All measurements in mm · same scale · kerf marked in red',

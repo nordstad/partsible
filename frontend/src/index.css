@@ -458,6 +458,44 @@
   .saved-mark a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
   .saved-mark a:hover { color: var(--ink); }
 
+  /* Board save: the simple form measure, with an explicit pending/completion handoff. */
+  .save-plan-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .board-save .step-head { margin-bottom: 20px; }
+  .board-save .form-legend { margin: 0 0 12px; }
+  .board-save .sec-card-head { padding: 18px 20px; justify-content: space-between; flex-wrap: wrap; }
+  .board-save .sec-card-text { flex: 0 1 auto; }
+  .board-save .sec-card-title { font-size: 17px; }
+  .board-save .sec-card-status { width: auto; max-width: 100%; padding: 0; font-size: 13px; color: var(--accent); text-align: left; }
+  .board-save .sec-card-status::before { display: none; }
+  .board-save .sec-card-status.is-done { color: var(--done); font-weight: 400; }
+  .board-save .sec-card-status.is-error { color: var(--revision); }
+  .board-save .sec-card-body { padding: 24px 20px; }
+  .board-save .synthetic { font-family: Archivo, sans-serif; font-size: 13px; line-height: 1.6; }
+  .board-save .step-foot { margin-top: 28px; gap: 24px; }
+  .board-save .step-foot-act { flex: 0 1 224px; min-width: 0; }
+  .board-save .saved-mark { margin-top: 28px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+  .board-save .saved-mark > div { min-width: 0; }
+  .board-save .saved-mark svg { color: var(--done); margin-top: 4px; }
+  .board-save .saved-mark h2 { font-size: 20px; font-weight: 700; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .board-save .saved-mark p { overflow-wrap: anywhere; }
+  .board-save-links { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 22px; }
+  .board-save-pending { margin: 14px 0 0; color: var(--ink-2); font-size: 13px; text-align: right; }
+  .board-save-error { margin-top: 24px; }
+  .board-save .board-save-error { font-weight: 400; }
+  .board-save .board-save-error::before { display: none; }
+  .board-save-error h2 { font-size: 14px; font-weight: 700; margin: 0 0 8px; }
+  .board-save-error p { margin: 6px 0 0; overflow-wrap: anywhere; }
+  .board-save [tabindex="-1"]:focus { outline: none; }
+  .board-save-error h2 { scroll-margin-top: calc(var(--app-nav-height, 0px) + var(--plan-steps-height, 0px) + 16px); }
+  @media (max-width: 767px) {
+    .board-save .sec-card-head { padding: 16px; }
+    .board-save .sec-card-body { padding: 22px 16px; }
+    .board-save .step-foot { flex-direction: column-reverse; align-items: stretch; gap: 14px; }
+    .board-save .step-foot-act { flex: auto; margin: 0; }
+    .board-save .step-foot > .btn-text { align-self: flex-start; min-height: 44px; }
+    .board-save-pending { text-align: left; }
+  }
+
   /* ── page frame: no trim edge, the top nav is the only navigation ────── */
   .cat-page { --content-max: 1080px; --page-gutter: 24px; min-height: 100vh; background: var(--ground); }
   .cat-body { max-width: var(--content-max); margin: 0 auto; padding: 28px var(--page-gutter) 56px; min-width: 0; }

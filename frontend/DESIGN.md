@@ -590,6 +590,32 @@ blank/whitespace fallback (plan/model name, otherwise localized "My plans").
 The section's completion status must agree with those semantics. Existing
 project choices do not create a new group.
 
+**Approved Board save — 2026-11-28:** retain the left-aligned 620px form and
+deliberate whitespace. Use the explicit **Plan name** label, short required-field
+legend, 17px section title and 13px readiness status. Readiness means **Ready to
+save**, not persisted; empty names get actionable amber guidance and attempted
+invalid names get field-linked red feedback/focus. Keep the shared field grammar
+and optional new-project fallback. Explain create-on-save once beside that field;
+the first-project default remains localized **My plans**.
+
+Use the stable **Save plan** primary, or **Update plan** with the existing
+overwrite confirmation. Loading/unavailable projects are not a known-empty
+library: disable destination-dependent saving and offer an adjacent retry,
+returning focus to the recovered selector. Pending Board saves lock save fields
+and step navigation, guard duplicate submissions including Enter, and announce
+progress outside the busy fieldset. Leaving retires completion handling and
+prevents an unsent plan write after project creation; already-sent writes cannot
+be cancelled. Failures retain entered values and any created project, show
+recovery near Save and focus its error heading.
+
+Completion focuses/announces the success heading, shows the saved name and
+project without another panel, and leads with **Open plan** using the returned ID.
+Projects and start-another remain quiet secondary links. Do not offer **Move to
+another project** here; moving remains in project management. On phones the
+full-width primary precedes the back link; no sticky footer, repeated result
+summary or extra completion dialog. These layout/copy refinements apply to Board
+only; shared components retain other planners' existing presentation.
+
 Equivalent persistence actions use **Save** for the step, **Name and save** for
 entering the save form, **Save this plan** for its heading, and **Save plan**,
 **Save to [project]** or **Update plan** for the actual operation. "Keep" is

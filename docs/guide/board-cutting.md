@@ -71,8 +71,22 @@ in that list rather than being assigned arbitrarily to diagram pieces.
 ## Saving a plan
 
 Once you have a result, **Name and save** keeps it on your instance under
-your account — organized into a project if you like — so you can open it
-again later from any browser signed into the same instance.
+your account, filed in a project, so you can open it again later from any browser
+signed into the same instance.
+
+Give the plan a name and choose an existing project, or **New project…**.
+The new-project name is optional: its hint shows the name used if you leave it
+blank. A new project is created only when you save. The first project starts
+with the editable name **My plans**.
+
+**Save plan** saves a new plan; **Update plan** asks before replacing a loaded
+plan. While saving, the fields and step navigation are locked. If saving fails,
+your entries remain available to retry. If a project was already created, retry
+uses it rather than creating another. If projects cannot be loaded, retry loading
+them before saving.
+
+After success, **Open plan** goes directly to the saved document. **My projects**
+and starting another plan remain available; move plans from project management.
 
 ## Cost analysis
 

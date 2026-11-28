@@ -1,4 +1,23 @@
 const locale = {
+  boardSaveUi: {
+    intro: 'Ge planen ett namn och välj projekt.',
+    savedTitle: 'Planen är sparad',
+    savedIntro: 'Du kan öppna den igen från Mina projekt.',
+    inProject: 'I projektet {{group}}',
+    ready: 'Redo att spara', enterName: 'Ange plannamn',
+    projectHint: 'Ett projekt samlar planer för samma jobb och en gemensam inköpslista.',
+    createOnSave: 'Projektet skapas när du sparar planen.',
+    waitingForProjects: 'Väntar på projekt',
+    projectsUnavailable: 'Projekt är inte tillgängliga än',
+    projectsLoading: 'Hämtar dina projekt…',
+    projectsLoadFailed: 'Projekten kunde inte hämtas. Försök igen innan du sparar.',
+    retryProjects: 'Försök hämta projekten igen',
+    pending: 'Sparar planen… Vänta tills det är klart.',
+    projectFailed: 'Projektet kunde inte skapas.',
+    saveFailed: 'Planen kunde inte sparas.',
+    retryHint: 'Dina uppgifter är kvar. Kontrollera anslutningen och försök igen.',
+    retrySave: 'Försök spara igen',
+  },
   boardResultUi: {
     cutLayout: 'Kapfördelning', enlarge: 'Förstora', textCuts: 'Visa kapningarna som text',
     diagramCaption: 'Alla mått i mm · samma skala · sågspår markerade i rött',

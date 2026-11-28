@@ -1,4 +1,23 @@
 const locale = {
+  boardSaveUi: {
+    intro: 'Gi planen et navn og velg prosjekt.',
+    savedTitle: 'Planen er lagret',
+    savedIntro: 'Du kan åpne den igjen fra Mine prosjekter.',
+    inProject: 'I prosjektet {{group}}',
+    ready: 'Klar til å lagre', enterName: 'Skriv inn plannavn',
+    projectHint: 'Et prosjekt samler planer for samme jobb og én felles handleliste.',
+    createOnSave: 'Prosjektet opprettes når du lagrer planen.',
+    waitingForProjects: 'Venter på prosjekter',
+    projectsUnavailable: 'Prosjekter er ikke tilgjengelige ennå',
+    projectsLoading: 'Henter prosjektene dine…',
+    projectsLoadFailed: 'Prosjektene kunne ikke hentes. Prøv igjen før du lagrer.',
+    retryProjects: 'Prøv å hente prosjektene igjen',
+    pending: 'Lagrer planen… Vent til det er ferdig.',
+    projectFailed: 'Prosjektet kunne ikke opprettes.',
+    saveFailed: 'Planen kunne ikke lagres.',
+    retryHint: 'Opplysningene dine er beholdt. Sjekk tilkoblingen og prøv igjen.',
+    retrySave: 'Prøv å lagre igjen',
+  },
   boardResultUi: {
     cutLayout: 'Kappfordeling', enlarge: 'Forstørr', textCuts: 'Vis kappene som tekst',
     diagramCaption: 'Alle mål i mm · samme skala · sagspor markert i rødt',

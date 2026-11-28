@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useLayoutEffect, useRef } from 'react';
 import { focusDestination } from '../utils/focusDestination';
 
-const PlanSteps = ({ steps, current, onSelect }) => {
+const PlanSteps = ({ steps, current, onSelect, disabled = false }) => {
   const { t } = useTranslation();
   const rail = useRef(null);
   const previous = useRef(current);
@@ -39,7 +39,7 @@ const PlanSteps = ({ steps, current, onSelect }) => {
     {steps.map((step, index) => {
       const number = String(index + 1).padStart(2, '0');
       const isCurrent = index === current;
-      const reachable = step.reachable && !isCurrent;
+      const reachable = step.reachable && !isCurrent && !disabled;
 
       return (
         <li key={step.label} className="plan-step">
