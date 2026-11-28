@@ -21,6 +21,9 @@ describe('HelpPage', () => {
     expect(await screen.findByRole('heading', { name: 'Start with the material you have' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Tile layout essentials' })).toBeInTheDocument();
     expect(screen.getByText('Quick reference for the tools')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Board cutting limits and pricing' })).toBeInTheDocument();
+    expect(screen.getByText(/Part and stock lengths can be up to 15 000 mm/)).toHaveTextContent('5000 parts in total');
+    expect(screen.getByText(/Prices are optional for least waste/)).toHaveTextContent('For lowest cost, add a price above zero for every stock length');
     expect(within(screen.getAllByRole('table')[0]).getByRole('link', { name: 'Wallpaper' })).toHaveAttribute('href', '/wallpaper');
     expect(screen.getAllByRole('link', { name: 'Read the full documentation' })).toHaveLength(2);
     expect(screen.getAllByRole('link', { name: 'Read the full documentation' })[0]).toHaveAttribute(

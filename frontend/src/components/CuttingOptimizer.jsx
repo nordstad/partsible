@@ -5,7 +5,7 @@
   the diagram side by side and let the user work out the order. The work is
   actually a sequence — say what you need, read the plan, keep it — so the page
   is a sequence, and only the step in hand is drawn. Everything most people never
-  touch (prices, the working limits) is folded away behind one line that says
+  touch (prices and strategy) is folded away behind one line that says
   what is inside. Stock lengths are NOT among them: what a yard actually sells
   changes between jobs and has to be checked, so they stay in plain sight —
   matching the sheet page, where the sheet's own dimensions are visible for the
@@ -32,15 +32,12 @@ import {
   emptySelection, selectionName, buildSnapshot, selectionFromSnapshot, selectionFromLegacyMaterial,
 } from '../utils/catalogue';
 import {
-  MAX_BOARD_LENGTH,
   SAW_KERF_MAX,
   SAW_KERF_MIN,
   isValidBoardQuantity,
   validateBoards,
   validatePartFields,
-  validateParts,
 } from '../utils/validators';
-import { useDebounce } from '../hooks/useDebounce';
 import { useAuth } from '../contexts/AuthContext';
 import { useAccountContext } from '../contexts/useAccountContext';
 import BoardLengthRow from './BoardLengthRow';
@@ -98,9 +95,9 @@ const CuttingOptimizer = () => {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState("");
-  const [inputErrors, setInputErrors] = useState({ boards: [], sawKerf: "" });
+  const [planAttempted, setPlanAttempted] = useState(false);
+  const [priceAttempted, setPriceAttempted] = useState(false);
 
-  const [limitsOpen, setLimitsOpen] = useState(false);
   const [pricingOpen, setPricingOpen] = useState(false);
   const [costOpen, setCostOpen] = useState(false);
 
@@ -141,16 +138,6 @@ const CuttingOptimizer = () => {
   // reads as the page scolding the user for its own toggle.
   const stockSectionRef = useRef(null);
   const partsHeadingRef = useRef(null);
-
-  const debouncedBoards = useDebounce(boards, 300);
-  const debouncedSawKerf = useDebounce(sawKerf, 300);
-
-  useEffect(() => {
-    setInputErrors({
-      boards: validateBoards(debouncedBoards, t),
-      sawKerf: !debouncedSawKerf ? '' : millimetresError(debouncedSawKerf, SAW_KERF_MIN, SAW_KERF_MAX, t),
-    });
-  }, [debouncedBoards, debouncedSawKerf, sawKerf]);
 
   // This page requires sign-in, so project groups and saved plans are always available.
   // Loaded defaults are also applied once so the user settings act as the real starting state.
@@ -299,6 +286,8 @@ const CuttingOptimizer = () => {
   };
 
   const loadProject = (project) => {
+    setPlanAttempted(false);
+    setPriceAttempted(false);
     retirePlan();
     setParts(restoreBoardParts(project.parts_data));
     setBoards(project.board_lengths.map(String));
@@ -344,7 +333,7 @@ const CuttingOptimizer = () => {
   const visiblePartError = (part, index) => {
     const errors = currentPartErrors[index];
     if (!errors) return null;
-    const visible = Object.fromEntries(Object.entries(errors).filter(([field]) => part[field] !== ''));
+    const visible = Object.fromEntries(Object.entries(errors).filter(([field]) => planAttempted || part[field] !== ''));
     return Object.keys(visible).length > 0 ? visible : null;
   };
   const partCount = parts.reduce((n, p) => n + (isValidBoardQuantity(p.quantity) ? Number(p.quantity) : 0), 0);
@@ -352,55 +341,59 @@ const CuttingOptimizer = () => {
     (sum, p) => sum + (parseFloat(p.length) || 0) * (isValidBoardQuantity(p.quantity) ? Number(p.quantity) : 0), 0);
   const sectionDims = { thickness: parseFloat(boardThickness), width: parseFloat(boardWidth) };
   const material = selectionName(productSel, i18n.language, sectionDims);
-  const hasErrors = parts.length === 0 || currentPartErrors.some(Boolean) || inputErrors.boards.some(Boolean) || !!inputErrors.sawKerf
-    || !sawKerf
-    || !isWholeMillimetres(boardThickness) || Number(boardThickness) < 1
-    || !isWholeMillimetres(boardWidth) || Number(boardWidth) < 1;
-  const validBoards = boards.filter(b => b && !isNaN(parseFloat(b)));
+  const currentBoardErrors = validateBoards(boards, t);
+  const currentKerfError = millimetresError(sawKerf, SAW_KERF_MIN, SAW_KERF_MAX, t);
+  const inputErrors = {
+    boards: currentBoardErrors.map((error, index) => planAttempted || boards[index] !== '' ? error : null),
+    sawKerf: planAttempted || sawKerf !== '' ? currentKerfError : null,
+  };
+  const validBoards = boards.filter((_, index) => !currentBoardErrors[index]);
   const uniqueValidBoards = [...new Set(validBoards.map((board) => parseFloat(board)))];
-  const pricedBoardCount = uniqueValidBoards.filter((board) => boardCosts[board]?.price_per_meter > 0).length;
+  const missingPrices = uniqueValidBoards.filter((board) => !Number.isFinite(boardCosts[board]?.price_per_meter) || boardCosts[board].price_per_meter <= 0);
+  const pricedBoardCount = uniqueValidBoards.length - missingPrices.length;
   const pricingComplete = uniqueValidBoards.length > 0 && pricedBoardCount === uniqueValidBoards.length;
   const pricingPartial = pricedBoardCount > 0 && !pricingComplete;
 
-  const goToRequiredParts = () => {
-    partsHeadingRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    partsHeadingRef.current?.focus({ preventScroll: true });
-  };
-
-  /* ── section status and the first thing blocking the plan ──────────────── */
+  /* ── section status and actionable planning requirements ──────────────── */
   const unitless = (key) => splitUnit(t(key)).text;
   const materialMissing = [
-    !parseFloat(boardThickness) && unitless('workflow.thicknessMm'),
-    !parseFloat(boardWidth) && unitless('workflow.widthMm'),
+    boardThickness === '' && unitless('workflow.thicknessMm'),
+    boardWidth === '' && unitless('workflow.widthMm'),
     !sawKerf && unitless('workflow.sawBlade'),
   ].filter(Boolean);
-  const profileErrors = [boardThickness, boardWidth].map((value) => value !== '' && (!isWholeMillimetres(value) || Number(value) < 1)
+  const currentProfileErrors = [boardThickness, boardWidth].map((value) => !isWholeMillimetres(value) || Number(value) < 1
     ? t('measurementUi.whole', { min: 1 }) : '');
-  const profileError = profileErrors.find(Boolean) || '';
+  const profileErrors = currentProfileErrors.map((error, index) => planAttempted || [boardThickness, boardWidth][index] !== '' ? error : '');
   const partRowsWrong = parts.some((part, index) => visiblePartError(part, index));
-  const partRowsBlank = currentPartErrors.some((errors, index) => errors && Object.keys(errors).some((field) => parts[index][field] === ''));
   const stockWrong = inputErrors.boards.some(Boolean);
-  const goToSection = focusSection;
-  const toParts = { name: t('workflow.goToRequiredParts'), go: goToRequiredParts };
-  const toMaterial = { name: t('formUi.goTo', { name: t('workflow.materialProfile') }), go: () => goToSection('board-material') };
-  const blocker = parts.length === 0 ? { text: t('workflow.partsRequiredBeforePlanning'), ...toParts }
-    : partRowsWrong ? { text: t('ui.fixLines'), ...toParts }
-    : partRowsBlank ? { text: t('boardUi.fillPartRows'), ...toParts }
-    : inputErrors.sawKerf ? { text: inputErrors.sawKerf, ...toMaterial }
-    : profileError ? { text: profileError, ...toMaterial }
-    : materialMissing.length ? { text: t('boardUi.fillToPlan', { fields: materialMissing.join(', ') }), ...toMaterial }
-    : stockWrong ? { text: t('ui.fixLines'), name: t('formUi.goTo', { name: t('boardUi.availableLengths') }), go: () => goToSection('board-stock') }
-    : null;
+  const materialIncomplete = !!currentKerfError || currentProfileErrors.some(Boolean);
+  const partsIncomplete = parts.length === 0 || currentPartErrors.some(Boolean);
+  const stockIncomplete = boards.length === 0 || currentBoardErrors.some(Boolean);
+  const costIncomplete = optimizeFor === 'cost' && !pricingComplete;
+  const focusPrices = () => {
+    setPricingOpen(true);
+    window.setTimeout(() => {
+      const input = document.getElementById(samePriceForAll ? 'uniform-stock-price' : `board-price-${missingPrices[0] ?? uniqueValidBoards[0]}`);
+      input?.scrollIntoView?.({
+        block: 'center',
+        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+      input?.focus({ preventScroll: true });
+    }, 0);
+  };
+  const requirements = [
+    materialIncomplete && { name: t('boardUi.checkMaterial'), go: () => focusSection('board-material') },
+    partsIncomplete && { name: t('boardUi.checkParts'), go: () => { if (!parts.length) addPart(); focusSection('board-parts'); } },
+    stockIncomplete && { name: t('boardUi.checkStock'), go: () => focusSection('board-stock') },
+    costIncomplete && uniqueValidBoards.length > 0 && { name: t('boardUi.addPrices', { count: missingPrices.length }), go: focusPrices },
+  ].filter(Boolean);
+  const hasErrors = materialIncomplete || partsIncomplete || stockIncomplete || costIncomplete;
   const pricingSummary = [
     pricingComplete ? t('ui.pricesComplete', { total: uniqueValidBoards.length })
       : pricingPartial ? t('ui.pricesProgress', { priced: pricedBoardCount, total: uniqueValidBoards.length })
         : t('boardUi.noPrices'),
     optimizeFor === 'cost' ? t('ui.leastMoney') : t('ui.leastWaste'),
   ].join(' · ');
-
-  useEffect(() => {
-    if (!pricingComplete && optimizeFor === 'cost') setOptimizeFor('waste');
-  }, [pricingComplete, optimizeFor]);
 
   const handleBoardPriceChange = (board, value) => {
     retirePlan();
@@ -519,24 +512,19 @@ const CuttingOptimizer = () => {
 
   const handlePlanSubmit = (e) => {
     e.preventDefault();
-    const currentParts = validateParts(parts, t);
-    const currentErrors = {
-      boards: validateBoards(boards, t),
-      sawKerf: millimetresError(sawKerf, SAW_KERF_MIN, SAW_KERF_MAX, t),
-    };
-    setInputErrors(currentErrors);
-    if (currentParts.some(Boolean) || currentErrors.boards.some(Boolean) || currentErrors.sawKerf
-      || !isWholeMillimetres(boardThickness) || Number(boardThickness) < 1
-      || !isWholeMillimetres(boardWidth) || Number(boardWidth) < 1) return;
+    if (loading) return;
+    setPlanAttempted(true);
+    if (optimizeFor === 'cost') setPriceAttempted(true);
+    if (hasErrors) {
+      requirements[0]?.go();
+      return;
+    }
     runPlan(pricingComplete);
   };
 
   const addStockPrices = () => {
     setStep(STEP_PARTS);
-    window.setTimeout(() => {
-      stockSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      stockSectionRef.current?.focus();
-    }, 0);
+    focusPrices();
   };
 
   /* ── keeping a plan ────────────────────────────────────────────────────── */
@@ -663,7 +651,9 @@ const CuttingOptimizer = () => {
           <SectionCard
             id="board-material"
             title={t('workflow.materialProfile')}
-            status={inputErrors.sawKerf || profileError ? <SectionStatus error={t('formUi.checkValues')} /> : <SectionStatus missing={materialMissing} />}
+            status={materialIncomplete
+              ? <SectionStatus todo={materialMissing.length ? t('boardUi.materialNeeded', { fields: materialMissing.map(field => field.toLocaleLowerCase(i18n.language)).join(', ') }) : t('boardUi.checkMaterial')} />
+              : <SectionStatus done={t('boardUi.profileDone')} />}
           >
             <div className="board-material-fields">
               <div className="board-product-field">
@@ -717,10 +707,9 @@ const CuttingOptimizer = () => {
             id="board-parts"
             title={t('workflow.requiredParts')}
             titleRef={partsHeadingRef}
-            status={parts.length === 0 ? <SectionStatus todo={t('workflow.partsNeeded')} live />
-              : partRowsWrong ? <SectionStatus error={t('formUi.checkValues')} />
-                : partRowsBlank ? <SectionStatus todo={t('boardUi.emptyRows')} />
-                  : <SectionStatus done={t('boardUi.partsDone', { count: partCount, demand: mm(demand) })} />}
+            status={partsIncomplete
+              ? <SectionStatus todo={t('boardUi.checkParts')} />
+              : <SectionStatus done={t('boardUi.partsDone', { count: partCount, demand: mm(demand) })} />}
           >
             <table className="cat-table parts-table">
               <colgroup>
@@ -786,9 +775,9 @@ const CuttingOptimizer = () => {
             sectionRef={stockSectionRef}
             title={t('boardUi.availableLengths')}
             summary={t('workflow.supplierStock')}
-            status={stockWrong ? <SectionStatus error={t('formUi.checkValues')} />
-              : validBoards.length === 0 ? <SectionStatus todo={t('boardUi.addStock')} />
-                : <SectionStatus done={t('workflow.lengthCount', { count: validBoards.length })} />}
+            status={stockIncomplete
+              ? <SectionStatus todo={t('boardUi.checkStock')} />
+              : <span className="sec-card-status is-stock">{t('workflow.lengthCount', { count: validBoards.length })}</span>}
           >
             <div className="stock-table-wrap">
               <table className="cat-table">
@@ -834,7 +823,7 @@ const CuttingOptimizer = () => {
             open={pricingOpen}
             onToggle={() => setPricingOpen((open) => !open)}
           >
-            <p className="synthetic">{t('ui.stockPricingOptional')}</p>
+            <p className="synthetic">{t(optimizeFor === 'cost' ? 'boardUi.costPricesIntro' : 'ui.stockPricingOptional')}</p>
             <label className="flex items-center gap-2" style={{ cursor: 'pointer', fontSize: '13.5px', fontWeight: 600 }}>
               <input
                 type="checkbox"
@@ -847,7 +836,12 @@ const CuttingOptimizer = () => {
               {t('ui.onePriceAll')}
             </label>
             {samePriceForAll && (
-              <FormField label={t('ui.uniformPrice', { currency })} className="mt-3">
+              <FormField
+                label={t('ui.uniformPrice', { currency })}
+                required={optimizeFor === 'cost'}
+                error={priceAttempted && costIncomplete ? t('boardUi.priceRequired') : ''}
+                className="mt-3"
+              >
                 <input
                   id="uniform-stock-price"
                   type="number"
@@ -863,23 +857,34 @@ const CuttingOptimizer = () => {
               <table className="cat-table board-price-table">
                 <thead><tr>
                   <th>{t('workflow.lengthMm')}</th>
-                  <th>{currency} / m{' '}<span className="opt-mark">{t('formUi.optionalMark')}</span></th>
+                  <th>{currency} / m{' '}{optimizeFor === 'cost'
+                    ? <span className="req-mark" aria-hidden="true" />
+                    : <span className="opt-mark">{t('formUi.optionalMark')}</span>}</th>
                 </tr></thead>
                 <tbody>
-                  {uniqueValidBoards.map((board) => (
-                    <tr key={board}>
-                      <td>{mm(board)}</td>
-                      <td><input
-                        aria-label={t('ui.priceLengthAria', { currency, length: board })}
-                        type="number"
-                        min="0"
-                        step="0.1"
-                        value={boardCosts[board]?.price_per_meter || ''}
-                        onChange={(e) => handleBoardPriceChange(board, e.target.value)}
-                        className="cell-input stock-price-input is-optional"
-                      /></td>
-                    </tr>
-                  ))}
+                  {uniqueValidBoards.map((board) => {
+                    const priceError = priceAttempted && costIncomplete && missingPrices.includes(board);
+                    return (
+                      <tr key={board}>
+                        <td>{mm(board)}</td>
+                        <td><input
+                          id={`board-price-${board}`}
+                          aria-label={t('ui.priceLengthAria', { currency, length: board })}
+                          type="number"
+                          min="0"
+                          step="0.1"
+                          value={boardCosts[board]?.price_per_meter || ''}
+                          onChange={(e) => handleBoardPriceChange(board, e.target.value)}
+                          required={optimizeFor === 'cost'}
+                          aria-invalid={priceError || undefined}
+                          aria-describedby={priceError ? `board-price-${board}-error` : undefined}
+                          className={`cell-input stock-price-input${optimizeFor === 'cost' ? '' : ' is-optional'}${priceError ? ' is-error' : ''}`}
+                        />
+                        {priceError && <p id={`board-price-${board}-error`} className="board-price-error">{t('boardUi.priceRequired')}</p>}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             )}
@@ -891,65 +896,48 @@ const CuttingOptimizer = () => {
                   name="optimizeFor-input"
                   value="waste"
                   checked={optimizeFor === 'waste'}
-                  onChange={() => { retirePlan(); setOptimizeFor('waste'); }}
+                  onChange={() => { retirePlan(); setOptimizeFor('waste'); setPriceAttempted(false); }}
                   style={{ marginTop: '3px' }}
                 />
                 <span><b style={{ fontSize: '13.5px' }}>{t('ui.leastWaste')}</b><span className="block synthetic">{t('ui.leastWasteHint')}</span></span>
               </label>
-              <label className="flex items-start gap-3" style={{ cursor: pricingComplete ? 'pointer' : 'default', padding: '5px 0' }}>
+              <label className="flex items-start gap-3" style={{ cursor: 'pointer', padding: '5px 0' }}>
                 <input
                   type="radio"
                   name="optimizeFor-input"
                   value="cost"
                   checked={optimizeFor === 'cost'}
-                  onChange={() => { retirePlan(); setOptimizeFor('cost'); }}
-                  disabled={!pricingComplete}
-                  aria-describedby="lowest-cost-help"
+                  onChange={() => { retirePlan(); setOptimizeFor('cost'); setPriceAttempted(false); }}
+                  aria-describedby={costIncomplete ? 'lowest-cost-help' : undefined}
                   style={{ marginTop: '3px' }}
                 />
                 <span><b style={{ fontSize: '13.5px' }}>{t('ui.leastMoney')}</b><span className="block synthetic">{t('ui.leastMoneyHint')}</span></span>
               </label>
-              {!pricingComplete && <p id="lowest-cost-help" className="synthetic" style={{ margin: '4px 0 0 28px' }}>{t('ui.lowestCostNeedsPrices')}</p>}
+              {costIncomplete && <div id="lowest-cost-help" className="board-cost-guidance">
+                <p>{uniqueValidBoards.length ? t('boardUi.costNeedsPrices', { count: missingPrices.length }) : t('boardUi.checkStock')}</p>
+                <button type="button" className="btn-link" onClick={uniqueValidBoards.length ? focusPrices : () => focusSection('board-stock')}>
+                  {uniqueValidBoards.length ? t('boardUi.addPrices', { count: missingPrices.length }) : t('boardUi.checkStock')} <span aria-hidden="true">↗</span>
+                </button>
+              </div>}
             </fieldset>
           </Disclosure></div>
 
-          <div style={{ marginTop: '22px' }}>
-            <Disclosure
-               title={t('boardUi.limitsAndHelp')}
-              open={limitsOpen}
-              onToggle={() => setLimitsOpen(v => !v)}
-            >
-              <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
-                <table className="cat-table is-reference">
-                  <tbody>
-                    <tr><td>{t('legacy.boards')}</td><td>{t('help.cutPlanText')}</td></tr>
-                    <tr><td>{t('workflow.whatToBuy')}</td><td>{t('workflow.supplierStock')}</td></tr>
-                    <tr><td>{t('workflow.cutOrder')}</td><td>{t('workflow.cuttingPlanIntro')}</td></tr>
-                    <tr><td>{t('ui.offcut')}</td><td>{t('help.offcutText')}</td></tr>
-                  </tbody>
-                </table>
-                <table className="cat-table is-reference">
-                  <tbody>
-                    <tr><td>{t('workflow.lengthMm')}</td><td>≤ {mm(MAX_BOARD_LENGTH)} mm</td></tr>
-                    <tr><td>{t('workflow.parts')}</td><td>≤ 1 000</td></tr>
-                    <tr><td>{t('help.kerf')}</td><td>{t('legacy.unitsDeclared')}</td></tr>
-                    <tr><td>{t('common.units')}</td><td>{t('common.units')}</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </Disclosure>
-          </div>
-
           <div className="step-foot">
-            <p className="synthetic step-foot-note">
-              {blocker ? blocker.text : t('ui.partsAgainstStock', { parts: partCount, stock: validBoards.length, unit: t(validBoards.length === 1 ? 'ui.stockUnit' : 'ui.stockUnits') })}
-              {blocker && <> <button type="button" className="btn-link" onClick={blocker.go}>{blocker.name}</button></>}
-            </p>
-            <div className="step-foot-act">
-              <button type="submit" className="btn-order" disabled={loading || hasErrors}>
-                {loading ? <><Loader /> {t('workflow.planning')}</> : <>{t('workflow.planTheCuts')} <ArrowRight size={15} /></>}
-              </button>
-            </div>
+            <section className={`board-readiness${hasErrors ? '' : ' is-ready'}`} aria-labelledby="board-readiness-title">
+              <div>
+                <h2 id="board-readiness-title"><span aria-hidden="true">{hasErrors ? '○' : '✓'}</span>{t(hasErrors ? 'boardUi.beforePlanning' : 'boardUi.readyToPlan')}</h2>
+                {hasErrors ? <div className="board-readiness-links">
+                  {requirements.map((requirement) => <button type="button" className="btn-link" key={requirement.name} onClick={requirement.go}>{requirement.name} <span aria-hidden="true">↗</span></button>)}
+                </div> : <p>{t('ui.partsAgainstStock', { parts: partCount, stock: validBoards.length, unit: t(validBoards.length === 1 ? 'ui.stockUnit' : 'ui.stockUnits') })}</p>}
+              </div>
+              <div className="board-readiness-action">
+                <button type="submit" className="btn-order" disabled={loading}>
+                  {loading ? <><Loader /> {t('workflow.planning')}</> : <>{t('workflow.planTheCuts')} <ArrowRight size={15} /></>}
+                </button>
+                {hasErrors && <p>{t('boardUi.planShowsMissing')}</p>}
+              </div>
+            </section>
+            <p className="sr-only" role="status">{t(hasErrors ? 'boardUi.sectionsRemaining' : 'boardUi.readyToPlan', { count: requirements.length })}</p>
           </div>
         </form>
       )}

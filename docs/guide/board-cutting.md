@@ -9,9 +9,9 @@ dimension. Route: `/cutting`.
 
 | Field | What it means |
 | --- | --- |
-| **Required parts** | Every length you need, and how many of each, in millimetres. |
-| **Cut width (kerf)** | The material each cut turns into dust. Every result subtracts it. |
-| **Stock available** | The lengths your supplier actually sells — not what you need. |
+| **Required parts** | Length and quantity for each part, in millimetres. |
+| **Cut width (kerf)** | Material removed by each cut, in whole millimetres. |
+| **Stock available** | The lengths your supplier sells, not your parts. |
 | **Product** | Optional. What you are buying: search the catalogue by name or size (`regel 45x95`), or type your own words. See [Choosing a product](#choosing-a-product). |
 
 You can type parts one row at a time, or paste several lines at once (one
@@ -37,8 +37,14 @@ an old plan.
 
 ## Running the plan
 
-Click **Plan the cuts**. Partsible packs your parts onto the fewest boards it
-can from the stock lengths you gave it, and returns:
+The planning action stays available. If required inputs are missing or invalid,
+the action area lists links to the relevant fields. Clicking **Plan the cuts**
+shows inline guidance and focuses the first field to complete; no calculation
+runs until the inputs are valid. A filled-in profile or stock count does not
+replace checking the physical material.
+
+With valid inputs, click **Plan the cuts**. Partsible packs your parts onto the
+fewest boards it can from the stock lengths you gave it, and returns:
 
 - The number of boards required, and which stock length each one is.
 - A cutting diagram, drawn to one scale, with every board's cuts in order.
@@ -63,9 +69,16 @@ Open **Prices & cost optimisation** on the parts step, or again on the result
 page, to price your stock (per length or per metre) and see the total cost of
 the plan, including bulk pricing where it applies.
 
+**Least waste** works without prices. **Lowest cost** can be selected before
+prices are entered, but needs a price above zero for every stock length before
+planning. Use the missing-price action to reach the first incomplete price, or
+set one common price for all lengths. The selected strategy is kept when stock
+or prices change; the app does not silently switch back to least waste.
+
 ## Limits
 
 - Part and board length: up to 15 000 mm.
+- Board dimensions and kerf use whole millimetres.
 - Up to 1000 different part lengths, 10 000 of each, and 5000 parts in total.
 - Optimization is heuristic, not proven-optimal — a good plan, not a
   guaranteed minimum.

@@ -1021,10 +1021,55 @@
   .board-price-table th, .board-price-table td:last-child { text-align: left; }
   .board-price-table th:last-child { width: 160px; }
   .board-price-table input { width: 112px; }
+  .board-workbench {
+    --board-attention: #755015;
+    --board-attention-bg: #fff4d9;
+    --board-attention-line: #a5813d;
+  }
+  .dark .board-workbench {
+    --board-attention: #f4c36c;
+    --board-attention-bg: #332a1b;
+    --board-attention-line: #806535;
+  }
+  .board-workbench .sec-card-status {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px;
+    border: 1px solid var(--board-attention-line); border-radius: 6px;
+    background: var(--board-attention-bg); color: var(--board-attention);
+    font: 600 12px/1.45 'Archivo', sans-serif; max-width: 58%;
+  }
+  .board-workbench .sec-card-status.is-done {
+    color: var(--done); border-color: color-mix(in srgb, var(--done) 45%, transparent);
+    background: color-mix(in srgb, var(--done) 8%, var(--card));
+  }
+  .board-workbench .sec-card-status.is-stock { color: var(--ink-2); border-color: var(--interactive-line); background: none; }
+  .board-workbench .sec-card-status.is-stock::before { content: none; }
+  .board-workbench .step-foot { display: block; padding: 0; border: 0; }
+  .board-readiness {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+    gap: 16px 32px; padding: 20px 24px; border: 1px solid var(--interactive-line);
+    border-radius: 12px; background: var(--card);
+  }
+  .board-readiness.is-ready { border-color: color-mix(in srgb, var(--done) 65%, var(--interactive-line)); }
+  .board-readiness h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 7px; font-size: 16px; font-weight: 700; line-height: 1.4; }
+  .board-readiness h2 span { color: var(--board-attention); font-size: 18px; }
+  .board-readiness.is-ready h2 span { color: var(--done); }
+  .board-readiness p { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.6; }
+  .board-readiness-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .board-readiness-links button { min-height: 32px; font-size: 13px; text-align: left; }
+  .board-readiness .btn-order { min-width: 290px; max-width: 100%; }
+  .board-readiness-action { min-width: 0; }
+  .board-readiness-action p { margin: 7px 0 0; color: var(--ink-3); font-size: 12px; text-align: center; }
+  .board-cost-guidance { margin: 12px 0 0 28px; color: var(--board-attention); font-size: 13px; line-height: 1.6; }
+  .board-cost-guidance p { margin: 0 0 4px; font-weight: 600; }
+  .board-cost-guidance button { min-height: 32px; text-align: left; }
+  .board-price-error { color: var(--revision); font-size: 12px; line-height: 1.5; margin: 6px 0 0; white-space: normal; }
+  .board-workbench #board-pricing input { scroll-margin-top: calc(var(--app-nav-height, 80px) + var(--plan-steps-height, 80px) + 24px); }
   @media (max-width: 980px) {
     .board-workspace { grid-template-columns: 1fr; }
     .board-material-fields { grid-template-columns: minmax(0, 1fr) 160px; gap: 16px; }
     .board-material-fields > .board-dimensions { grid-column: 1 / -1; }
+    .board-readiness { gap: 20px; }
+    .board-readiness .btn-order { min-width: 240px; }
   }
   @media (max-width: 640px) {
     .board-workbench .step-h1 { font-size: 26px; }
@@ -1033,7 +1078,10 @@
     .board-material-fields > .board-dimensions { grid-column: auto; }
     .board-catalogue-field { max-width: 180px; }
     .board-dimensions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .board-workbench .sec-card-status { max-width: none; width: 100%; text-align: left; padding-left: 0; }
+    .board-workbench .sec-card-status { max-width: 100%; width: auto; text-align: left; }
+    .board-readiness { grid-template-columns: 1fr; padding: 20px 16px; gap: 18px; }
+    .board-readiness h2 { font-size: 15px; }
+    .board-readiness .btn-order { width: 100%; min-width: 0; }
     .board-workbench .parts-table, .board-workbench .parts-table tbody { display: block; }
     .board-workbench .parts-table colgroup, .board-workbench .parts-table thead { display: none; }
     .board-workbench .parts-table tr:not(.is-sum):not(.part-error-row) {

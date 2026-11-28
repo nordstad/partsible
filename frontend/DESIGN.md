@@ -428,12 +428,25 @@ Board entry uses the approved **Workbench** exception: a full-width material
 strip, then required parts beside a 340px stock column with a 24px gap.
 This uses the shared 1032px inner grid, not results alongside unfinished inputs.
 Below 981px the columns stack in DOM/focus order: material, parts, stock,
-pricing, help, submit. Product search and the top-labelled product catalogue
+pricing, submit. Product search and the top-labelled product catalogue
 align; thickness, width and kerf remain compact and visible.
 At 640px and below, each part's optional name has its own labelled row.
 Start with one blank editable part and retain the example shortcut.
 All board prices and the optimisation strategy share one disclosure; stock
 lengths and kerf never collapse. Do not use independent scrolling input panes.
+Board readiness uses the approved **B — Actionable planning bar**: a non-sticky
+footer groups missing-input links with the consistently named planning action.
+The action stays operable except while calculating; an incomplete attempt shows
+inline errors and focuses the first required correction in form order, without
+calling the solver. Do not add a second progress wizard or confirmation steps.
+Missing sections have readable amber labels; completed profile/parts use green
+filled-in labels. Stock has a neutral count, not a check implying verification.
+Lowest-cost strategy remains selectable before prices are complete. When selected,
+show one concise missing-price message and action that opens/focuses pricing.
+Require positive finite prices for every valid stock length before a cost run;
+keep the chosen strategy when stock/prices change, with no silent fallback.
+Keep “Limits and help” out of the Board form. Its reference information belongs
+in Help and the board-cutting guide, not another disclosure or replacement card.
 Model batch settings are a separate comparison task: `.is-model-settings`
 uses the wider measure at 1000px and above, with two columns of independent
 cutlists, not a widened upload field. Below that breakpoint the same DOM returns

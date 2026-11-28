@@ -128,6 +128,9 @@ const HelpPage = () => {
           <p>
             {t('help.chooseIntro')}
           </p>
+          <h3>{t('boardUi.helpTitle')}</h3>
+          <p>{t('boardUi.helpLimits')}</p>
+          <p>{t('boardUi.helpCosts')}</p>
         </section>
 
         <section id="tile-layout" className="help-section">

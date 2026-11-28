@@ -32,9 +32,10 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
   for (const dark of [false, true]) {
     test(`Workbench layout: ${language}, dark=${dark}`, async ({ page }, testInfo) => {
       await setup(page, language, dark);
+      await expect(page.locator('.board-workbench .fold')).toHaveCount(1);
       await expect(page.locator('.board-part-length input')).toHaveCount(1);
       await expect(page.locator('.board-part-length input')).toHaveValue('');
-      await expect(page.locator('.btn-order')).toBeDisabled();
+      await expect(page.locator('.btn-order')).toBeEnabled();
       await expect(page.getByRole('combobox', { name: locale.boardUi.productCatalogue })).toBeVisible();
       await page.getByRole('button', { name: locale.workflow.tryExample, exact: true }).click();
       await page.locator('#board-thickness').fill('45');
@@ -88,6 +89,85 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
         await page.screenshot({ path: testInfo.outputPath('workbench-pricing.png'), fullPage: true, animations: 'disabled' });
       }
+    });
+  }
+}
+
+for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) {
+  for (const dark of [false, true]) {
+    test(`actionable readiness and cost guidance: ${language}, dark=${dark}`, async ({ page }, testInfo) => {
+      const calculations = [];
+      page.on('request', request => {
+        if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/cutting-plans')) calculations.push(request.url());
+      });
+      await setup(page, language, dark);
+      const submit = page.getByRole('button', { name: locale.workflow.planTheCuts, exact: true });
+      const materialAction = page.getByRole('button', { name: locale.boardUi.checkMaterial });
+      const partsAction = page.getByRole('button', { name: locale.boardUi.checkParts });
+      await expect(materialAction).toBeVisible();
+      await expect(partsAction).toBeVisible();
+      await expect(page.locator('#board-material [aria-invalid=true]')).toHaveCount(0);
+      await expect(page.locator('#board-parts [aria-invalid=true]')).toHaveCount(0);
+      if (language === 'nb-NO') {
+        for (const width of [1440, 390, 320]) {
+          await page.setViewportSize({ width, height: 1000 });
+          expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+          await page.screenshot({ path: testInfo.outputPath(`readiness-empty-${dark ? 'night' : 'day'}-${width}.png`), fullPage: true, animations: 'disabled' });
+        }
+        await page.setViewportSize({ width: 1440, height: 1000 });
+      }
+      await submit.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#board-thickness')).toBeFocused();
+      await expect(page.locator('#board-thickness')).toHaveAttribute('aria-invalid', 'true');
+      await page.locator('#board-thickness').fill('45');
+      await page.locator('#board-width').fill('95');
+      await expect(materialAction).toHaveCount(0);
+      await partsAction.click();
+      await expect(page.locator('#length-0')).toBeFocused();
+      await page.locator('#length-0').fill('1200');
+      await page.locator('#quantity-0').fill('4');
+      await expect(page.getByRole('heading', { name: locale.boardUi.readyToPlan })).toBeVisible();
+      await page.locator('#board-pricing .fold-head').click();
+      const cost = page.getByRole('radio', { name: new RegExp(`^${locale.ui.leastMoney}`) });
+      await expect(cost).toBeEnabled();
+      await cost.check();
+      await expect(page.locator('#lowest-cost-help')).toBeVisible();
+      const price = page.locator('#board-price-2500');
+      await expect(price).not.toHaveAttribute('aria-invalid', 'true');
+      await page.locator('#lowest-cost-help button').focus();
+      await page.keyboard.press('Enter');
+      await expect(price).toBeFocused();
+      await page.locator('#board-pricing .fold-head').click();
+      await submit.click();
+      await expect(price).toBeVisible();
+      await expect(price).toBeFocused();
+      await expect(price).toHaveAccessibleDescription(locale.boardUi.priceRequired);
+      await expect(cost).toBeChecked();
+      for (const width of [1440, 1024, 768, 640, 390, 320]) {
+        await page.setViewportSize({ width, height: 1000 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), `cost errors overflow at ${width}px`).toBe(false);
+      }
+      if (language === 'nb-NO' && dark) {
+        await page.setViewportSize({ width: 1440, height: 1000 });
+        await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo({ top: 0, behavior: 'instant' }); });
+        await page.screenshot({ path: testInfo.outputPath('readiness-missing-prices.png'), fullPage: true, animations: 'disabled' });
+      }
+      for (const length of [2500, 3600, 4200, 5100]) await page.locator(`#board-price-${length}`).fill('25');
+      await expect(page.locator('#lowest-cost-help')).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: locale.boardUi.readyToPlan })).toBeVisible();
+      await price.fill('');
+      await expect(cost).toBeChecked();
+      await expect(page.locator('#lowest-cost-help')).toBeVisible();
+      await price.fill('25');
+      await page.getByLabel(locale.ui.onePriceAll, { exact: true }).check();
+      await page.locator('#uniform-stock-price').fill('');
+      await submit.click();
+      await expect(page.locator('#uniform-stock-price')).toBeFocused();
+      await expect(page.locator('#uniform-stock-price')).toHaveAccessibleDescription(locale.boardUi.priceRequired);
+      await page.locator('#uniform-stock-price').fill('20');
+      await expect(page.getByRole('heading', { name: locale.boardUi.readyToPlan })).toBeVisible();
+      expect(calculations).toEqual([]);
     });
   }
 }
