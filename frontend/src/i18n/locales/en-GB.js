@@ -756,6 +756,11 @@ Object.assign(locale, {
     fillRequired: "Fill in {{fields}} to continue.",
   },
   boardUi: {
+    workbenchIntro: 'Enter the parts you need, and check the material you will cut.',
+    requiredFields: 'Required fields',
+    productCatalogue: 'Product catalogue',
+    availableLengths: 'Available lengths',
+    limitsAndHelp: 'Limits and help',
     partsDone_one: "{{count}} part · {{demand}} mm",
     partsDone_other: "{{count}} parts · {{demand}} mm",
     emptyRows: "Some rows are not filled in",

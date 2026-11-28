@@ -842,6 +842,11 @@ Object.assign(locale, {
     fillRequired: "Fyll ut {{fields}} for å fortsette.",
   },
   boardUi: {
+    workbenchIntro: 'Legg inn delene du trenger, og kontroller materialet du skal kappe.',
+    requiredFields: 'Påkrevde felt',
+    productCatalogue: 'Produktkatalog',
+    availableLengths: 'Tilgjengelige lengder',
+    limitsAndHelp: 'Grenser og hjelp',
     partsDone_one: "{{count}} del · {{demand}} mm",
     partsDone_other: "{{count}} deler · {{demand}} mm",
     emptyRows: "Noen rader er ikke fylt ut",

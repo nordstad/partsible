@@ -218,7 +218,7 @@ const DetailFields = ({ catalogue, value, onChange, idBase, label }) => {
 
 const ProductPicker = ({
   kind, value, onChange, dims, memoryKey, label,
-  onUseDimensions, onUseLengths, onUseFormat, showCatalogue = true,
+  onUseDimensions, onUseLengths, onUseFormat, showCatalogue = true, showCataloguePrompt = showCatalogue, hideEmptySummary = false,
 }) => {
   const { t, i18n } = useTranslation();
   const { catalogue, failed, reload } = useCatalogue();
@@ -376,7 +376,7 @@ const ProductPicker = ({
         </ul>
       )}
 
-      <p className="synthetic" style={{ marginTop: '6px', whiteSpace: 'normal' }} role="status" data-testid="product-summary">
+      {(!hideEmptySummary || hasSelection || failed) && <p className="synthetic" style={{ marginTop: '6px', whiteSpace: 'normal' }} role="status" data-testid="product-summary">
         {hasSelection ? (
           <>
             <strong style={{ color: 'var(--ink)' }}>{summary}</strong>
@@ -385,7 +385,7 @@ const ProductPicker = ({
             {source && <> · <a href={source} target="_blank" rel="noreferrer">{t('productUi.source')}</a></>}
           </>
         ) : failed ? t('productUi.loadFailed') : t('productUi.noneChosen')}
-      </p>
+      </p>}
       {hasSelection && !changing && (
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>
           {selection.suggested && (
@@ -399,7 +399,7 @@ const ProductPicker = ({
       )}
 
       {showSearch && showCatalogue && <CatalogueLine catalogue={catalogue} idBase={idBase} kind={kind} />}
-      {showSearch && showCatalogue && catalogue && !catalogue.country && <GenericPrompt kind={kind} />}
+      {showSearch && showCataloguePrompt && catalogue && !catalogue.country && <GenericPrompt kind={kind} />}
 
       {isAdmin && free && catalogue && (
         <SaveToCatalogue

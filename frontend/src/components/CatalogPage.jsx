@@ -9,6 +9,7 @@ import AuthModal from './auth/AuthModal';
 import { modalTrigger } from './Modal';
 import { isStaticMode } from '../utils/mode';
 import { focusDestination } from '../utils/focusDestination';
+import { useActionDisclosure } from '../hooks/useActionDisclosure';
 
 /*
   The frame every page sits in: one plain top nav, on every page. No trim
@@ -57,6 +58,7 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
   const menuButton = useRef(null);
   const navPanel = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const { open: accountOpen, setOpen: setAccountOpen, id: accountId, container: accountContainer } = useActionDisclosure();
   const isCurrent = (path) => pathname === path;
   const { user, isAuthenticated, logout, needsSetup, singleUser, setupCheckError, authStorageError } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -82,6 +84,7 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
   }, []);
   useEffect(() => {
     setMenuOpen(false);
+    setAccountOpen(false);
     if (hash && document.getElementById(hash.slice(1))) return;
     focusDestination(main.current?.querySelector('h1') || main.current, { scroll: false });
     if (navigationType !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' });
@@ -93,9 +96,14 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
       const nextCompact = window.innerWidth <= 1100;
       if (nextCompact === compact) return;
       compact = nextCompact;
+      // Hiding the desktop panel can blur its focused control before resize fires.
+      const accountWasOpen = !!accountContainer.ref.current?.querySelector('.app-nav-account-options');
       setMenuOpen(false);
-      if (compact && navPanel.current?.contains(document.activeElement)) {
+      setAccountOpen(false);
+      if (compact && (accountWasOpen || navPanel.current?.contains(document.activeElement))) {
         menuButton.current?.focus();
+      } else if (accountWasOpen || accountContainer.ref.current?.contains(document.activeElement)) {
+        accountContainer.ref.current.querySelector('button')?.focus();
       }
     };
     window.addEventListener('resize', update);
@@ -123,11 +131,14 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
       }}>
         <div className="app-nav-row">
           <Link to="/" className="app-wordmark">
-            <img src={`${import.meta.env.BASE_URL}${isDark ? 'partsible-symbol-dark.svg' : 'partsible-symbol-flat.svg'}`} alt="" className="h-5 w-5" />
-            partsible
+            <img src={`${import.meta.env.BASE_URL}${isDark ? 'partsible-symbol-dark.svg' : 'partsible-symbol-flat.svg'}`} alt="" width="30" height="30" />
+            <span>partsible</span>
           </Link>
           <div ref={navPanel} id="app-navigation" className={`app-nav-panel${menuOpen ? ' is-open' : ''}`} onClick={(event) => {
-            if (event.target.closest('a')) setMenuOpen(false);
+            if (event.target.closest('a')) {
+              setMenuOpen(false);
+              setAccountOpen(false);
+            }
           }}>
             <div className="app-nav-links">
               {navLinks.map(l => (
@@ -137,26 +148,45 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
                   className={`app-nav-link ${isCurrent(l.path) ? 'is-current' : ''}`}
                   aria-current={isCurrent(l.path) ? 'page' : undefined}
                 >
-                  {t(l.label)}
+                  <span>{t(l.label)}</span>
                 </Link>
               ))}
             </div>
             <div className="app-nav-right">
               {authStorageError ? (
-                <span className="app-nav-link">{t('common.authStorageUnavailable')}</span>
+                <span className="app-nav-link app-nav-status">{t('common.authStorageUnavailable')}</span>
               ) : lite || singleUser ? (
-                <Link to="/dashboard" className={`app-nav-link ${isCurrent('/dashboard') ? 'is-current' : ''}`}>
-                  {t('common.myProjects')}
+                <Link to="/dashboard" className={`app-nav-projects ${isCurrent('/dashboard') ? 'is-current' : ''}`} title={t('common.myProjects')} aria-label={t('common.myProjects')} aria-current={isCurrent('/dashboard') ? 'page' : undefined}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 7V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7Z" />
+                  </svg>
                 </Link>
               ) : isAuthenticated ? (
-                <>
-                  <Link to="/dashboard" className={`app-nav-link app-nav-user ${isCurrent('/dashboard') ? 'is-current' : ''}`} title={user.email}>
-                    {user.email}
-                  </Link>
-                  <button type="button" className="app-nav-link" style={NAV_BUTTON_RESET} onClick={logout}>{t('common.signOut')}</button>
-                </>
+                <div {...accountContainer} className="app-nav-account">
+                  <button
+                    type="button"
+                    className={`app-nav-account-trigger${isCurrent('/dashboard') ? ' is-current' : ''}`}
+                    aria-label={`${t('common.account')}: ${user.email}`}
+                    title={`${t('common.account')}: ${user.email}`}
+                    aria-expanded={accountOpen}
+                    aria-controls={accountOpen ? accountId : undefined}
+                    onClick={() => setAccountOpen(!accountOpen)}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                      <circle cx="12" cy="8" r="3.5" />
+                      <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+                    </svg>
+                  </button>
+                  {accountOpen && (
+                    <div id={accountId} className="app-nav-account-options">
+                      <p>{user.email}</p>
+                      <Link to="/dashboard" aria-current={isCurrent('/dashboard') ? 'page' : undefined}>{t('common.myProjects')}</Link>
+                      <button type="button" onClick={() => { logout(); setAccountOpen(false); }}>{t('common.signOut')}</button>
+                    </div>
+                  )}
+                </div>
               ) : setupCheckError ? (
-                <span className="app-nav-link" title={t('common.apiUnavailableTitle')}>
+                <span className="app-nav-link app-nav-status" title={t('common.apiUnavailableTitle')}>
                   {t('common.apiUnavailable')}
                 </span>
               ) : (
@@ -178,7 +208,7 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
           <button ref={menuButton} type="button" className="app-nav-menu"
             aria-label={t(menuOpen ? 'common.closeMenu' : 'common.openMenu')}
             aria-expanded={menuOpen} aria-controls="app-navigation"
-            onClick={() => setMenuOpen(!menuOpen)}>
+            onClick={() => { setMenuOpen(!menuOpen); setAccountOpen(false); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
               <path d={menuOpen ? 'M6 6l12 12M6 18 18 6' : 'M4 6h16M4 12h16M4 18h16'} />
             </svg>

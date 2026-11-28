@@ -96,21 +96,22 @@ test('signed-in navigation retains space for the account and administration link
   }));
   await page.route('**/api/settings', route => route.fulfill({ json: { preferred_language: 'nb-NO' } }));
   await page.goto('/');
-  await expect(page.locator('.app-nav-user')).toHaveCount(1);
+  await expect(page.locator('.app-nav-account-trigger')).toHaveCount(1);
   for (const width of [1440, 1200, 1101, 1024, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const menu = page.locator('.app-nav-menu');
     if (await menu.isVisible() && await menu.getAttribute('aria-expanded') === 'false') await menu.click();
-    await expect(page.locator('.app-nav-user')).toBeVisible();
+    await expect(page.locator('.app-nav-account-trigger')).toBeVisible();
     const layout = await page.evaluate(() => {
       const links = document.querySelector('.app-nav-links').lastElementChild.getBoundingClientRect();
       const controls = document.querySelector('.app-nav-right').getBoundingClientRect();
       return {
         overflow: document.documentElement.scrollWidth > innerWidth,
         overlap: links.top < controls.bottom && controls.top < links.bottom && links.right > controls.left,
+        singleRow: innerWidth <= 1100 || Math.abs(links.top - controls.top) < 8,
       };
     });
-    expect(layout, `signed-in header at ${width}px`).toEqual({ overflow: false, overlap: false });
+    expect(layout, `signed-in header at ${width}px`).toEqual({ overflow: false, overlap: false, singleRow: true });
   }
 });
 

@@ -334,7 +334,8 @@ one red for correction.
 ### Color Rules
 
 **The Accent Has Meaning Rule.** Amber identifies the primary next action,
-active location/selection, keyboard focus, or a consequential figure. Those
+active location/selection, keyboard focus, a consequential figure, or the
+explicitly approved header wordmark. Those
 roles may coexist; do not suppress focus or selected state to meet an arbitrary
 one-element quota. Decorative accents and equally prominent competing primary
 actions are not allowed. Revision red signals errors; existing green `--done`
@@ -421,11 +422,18 @@ descriptions on the cards carry the detailed capability list, not the hero.
 Planners are **stepped**, not an inputs-and-answer spread: enter requirements,
 read the result, save it. The `.plan-steps` rail renders only the current step.
 Simple upload and save forms retain a 620px measure; diagrams use the full
-1080px content width. Board, sheet and tile entry share the same `.is-form`
-620px measure, with their sections stacked in reading order at every width.
-Do not add per-planner desktop columns: user review rejected the uneven
-two-column composition, which left empty space without removing scrolling.
-Individual related fields may still share a row within a section.
+1080px content width. Sheet and tile entry retain the `.is-form` 620px measure
+with stacked sections; they have not yet been reviewed for a wider layout.
+Board entry uses the approved **Workbench** exception: a full-width material
+strip, then required parts beside a 340px stock column with a 24px gap.
+This uses the shared 1032px inner grid, not results alongside unfinished inputs.
+Below 981px the columns stack in DOM/focus order: material, parts, stock,
+pricing, help, submit. Product search and the top-labelled product catalogue
+align; thickness, width and kerf remain compact and visible.
+At 640px and below, each part's optional name has its own labelled row.
+Start with one blank editable part and retain the example shortcut.
+All board prices and the optimisation strategy share one disclosure; stock
+lengths and kerf never collapse. Do not use independent scrolling input panes.
 Model batch settings are a separate comparison task: `.is-model-settings`
 uses the wider measure at 1000px and above, with two columns of independent
 cutlists, not a widened upload field. Below that breakpoint the same DOM returns
@@ -1088,10 +1096,34 @@ through ancestor opacity. Field errors describe only affected controls; related
 opening fields may share one explanation without repeating live alerts.
 
 - **Style:** `.app-nav` — one sticky full-width surface, wordmark left,
-  14px/600 near-white links in the charcoal edition, account/language and a
-  neutral theme button right. Links have 20px gaps; the wordmark is 18px.
+  16px/600 near-white links in the charcoal edition, account/language and a
+  neutral theme button right. Links and desktop groups have 16px gaps; the
+  wordmark is 22px with a 30px symbol. Account/language controls have a 12px gap.
+  The wordmark text uses `--accent` (night orange `#ff7a18`, day amber
+  `#a34f18`) to distinguish the brand from menu labels; retain the symbol's
+  existing artwork. This user-approved brand use does not license orange prose.
+  Lite's additional, longer catalogue label uses 10px tool-link gaps and 8px
+  desktop group gaps to preserve the same type/control sizes and single row.
   The current route's link gets a 2px accent underline. Keep its divider
   inset to the shared page grid, not full viewport width.
+- **Approved single-row refinement (2026-11-27):** The user selected
+  **A — Single row** after rejecting the sparse, forced two-row signed-in
+  implementation. Above 1100px, keep tool links (including Admin) on the
+  branding/control row, at the existing 80px header height. Do not shrink
+  typography or widen the shared container to fit an email address.
+- **Tool-link hover:** Fine pointers reveal a 2px orange underline from left to
+  right and lift only the text 1px. Enter over 180ms and return over 120ms using
+  `cubic-bezier(.16,1,.3,1)`; do not move the hit target, underline or neighboring
+  links. The current-page underline/text remain stationary. Keyboard focus
+  retains its outline and reveals the line without requiring hover. Reduced
+  motion keeps instant underline/focus feedback with no lift or transition.
+  No bounce, glow, idle motion or animation dependency.
+- **Wordmark hover:** The home link's symbol tilts -6° and rises 1px, using
+  the same 180ms entry / 120ms return and easing as tool links. The orange
+  text stays stationary: the user explicitly rejected its rightward movement.
+  Transform only the symbol; the link, alignment grid and neighboring controls
+  never move. Fine-pointer hover only; reduced motion
+  disables all transforms/transitions. Keyboard focus has a 3px accent outline.
 - **Labels match content 1:1.** Each nav link names exactly the tool its
   matching homepage card names. The model route accepts STL and STEP;
   do not invent separate upload destinations.
@@ -1103,10 +1135,19 @@ opening fields may share one explanation without repeating live alerts.
   restores trigger focus. Following a route closes it; crossing the desktop
   breakpoint resets it and recovers focus if a desktop link becomes hidden.
   The panel is in document flow, not a modal or floating overlay.
-- **Account:** The signed-in email is cut with an ellipsis (full address in its
-  title). Desktop variants with email, administration or Lite catalogue links
-  place tool links on a deliberate full-width second row, keeping account
-  controls on the wordmark row instead of squeezing or overlapping links.
+- **Account:** A 44px account-icon button opens an ordinary disclosure containing
+  the full wrapping email, **My projects** link and **Sign out** button. Its
+  localized accessible name/title includes the email. Closed actions are absent
+  from the tab order; Enter/Space opens it, Tab follows normal link/button order,
+  Escape closes it and returns focus to its trigger. Outside clicks, focus leaving,
+  navigation and crossing the compact breakpoint dismiss it. Escape closes this
+  nearest disclosure before the expanded mobile navigation. Opening/closing the
+  mobile menu also dismisses account actions. The dropdown opens inward from the
+  right on desktop and from the left in the mobile menu; long emails must not
+  widen it. A current dashboard uses the account button's orange boundary.
+  Lite and single-user mode retain a direct, localized **My projects** folder-icon
+  link instead of inventing account actions. Only explicit recovery-status text
+  may move tools to a second desktop row to keep the explanation readable.
 - **Modal header (`.masthead`):** A quieter, separate pattern reused only
   for the Load sheet — plate-paper background, plain title,
   an underlined text "Close" instead of a colored chip.

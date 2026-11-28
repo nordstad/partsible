@@ -94,7 +94,6 @@ describe('CuttingOptimizer', () => {
 
   it('uses complete whole counts in board totals and planning input', async () => {
     renderOptimizer({ loadExample: false });
-    fireEvent.click(screen.getByRole('button', { name: /Add part/i }));
     fireEvent.change(screen.getByLabelText('Part length in millimetres, item 1'), { target: { value: '100' } });
     const quantity = screen.getByLabelText('Quantity, item 1');
     fireEvent.change(quantity, { target: { value: '1e2' } });
@@ -109,14 +108,14 @@ describe('CuttingOptimizer', () => {
     ));
   });
 
-  it('starts with no required parts and offers a realistic workshop example', async () => {
+  it('starts with one blank editable part and offers a realistic workshop example', async () => {
     renderOptimizer({ loadExample: false });
     expect(await screen.findByRole('heading', { name: /Required parts/i })).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Part length in millimetres/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/Add the parts you need/i)).toBeInTheDocument();
+    expect(screen.getAllByLabelText(/Part length in millimetres/i)).toHaveLength(1);
+    expect(screen.getByLabelText(/Part length in millimetres/i)).toHaveValue(null);
+    expect(screen.getByLabelText(/Quantity, item 1/i)).toHaveValue(null);
     expect(screen.getByRole('button', { name: /Plan the cuts/i })).toBeDisabled();
-    expect(within(screen.getByRole('region', { name: 'Required parts' })).getByText('Add at least one part')).toHaveAttribute('role', 'status');
-    expect(screen.getByText('Add at least one required part before planning.')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Required parts' })).getByText('Some rows are not filled in')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Go to required parts' }));
     expect(screen.getByRole('heading', { name: /Required parts/i })).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: /Try an example/i }));
@@ -195,7 +194,7 @@ describe('CuttingOptimizer', () => {
     renderOptimizer();
     await screen.findByRole('heading', { name: /Required parts/i });
 
-    fireEvent.click(screen.getByRole('button', { name: /What this page returns, and its limits/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Limits and help/i }));
 
     expect(screen.getByText(/≤ 15.?000 mm/)).toBeInTheDocument();
     expect(screen.queryByText(/≤ 6.?000 mm/)).not.toBeInTheDocument();
@@ -205,8 +204,9 @@ describe('CuttingOptimizer', () => {
     renderOptimizer();
     await screen.findByRole('heading', { name: /Required parts/i });
 
-    expect(screen.getByLabelText(/Price per metre in SEK for the 2500 mm length/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Price per metre/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Prices & cost optimisation/ }));
+    expect(screen.getByLabelText(/Price per metre in SEK for the 2500 mm length/i)).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Lowest cost/i })).toBeDisabled();
     expect(screen.getByText(/Add a price for every stock length/i)).toBeInTheDocument();
   });
@@ -215,10 +215,11 @@ describe('CuttingOptimizer', () => {
     await act(() => i18n.changeLanguage('sv-SE'));
     try {
       renderOptimizer();
+      fireEvent.click(screen.getByRole('button', { name: /Priser/ }));
       await screen.findByLabelText('Pris per meter i SEK för längden 2500 mm');
 
       expect(screen.getByLabelText('Pris per meter i SEK för längden 2500 mm')).not.toHaveAttribute('placeholder');
-      expect(screen.getByRole('columnheader', { name: 'Pris / m (valfritt)' })).toBeInTheDocument();
+      expect(screen.getByRole('columnheader', { name: 'SEK / m (valfritt)' })).toBeInTheDocument();
     } finally {
       await act(() => i18n.changeLanguage('en-GB'));
     }
@@ -227,13 +228,13 @@ describe('CuttingOptimizer', () => {
   it('sends a cost payload on the first run when every stock length is priced', async () => {
     renderOptimizer();
     await screen.findByRole('heading', { name: /Required parts/i });
+    fireEvent.click(screen.getByRole('button', { name: /Prices & cost optimisation/ }));
     ['2500', '3600', '4200', '5100'].forEach((length) => {
       fireEvent.change(screen.getByLabelText(new RegExp(`Price per metre in SEK for the ${length} mm length`)), {
         target: { value: '30' },
       });
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Prices & cost optimisation/ }));
     expect(screen.getByRole('radio', { name: /Lowest cost/i })).not.toBeDisabled();
     fillMaterial();
     fireEvent.click(screen.getByRole('button', { name: /Plan the cuts/i }));
@@ -244,6 +245,41 @@ describe('CuttingOptimizer', () => {
       expect.anything(),
       expect.objectContaining({ enabled: true, optimizeFor: 'waste' })
     ));
+  });
+
+  it('keeps physical stock visible while pricing collapses without losing prices', async () => {
+    renderOptimizer();
+    await screen.findByRole('heading', { name: /Required parts/i });
+    const stock = screen.getByRole('region', { name: 'Available lengths' });
+    expect(within(stock).getAllByRole('spinbutton')).toHaveLength(4);
+    expect(within(stock).queryByLabelText(/Price per metre/)).not.toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: /Prices & cost optimisation/ });
+    fireEvent.click(toggle);
+    fireEvent.change(screen.getByLabelText(/Price per metre in SEK for the 2500 mm length/), { target: { value: '30' } });
+    fireEvent.click(toggle);
+    expect(screen.queryByLabelText(/Price per metre/)).not.toBeInTheDocument();
+    expect(within(stock).getAllByRole('spinbutton')).toHaveLength(4);
+    fireEvent.click(toggle);
+    expect(screen.getByLabelText(/Price per metre in SEK for the 2500 mm length/)).toHaveValue(30);
+    fireEvent.change(screen.getByLabelText(/Board length in millimetres, row 1/), { target: { value: '3000' } });
+    expect(screen.queryByLabelText(/Price per metre in SEK for the 2500 mm length/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Price per metre in SEK for the 3000 mm length/)).toHaveValue(30);
+  });
+
+  it('uses a common price and retains it when returning to per-length pricing', async () => {
+    renderOptimizer();
+    await screen.findByRole('heading', { name: /Required parts/i });
+    fireEvent.click(screen.getByRole('button', { name: /Prices & cost optimisation/ }));
+    const common = screen.getByRole('checkbox', { name: 'One price for all lengths' });
+    fireEvent.click(common);
+    fireEvent.change(screen.getByLabelText('One price for all stock (SEK / m)'), { target: { value: '25' } });
+    expect(screen.getByRole('radio', { name: /Lowest cost/i })).toBeEnabled();
+    expect(screen.queryByLabelText(/Price per metre in SEK for/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add stock length' }));
+    fireEvent.change(screen.getByLabelText('Board length in millimetres, row 5'), { target: { value: '6000' } });
+    expect(screen.getByRole('radio', { name: /Lowest cost/i })).toBeEnabled();
+    fireEvent.click(common);
+    expect(screen.getAllByLabelText(/Price per metre in SEK for/).map((input) => input.value)).toEqual(['25', '25', '25', '25', '25']);
   });
 
   it('shows a cutting plan after planning the cuts', async () => {

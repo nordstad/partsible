@@ -26,6 +26,8 @@ import { materialLabel } from '../utils/materialLabel';
 import { boardPartCount, restoreBoardParts } from '../utils/boardParts';
 import { boardStockLabel } from '../utils/boardStockLabel';
 import ProductPicker from './ProductPicker';
+import CatalogueCountrySelect from './CatalogueCountrySelect';
+import { useCatalogueChoice } from '../hooks/useCatalogueChoice';
 import {
   emptySelection, selectionName, buildSnapshot, selectionFromSnapshot, selectionFromLegacyMaterial,
 } from '../utils/catalogue';
@@ -76,13 +78,14 @@ const EXAMPLE_PARTS = [
 
 const CuttingOptimizer = () => {
   const { t, i18n } = useTranslation();
+  const { choice: catalogueChoice, setChoice: setCatalogueChoice } = useCatalogueChoice();
   const { user } = useAuth();
   const accountContext = useAccountContext();
   const location = useLocation();
   const navigate = useNavigate();
   const [step, setStep] = useState(STEP_PARTS);
 
-  const [parts, setParts] = useState([]);
+  const [parts, setParts] = useState([{ length: '', quantity: '', name: '' }]);
   const [boards, setBoards] = useState(["2500", "3600", "4200", "5100"]);
   const [sawKerf, setSawKerf] = useState("3"); // millimetres, whole numbers
   const [productSel, setProductSel] = useState(emptySelection);
@@ -386,7 +389,7 @@ const CuttingOptimizer = () => {
     : inputErrors.sawKerf ? { text: inputErrors.sawKerf, ...toMaterial }
     : profileError ? { text: profileError, ...toMaterial }
     : materialMissing.length ? { text: t('boardUi.fillToPlan', { fields: materialMissing.join(', ') }), ...toMaterial }
-    : stockWrong ? { text: t('ui.fixLines'), name: t('formUi.goTo', { name: t('workflow.stockAvailable') }), go: () => goToSection('board-stock') }
+    : stockWrong ? { text: t('ui.fixLines'), name: t('formUi.goTo', { name: t('boardUi.availableLengths') }), go: () => goToSection('board-stock') }
     : null;
   const pricingSummary = [
     pricingComplete ? t('ui.pricesComplete', { total: uniqueValidBoards.length })
@@ -413,21 +416,21 @@ const CuttingOptimizer = () => {
     }));
   };
 
-  const priceEveryBoard = (pricePerMeter) => {
-    const next = {};
-    uniqueValidBoards.forEach((boardLength) => {
-      next[boardLength] = {
+  // A common price also covers stock added, pasted or selected afterwards.
+  useEffect(() => {
+    if (!samePriceForAll) return;
+    const pricePerMeter = parseFloat(uniformPrice) || 0;
+    setBoardCosts(Object.fromEntries(boards.map(Number).filter((length) => Number.isFinite(length) && length > 0).map((length) => [
+      length, {
         price_per_meter: pricePerMeter,
-        price_per_board: pricePerMeter * (boardLength / 1000),
-      };
-    });
-    setBoardCosts(next);
-    retirePlan();
-  };
+        price_per_board: pricePerMeter * (length / 1000),
+      },
+    ])));
+  }, [boards, samePriceForAll, uniformPrice]);
 
   const handleUniformPriceChange = (value) => {
+    retirePlan();
     setUniformPrice(value);
-    if (samePriceForAll) priceEveryBoard(parseFloat(value) || 0);
   };
 
   /* Only the solver's own figures go in the answer. Deriving a second yield here
@@ -645,18 +648,71 @@ const CuttingOptimizer = () => {
 
       {/* ── 01 · what needs cutting ───────────────────────────────────────── */}
       {step === STEP_PARTS && (
-        <form className="step-view is-form" onSubmit={handlePlanSubmit} noValidate>
+        <form className="step-view is-form board-workbench" onSubmit={handlePlanSubmit} noValidate>
           <div className="step-head">
             <div>
               <h1 className="step-h1">{t('common.boardCutting')}</h1>
-              <p className="step-lede">{t('workflow.requiredPartsIntro')}</p>
-              <p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('formUi.requiredLegend')}</p>
+              <p className="step-lede">{t('boardUi.workbenchIntro')}</p>
+              <p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('boardUi.requiredFields')}</p>
             </div>
             <button type="button" className="btn-text" onClick={modalTrigger(() => setLoadModalOpen(true))}>
               {t('workflow.loadSavedPlan')}
             </button>
           </div>
 
+          <SectionCard
+            id="board-material"
+            title={t('workflow.materialProfile')}
+            status={inputErrors.sawKerf || profileError ? <SectionStatus error={t('formUi.checkValues')} /> : <SectionStatus missing={materialMissing} />}
+          >
+            <div className="board-material-fields">
+              <div className="board-product-field">
+                <span className="form-label">{t('productUi.product')}{' '}<span className="opt-mark">{t('formUi.optionalMark')}</span></span>
+                <ProductPicker
+                  kind="board"
+                  value={productSel}
+                  onChange={(next) => { retirePlan(); setProductSel(next); }}
+                  dims={sectionDims}
+                  label={t('productUi.product')}
+                  showCatalogue={false}
+                  showCataloguePrompt
+                  hideEmptySummary
+                  onUseDimensions={(entry) => {
+                    retirePlan();
+                    setBoardThickness(String(entry.thickness));
+                    setBoardWidth(String(entry.width));
+                  }}
+                  onUseLengths={(lengths) => { retirePlan(); setBoards(lengths.map(String)); }}
+                />
+              </div>
+              <div className="form-field board-catalogue-field">
+                <label className="form-label" htmlFor="board-catalogue">{t('boardUi.productCatalogue')}</label>
+                <CatalogueCountrySelect id="board-catalogue" value={catalogueChoice || 'auto'} onChange={(value) => setCatalogueChoice(value === 'auto' ? null : value)} />
+              </div>
+              <div className="board-dimensions">
+                <FormField label={t('workflow.thicknessMm')} required error={profileErrors[0]}>
+                  <input id="board-thickness" type="number" min="1" step="1" value={boardThickness} onChange={(e) => { retirePlan(); setBoardThickness(e.target.value); }} className="form-input dimension-input" />
+                </FormField>
+                <FormField label={t('workflow.widthMm')} required error={profileErrors[1]}>
+                  <input id="board-width" type="number" min="1" step="1" value={boardWidth} onChange={(e) => { retirePlan(); setBoardWidth(e.target.value); }} className="form-input dimension-input" />
+                </FormField>
+                <FormField label={t('workflow.sawBlade')} unit="mm" required tip={t('workflow.kerfHint')} error={inputErrors.sawKerf}>
+                  <input
+                    id="saw-kerf"
+                    type="number"
+                    min={SAW_KERF_MIN}
+                    max={SAW_KERF_MAX}
+                    step="1"
+                    value={sawKerf}
+                    onChange={(e) => handleKerfChange(e.target.value)}
+                    className="form-input kerf-input dimension-input"
+                  />
+                </FormField>
+              </div>
+            </div>
+          </SectionCard>
+
+          <div className="board-workspace">
           <SectionCard
             id="board-parts"
             title={t('workflow.requiredParts')}
@@ -711,60 +767,12 @@ const CuttingOptimizer = () => {
               <button type="button" className="btn-primary" onClick={addPart}>
                 <Plus /> {t('workflow.addPart')}
               </button>
-              {parts.length === 0 && (
+              {parts.every((part) => !part.length && !part.quantity && !part.name) && (
                 <button type="button" className="btn-text" onClick={loadExample}>
                   {t('workflow.tryExample')}
                 </button>
               )}
               <InfoTip label={t('workflow.parts')}>{t('workflow.pasteParts')}</InfoTip>
-            </div>
-          </SectionCard>
-
-          <SectionCard
-            id="board-material"
-            title={t('workflow.materialProfile')}
-            status={inputErrors.sawKerf || profileError ? <SectionStatus error={t('formUi.checkValues')} /> : <SectionStatus missing={materialMissing} />}
-          >
-            <div style={{ marginBottom: '18px' }}>
-              <span className="form-label" style={{ display: 'block' }}>{t('productUi.product')}{' '}<span className="opt-mark">{t('formUi.optionalMark')}</span></span>
-              <ProductPicker
-                kind="board"
-                value={productSel}
-                onChange={(next) => { retirePlan(); setProductSel(next); }}
-                dims={sectionDims}
-                label={t('productUi.product')}
-                onUseDimensions={(entry) => {
-                  retirePlan();
-                  setBoardThickness(String(entry.thickness));
-                  setBoardWidth(String(entry.width));
-                }}
-                onUseLengths={(lengths) => { retirePlan(); setBoards(lengths.map(String)); }}
-              />
-            </div>
-            <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
-              <FormField label={t('workflow.thicknessMm')} required error={profileErrors[0]}>
-                <input id="board-thickness" type="number" min="1" step="1" value={boardThickness} onChange={(e) => { retirePlan(); setBoardThickness(e.target.value); }} className="form-input dimension-input" />
-              </FormField>
-              <FormField label={t('workflow.widthMm')} required error={profileErrors[1]}>
-                <input id="board-width" type="number" min="1" step="1" value={boardWidth} onChange={(e) => { retirePlan(); setBoardWidth(e.target.value); }} className="form-input dimension-input" />
-              </FormField>
-              <div className="md:col-span-2">
-                <FormField label={t('workflow.sawBlade')} unit="mm" required tip={t('workflow.kerfHint')}>
-                  <input
-                    id="saw-kerf"
-                    type="number"
-                    min={SAW_KERF_MIN}
-                    max={SAW_KERF_MAX}
-                    step="0.1"
-                    value={sawKerf}
-                    onChange={(e) => handleKerfChange(e.target.value)}
-                    className={`form-input kerf-input dimension-input ${inputErrors.sawKerf ? 'form-input-error' : ''}`}
-                    aria-invalid={!!inputErrors.sawKerf || undefined}
-                    aria-describedby={inputErrors.sawKerf ? 'saw-kerf-error' : undefined}
-                  />
-                </FormField>
-                {inputErrors.sawKerf && <p id="saw-kerf-error" className="text-danger text-[12.5px] font-semibold" style={{ marginTop: '6px' }}>{inputErrors.sawKerf}</p>}
-              </div>
             </div>
           </SectionCard>
 
@@ -776,7 +784,7 @@ const CuttingOptimizer = () => {
           <SectionCard
             id="board-stock"
             sectionRef={stockSectionRef}
-            title={t('workflow.stockAvailable')}
+            title={t('boardUi.availableLengths')}
             summary={t('workflow.supplierStock')}
             status={stockWrong ? <SectionStatus error={t('formUi.checkValues')} />
               : validBoards.length === 0 ? <SectionStatus todo={t('boardUi.addStock')} />
@@ -788,7 +796,6 @@ const CuttingOptimizer = () => {
                   <tr>
                     <th>{t('workflow.lengthMm')}<span className="req-mark" aria-hidden="true" /></th>
                     <th>{t('workflow.metres')}</th>
-                    <th>{t('ui.stockPrice')}{' '}<span className="opt-mark">{t('formUi.optionalMark')}</span></th>
                     <th aria-label={t('common.remove')} />
                   </tr>
                 </thead>
@@ -804,15 +811,12 @@ const CuttingOptimizer = () => {
                       error={inputErrors.boards[index]}
                       canRemove={boards.length > 1}
                       inPlan={null}
-                      currency={currency}
-                      price={boardCosts[parseFloat(board)]?.price_per_meter}
-                      handlePriceChange={handleBoardPriceChange}
+                      showPrice={false}
                     />
                   ))}
                   <tr className="is-sum">
                     <td>{t('workflow.offered')}</td>
                     <td>{t('workflow.lengthCount', { count: validBoards.length })}</td>
-                    <td />
                     <td />
                   </tr>
                 </tbody>
@@ -821,12 +825,10 @@ const CuttingOptimizer = () => {
             <button type="button" className="btn-primary" style={{ marginTop: '14px' }} onClick={addBoard}>
               <Plus /> {t('workflow.addStockLength')}
             </button>
-            <p className="synthetic" style={{ marginTop: '10px' }}>
-              {t('ui.checkStock')}
-            </p>
           </SectionCard>
+          </div>
 
-          <div id="board-pricing" style={{ marginTop: '16px' }}><Disclosure
+          <div id="board-pricing"><Disclosure
             title={t('ui.pricesAndCost')}
             hint={pricingSummary}
             open={pricingOpen}
@@ -840,7 +842,6 @@ const CuttingOptimizer = () => {
                 onChange={(e) => {
                   retirePlan();
                   setSamePriceForAll(e.target.checked);
-                  if (e.target.checked && uniformPrice) priceEveryBoard(parseFloat(uniformPrice) || 0);
                 }}
               />
               {t('ui.onePriceAll')}
@@ -857,6 +858,30 @@ const CuttingOptimizer = () => {
                   className="form-input dimension-input"
                 />
               </FormField>
+            )}
+            {!samePriceForAll && (
+              <table className="cat-table board-price-table">
+                <thead><tr>
+                  <th>{t('workflow.lengthMm')}</th>
+                  <th>{currency} / m{' '}<span className="opt-mark">{t('formUi.optionalMark')}</span></th>
+                </tr></thead>
+                <tbody>
+                  {uniqueValidBoards.map((board) => (
+                    <tr key={board}>
+                      <td>{mm(board)}</td>
+                      <td><input
+                        aria-label={t('ui.priceLengthAria', { currency, length: board })}
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        value={boardCosts[board]?.price_per_meter || ''}
+                        onChange={(e) => handleBoardPriceChange(board, e.target.value)}
+                        className="cell-input stock-price-input is-optional"
+                      /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
             <fieldset style={{ marginTop: '16px', border: 0, padding: 0, minWidth: 0 }}>
               <legend className="form-label" style={{ padding: 0 }}>{t('ui.whatChase')}</legend>
@@ -890,8 +915,7 @@ const CuttingOptimizer = () => {
 
           <div style={{ marginTop: '22px' }}>
             <Disclosure
-               title={t('ui.whatPageReturns')}
-               hint={t('ui.boardsHint')}
+               title={t('boardUi.limitsAndHelp')}
               open={limitsOpen}
               onToggle={() => setLimitsOpen(v => !v)}
             >
