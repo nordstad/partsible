@@ -11,9 +11,19 @@ const appliedCost = {
   costPerBoardType: { 4200: 300, 5100: 180 },
 };
 
-it('names the stock to buy by its real length, never by an invented code', () => {
+it('keeps cost details without repeating the total or purchase table', () => {
   render(<CostAnalysisPanel appliedCost={appliedCost} optimizeFor="waste" boardsUsed={3} offcut={100} />);
-  expect(screen.getByText('4 200 mm')).toBeInTheDocument();
-  expect(screen.getByText('5 100 mm')).toBeInTheDocument();
-  expect(document.body.textContent).not.toMatch(/SPF-/);
+  expect(screen.getByText('40.00 SEK')).toBeInTheDocument();
+  expect(screen.getByText('100.00 SEK')).toBeInTheDocument();
+  expect(screen.queryByText('480.00 SEK')).not.toBeInTheDocument();
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+});
+
+it('preserves before/now comparisons without another shopping list', () => {
+  render(<CostAnalysisPanel appliedCost={appliedCost} previous={{ totalCost: 500, boardsUsed: 4, offcut: 200 }} optimizeFor="cost" boardsUsed={3} offcut={100} />);
+  expect(screen.getByRole('table')).toBeInTheDocument();
+  expect(screen.getByText('−20.00')).toBeInTheDocument();
+  expect(screen.getByText('−1')).toBeInTheDocument();
+  expect(screen.getByText('−100')).toBeInTheDocument();
+  expect(screen.getByText('Lowest cost')).toBeInTheDocument();
 });

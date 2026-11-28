@@ -1,7 +1,7 @@
 /*
   The plan, drawn. The diagram runs the full width of the page because it is the
-  thing the page exists to produce; the headline figures live above it on the
-  plan step, so nothing here is stated twice.
+  thing the page exists to produce; the headline figures live above it. The
+  optional text schedule preserves cut instructions and full source names.
 
    The order list derives from board_lengths_used — the same list the diagram
    draws from. Deriving it anywhere else is how it once disagreed with the
@@ -14,13 +14,12 @@ import { useTranslation } from 'react-i18next';
 import { Download } from './icons';
 import { translateWithFallback } from '../i18n/translate';
 import { svgBlobToPngBlob } from '../utils/svgToPng';
-import { boardStockLabel } from '../utils/boardStockLabel';
 
 const mm = (n) => (Number.isFinite(n)
   ? n.toLocaleString('sv-SE', { maximumFractionDigits: 20 })
   : '—');
 
-const ResultDisplay = ({ result, projectName, materialType, boardThickness, boardWidth }) => {
+const ResultDisplay = ({ result, projectName, parts = [], materialLabel, appliedCost, onAddStockPrices, children }) => {
   const { t } = useTranslation();
   const text = (key, vars) => translateWithFallback(t, key, vars);
   const [downloadError, setDownloadError] = useState('');
@@ -31,6 +30,10 @@ const ResultDisplay = ({ result, projectName, materialType, boardThickness, boar
     : result.cost_analysis?.boards_needed_by_type
       ?? { [result.optimal_board_length]: result.cut_list.length };
   const safeName = (projectName ? projectName : 'cutlist').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const money = (value) => Number.isFinite(Number(value)) ? Number(value).toFixed(2) : '—';
+  const namedParts = parts.some(part => part.name?.trim());
+  const lineTotalFor = (length) => Object.entries(appliedCost?.costPerBoardType || {})
+    .find(([key]) => Number(key) === Number(length))?.[1];
 
   const downloadDiagram = async () => {
     setDownloading(true);
@@ -55,45 +58,75 @@ const ResultDisplay = ({ result, projectName, materialType, boardThickness, boar
 
   return (
     <>
-      <figure style={{ margin: 0, minWidth: 0 }}>
-        <DiagramInspection src={result.visualization} alt={text('ui.boardDiagramAlt')} imageId="cutlist-image" className="cut-list-visualization" label={text('ui.enlargeBoardDiagram')} dialogLabel={text('ui.cuttingPlanDiagram')} />
-        <figcaption className="flex flex-wrap items-center justify-between gap-3" style={{ marginTop: '12px' }}>
-          <span className="synthetic">
-             {text('ui.diagramCaption', { count: result.cut_list.length })}
-          </span>
-          <button type="button" className="btn btn-primary" onClick={downloadDiagram} disabled={downloading}>
-             <Download /> {text('projectUi.downloadPng')}
-          </button>
-        </figcaption>
-        {downloadError && <p className="alert-danger" role="alert">{downloadError}</p>}
-      </figure>
-
-      <section style={{ marginTop: '34px' }}>
-          <div className="section-rule">
-             <h2 className="section-title">{text('workflow.whatToBuy')}</h2>
+      <section className="board-result-diagram" aria-labelledby="board-diagram-title">
+        <div className="board-result-section-head">
+          <h2 className="section-title" id="board-diagram-title">{t('boardResultUi.cutLayout')}</h2>
+          <div className="board-diagram-actions">
+            <DiagramInspection src={result.visualization} alt={text('ui.boardDiagramAlt')} label={text('ui.enlargeBoardDiagram')} dialogLabel={text('ui.cuttingPlanDiagram')} triggerClassName="btn btn-primary">
+              {t('boardResultUi.enlarge')}
+            </DiagramInspection>
+            <button type="button" className="btn btn-primary" onClick={downloadDiagram} disabled={downloading}>
+              <Download /> {text('projectUi.downloadPng')}
+            </button>
           </div>
-          <table className="cat-table">
-           <thead><tr><th>{text('ui.stock')}</th><th>{text('ui.lengthMm')}</th><th>{text('ui.qty')}</th></tr></thead>
-            <tbody>
-              {Object.entries(byType).map(([len, qty]) => (
-                <tr key={len}>
-                   <td>{boardStockLabel(materialType, boardThickness, boardWidth, text('ui.board'))}</td>
-                   <td>{mm(parseFloat(len))}</td>
-                  <td>{qty}</td>
-                </tr>
-              ))}
-              {/* Only the count totals here — material bought is a figure in the
-                  answer above, and printing it under a column headed "Length mm"
-                  read as a length it is not. */}
-              <tr className="is-sum">
-                <td>Σ</td>
-                <td />
-                <td>{result.cut_list.length}</td>
-              </tr>
-            </tbody>
-          </table>
+        </div>
+        <figure>
+          <img src={result.visualization} alt={text('ui.boardDiagramAlt')} id="cutlist-image" className="cut-list-visualization" />
+          <figcaption className="synthetic">{t('boardResultUi.diagramCaption')}</figcaption>
+        </figure>
+        {downloadError && <p className="alert-danger" role="alert">{downloadError}</p>}
+        <details className="board-text-cuts">
+          <summary>{t('boardResultUi.textCuts')}</summary>
+          {namedParts && <>
+            <h3 className="section-title">{t('workflow.partsToCut')}</h3>
+            <table className="cat-table board-named-parts">
+              <thead><tr><th>{t('workflow.lengthMm')}</th><th>{t('workflow.name')}</th><th>{t('workflow.qty')}</th></tr></thead>
+              <tbody>{parts.map((part, index) => <tr key={index}><td>{mm(Number(part.length))}</td><td>{part.name || '—'}</td><td>{part.quantity}</td></tr>)}</tbody>
+            </table>
+          </>}
+          <h3 className="section-title">{t('workflow.cutOrder')}</h3>
+          <ol className="board-cut-schedule">
+            {result.cut_list.map((cuts, index) => <li key={index}>
+              <span className="board-cut-stock">B{index + 1}{used?.[index] != null && <> · {mm(used[index])} mm</>}</span>
+              <span>{cuts.map(mm).join(' + ')} mm</span>
+            </li>)}
+          </ol>
+        </details>
       </section>
 
+      <section className="board-result-purchase" aria-labelledby="board-purchase-title">
+        <div className="board-result-section-head">
+          <h2 className="section-title" id="board-purchase-title">{text('workflow.whatToBuy')}</h2>
+          <button type="button" className="btn-text" onClick={onAddStockPrices}>{t(appliedCost ? 'boardResultUi.changePrices' : 'ui.addStockPrices')}</button>
+        </div>
+        <div className="board-purchase-scroll" role="region" aria-label={text('workflow.whatToBuy')} tabIndex={0}>
+          <table className={`cat-table board-purchase-table${appliedCost ? ' is-priced' : ''}`}>
+            <caption className="sr-only">{text('workflow.whatToBuy')}{materialLabel ? ` · ${materialLabel}` : ''}</caption>
+            <thead><tr><th>{text('ui.lengthMm')}</th><th>{text('ui.qty')}</th>{appliedCost && <><th>{t('ui.perBoard')}</th><th>{t('ui.cost')}</th></>}</tr></thead>
+            <tbody>
+              {Object.entries(byType).map(([len, qty]) => {
+                const lineTotal = lineTotalFor(len);
+                return (
+                 <tr key={len}>
+                    <td>{mm(parseFloat(len))}</td>
+                   <td>{qty}</td>
+                   {appliedCost && <><td>{lineTotal == null ? '—' : money(lineTotal / qty)}</td><td>{lineTotal == null ? '—' : money(lineTotal)}</td></>}
+                 </tr>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr className="is-sum">
+                <th scope="row">{t('ui.total')}</th>
+                <td>{result.cut_list.length}</td>
+                {appliedCost && <><td /><td>{money(appliedCost.totalCost)} <span>{appliedCost.currency}</span></td></>}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        {appliedCost && <p className="synthetic board-price-note">{t('boardResultUi.ownPrices', { currency: appliedCost.currency })}</p>}
+        {children}
+      </section>
     </>
   );
 };

@@ -1,4 +1,11 @@
 const locale = {
+  boardResultUi: {
+    cutLayout: 'Kappfordeling', enlarge: 'Forstørr', textCuts: 'Vis kappene som tekst',
+    diagramCaption: 'Alle mål i mm · samme skala · sagspor markert i rødt',
+    changePrices: 'Endre priser', boardsToBuy: 'Bord å kjøpe', costDetails: 'Kostnadsdetaljer',
+    ownPrices: '{{currency}} · beregnet med dine priser',
+    recalculating: 'Beregner på nytt. Tallene og diagrammet viser forrige beregning.',
+  },
   documentUi: {
     projectExportScope: 'Utvalget gjelder bare diagrammer. Å kjøpe og CSV omfatter alle planer her; Skriv ut prosjekt kombinerer alt materiale med valgte diagrammer.',
     cutSizesLegend_one: '{{count}} kappstørrelse – se kappliste',

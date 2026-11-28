@@ -235,11 +235,17 @@ export const serializeBoardParts = (parts) => {
   return payload;
 };
 
-export const serializeBoardPartLabels = (parts) => normalizeBoardParts(parts).reduce((labels, { length, name }) => {
-  if (!name) return labels;
-  labels[length] = labels[length] ? `${labels[length]} · ${name}` : name;
-  return labels;
-}, {});
+export const serializeBoardPartLabels = (parts) => {
+  const namesByLength = new Map();
+  normalizeBoardParts(parts).forEach(({ length, name }) => {
+    if (!namesByLength.has(length)) namesByLength.set(length, new Set());
+    namesByLength.get(length).add(name);
+  });
+  // The solver returns lengths, not source-row identities. Do not label every
+  // equal-length piece with a name that belongs to just one of those rows.
+  return Object.fromEntries([...namesByLength].flatMap(([length, names]) =>
+    names.size === 1 && !names.has('') ? [[length, [...names][0]]] : []));
+};
 
 export const serializeBoardLengths = (boards) => [
   ...new Set(

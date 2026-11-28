@@ -17,7 +17,7 @@
   named it and chosen its project.
 */
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import Modal, { modalTrigger } from './Modal';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -25,6 +25,7 @@ import { optimizeCutting, saveProject, getProjectGroups, getUserProjects, getUse
 import { materialLabel } from '../utils/materialLabel';
 import { boardPartCount, restoreBoardParts } from '../utils/boardParts';
 import { boardStockLabel } from '../utils/boardStockLabel';
+import { localizeBoardDiagram } from '../utils/boardDiagram';
 import ProductPicker from './ProductPicker';
 import CatalogueCountrySelect from './CatalogueCountrySelect';
 import { useCatalogueChoice } from '../hooks/useCatalogueChoice';
@@ -93,6 +94,9 @@ const CuttingOptimizer = () => {
   const [pricesIncludeVat, setPricesIncludeVat] = useState(true);
 
   const [result, setResult] = useState(null);
+  const displayedResult = useMemo(() => result ? {
+    ...result, visualization: localizeBoardDiagram(result.visualization, t),
+  } : null, [result, t]);
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState("");
   const [planAttempted, setPlanAttempted] = useState(false);
@@ -944,13 +948,10 @@ const CuttingOptimizer = () => {
 
       {/* ── 02 · the plan ─────────────────────────────────────────────────── */}
       {step === STEP_PLAN && plan && (
-        <div className="step-view">
+        <div className="step-view board-result">
           <div className="step-head" style={{ marginBottom: '20px' }}>
             <div>
               <h1 className="step-h1">{t('workflow.yourCuttingPlan')}</h1>
-              <p className="step-lede">
-                {t('workflow.cuttingPlanIntro')}
-              </p>
               <p className="plan-material-summary" data-testid="plan-material-summary">
                 {boardStockLabel(material, boardThickness, boardWidth)}
               </p>
@@ -967,60 +968,49 @@ const CuttingOptimizer = () => {
           >
             <div className="plan-answer board-plan-answer">
               <dl className="plan-facts">
-                <div className="plan-fact"><dt>{t(plan.boardsUsed === 1 ? 'ui.board' : 'ui.boards')}</dt><dd>{plan.boardsUsed}</dd></div>
+                <div className="plan-fact"><dt>{t('boardResultUi.boardsToBuy')}</dt><dd>{plan.boardsUsed}</dd></div>
                 {plan.bought !== null && (
-                   <div className="plan-fact"><dt>{t('ui.materialBought')}</dt><dd>{mm(plan.bought)} mm</dd></div>
+                   <div className="plan-fact"><dt>{t('ui.materialBought')}</dt><dd>{mm(plan.bought)} <span className="board-fact-unit">mm</span></dd></div>
                 )}
                 {plan.offcut !== null && (
-                   <div className="plan-fact"><dt>{t('ui.offcut')}</dt><dd>{mm(plan.offcut)} mm</dd></div>
+                   <div className="plan-fact"><dt>{t('ui.offcut')}</dt><dd>{mm(plan.offcut)} <span className="board-fact-unit">mm</span></dd></div>
                 )}
                 {plan.kerfLoss !== null && (
-                   <div className="plan-fact"><dt>{t('ui.bladeTakes')}</dt><dd>{mm(plan.kerfLoss)} mm</dd></div>
+                   <div className="plan-fact"><dt>{t('ui.bladeTakes')}</dt><dd>{mm(plan.kerfLoss)} <span className="board-fact-unit">mm</span></dd></div>
                 )}
                 {plan.efficiency !== null && (
-                   <div className="plan-fact"><dt>{t('ui.efficiency')}</dt><dd>{plan.efficiency} %</dd></div>
-                )}
-                {appliedCost && (
-                  <div className="plan-fact">
-                     <dt>{t('ui.cost')}</dt>
-                    <dd>{Number(appliedCost.totalCost).toFixed(2)} {appliedCost.currency}</dd>
-                  </div>
+                   <div className="plan-fact"><dt>{t('ui.efficiency')}</dt><dd>{Number(plan.efficiency).toLocaleString(i18n.language, { maximumFractionDigits: 20 })} <span className="board-fact-unit">%</span></dd></div>
                 )}
               </dl>
             </div>
 
-             <ResultDisplay result={result} projectName={projectName} materialType={material} boardThickness={parseFloat(boardThickness)} boardWidth={parseFloat(boardWidth)} />
+            <ResultDisplay result={displayedResult} projectName={projectName} parts={parts} materialLabel={boardStockLabel(material, boardThickness, boardWidth)} appliedCost={appliedCost} onAddStockPrices={addStockPrices}>
+              {appliedCost && <div className="board-cost-details">
+                <Disclosure
+                  title={t('boardResultUi.costDetails')}
+                  open={costOpen}
+                  onToggle={() => setCostOpen(v => !v)}
+                >
+                  <CostAnalysisPanel
+                    optimizeFor={optimizeFor}
+                    appliedCost={appliedCost}
+                    pricesDirty={pricesDirty}
+                    previous={pricedBefore}
+                    boardsUsed={plan.boardsUsed}
+                    offcut={plan.offcut}
+                  />
+                </Disclosure>
+              </div>}
+            </ResultDisplay>
           </div>
-
-          <div style={{ marginTop: '34px' }}>
-            <Disclosure
-               title={t('ui.pricesAndCost')}
-               hint={pricesDirty
-                 ? t('auditUi.pricesChanged')
-                 : appliedCost
-                    ? t('ui.pricedForPlan', { total: Number(appliedCost.totalCost).toFixed(2), currency: appliedCost.currency })
-                   : t('auditUi.priceStock')}
-              open={costOpen}
-              onToggle={() => setCostOpen(v => !v)}
-            >
-              <CostAnalysisPanel
-                optimizeFor={optimizeFor}
-                appliedCost={appliedCost}
-                pricesDirty={pricesDirty}
-                previous={pricedBefore}
-                boardsUsed={plan.boardsUsed}
-                offcut={plan.offcut}
-                onAddStockPrices={addStockPrices}
-              />
-            </Disclosure>
-          </div>
+          {loading && <p role="status" className="synthetic">{t('boardResultUi.recalculating')}</p>}
 
           <div className="step-foot">
             <button type="button" className="btn-text" onClick={() => setStep(STEP_PARTS)}>
                <ArrowLeft /> {t('ui.changeParts')}
             </button>
             <div className="step-foot-act">
-              <button type="button" className="btn-order" onClick={() => setStep(STEP_SAVE)}>
+              <button type="button" className="btn-order" onClick={() => setStep(STEP_SAVE)} disabled={loading}>
                  {saved ? t('ui.backToSave') : t('ui.nameAndSave')} <ArrowRight size={15} />
               </button>
             </div>

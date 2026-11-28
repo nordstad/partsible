@@ -51,6 +51,17 @@ fewest boards it can from the stock lengths you gave it, and returns:
 - The cut order for each board — read this off at the saw.
 - Material bought, offcut, blade waste, and efficiency.
 
+The result shows the material once, followed by the plan figures, diagram and
+purchase list. Use **Enlarge** for a readable full-size drawing; the phone
+overview always shows the complete diagram. **Download PNG** exports that same
+diagram. Offcuts are labelled with their remaining length. Red hairlines mark
+the kerf without changing the physical dimensions.
+
+Open **Show cuts as text** for each board's cut order and full part names.
+Lengths take priority in the diagram; names that do not fit remain in the text
+list. If different source parts share a length, their individual names remain
+in that list rather than being assigned arbitrarily to diagram pieces.
+
 ![Board cutting result](../assets/screenshots/board-cutting-result.png)
 
 !!! warning "No board is long enough for the largest part"
@@ -65,9 +76,13 @@ again later from any browser signed into the same instance.
 
 ## Cost analysis
 
-Open **Prices & cost optimisation** on the parts step, or again on the result
-page, to price your stock (per length or per metre) and see the total cost of
-the plan, including bulk pricing where it applies.
+Open **Prices & cost optimisation** on the parts step to price your stock
+(per length or per metre). The result's **Add stock prices** or **Change prices**
+action takes you back there with your inputs preserved.
+
+Priced results add prices and a currency-qualified total to the purchase list,
+including bulk pricing where it applies. **Cost details** shows offcut value,
+cost per useful metre, the strategy and any available previous-run comparison.
 
 **Least waste** works without prices. **Lowest cost** can be selected before
 prices are entered, but needs a price above zero for every stock length before

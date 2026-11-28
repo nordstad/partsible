@@ -363,10 +363,10 @@ uppercase label read as a label, not as a second brand voice.
 
 ### Hierarchy
 
-- **Display** (`{typography.display}`): The boards-required figure on a
-  result surface (`.answer-figure`) — the one number an optimizer page exists
-  to produce. Not used on the homepage; the homepage's proof is the diagram
-  itself, not a pulled-out statistic.
+- **Display** (`{typography.display}`): Reserved for result surfaces that
+  explicitly use an answer figure. The approved Board result instead gives
+  boards-to-buy modest emphasis within its shared facts. Not used on the homepage;
+  its proof is the diagram itself, not a pulled-out statistic.
 - **Headline** (`{typography.headline}`): The homepage's single H1
   (`.hp-h1`), 40px, dropping to 29px at 900px and below.
 - **Title** (`{typography.title}`): Section titles (`.section-title`) and
@@ -769,9 +769,42 @@ aggregates raw stock to buy.
 Board diagram cells prioritise the cut length, with a part name only when it
 also fits. A cut schedule is included in the image only when a piece is too
 narrow to label. The live diagram downloads as PNG. The live "What to buy"
-table uses the available width and keeps stock dimensions separate from length.
-The board result summary uses one consistent label-and-value style, and shows
-the stock profile only once when it is already present in the product name.
+table uses the available width; material and profile are identified once above
+the result, not repeated on every purchase row.
+
+**Approved Board result — 2026-11-28:** five solver facts → cutting diagram →
+one purchase/cost section → existing save navigation. Keep the summary's shared
+label/value language; boards to buy gets modest emphasis (26px versus 20px),
+not a giant hero metric. Phone facts use aligned label/value rows at 24px/16px;
+result section titles use 17px, supporting fact labels 13px and table headers
+12px. These are intentional result-specific roles, not a new global type ramp.
+The diagram
+has one toolbar with matching solid-secondary enlarge and PNG actions, and one
+factual caption instead of repeated scale/click instructions. The complete
+diagram fits the phone width; do not crop or force panning in the default view.
+Intrinsic-size panning belongs in enlargement.
+
+Prices add columns and one currency-qualified total to the same purchase table.
+Add/change prices returns to the existing input-pricing disclosure and focuses
+the correction there. Optional cost details retain offcut value, cost per useful
+metre, strategy and before/now comparison; never add another shopping table or
+repeat the total as another dashboard. Keep prices/currency readable at 320px.
+
+The optional **Show cuts as text** disclosure contains board-by-board lengths
+in order and full named source rows where present. Names never replace lengths,
+shrink to fit or overflow cells. The solver returns lengths, not source-row IDs:
+ambiguous equal-length source names stay in the text list rather than being
+assigned arbitrarily to diagram pieces. A name below a length uses regular
+Archivo; the length stays bold. New diagrams use tighter outer margins, grouped
+numbers, lowercase mm, measured offcuts above each board's right end, and red
+kerf-centre hairline annotations. Separate the offcut label for very short stock
+when the headers cannot share a line. These annotations do not change physical
+kerf or placement. Preserve the same scale, muted part colours and offcut hatch.
+Tiny unlabelled cuts retain a wrapped standalone SVG schedule. Live, enlarged
+and PNG images share localized semantic labels and embedded self-hosted Archivo
+400/700 faces; user names are never translated. Existing saved image bytes and
+saved-document/save-form layouts are not migrated or redesigned.
+
 Do not repeat a comparison/answer metric as a second dashboard. Tile candidate
 cards own purchase-with-allowance, utilization and distinct-size comparison;
 the selected detail table adds needed-before-allowance, cut/reuse counts and

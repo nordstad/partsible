@@ -1,4 +1,11 @@
 const locale = {
+  boardResultUi: {
+    cutLayout: 'Kapfördelning', enlarge: 'Förstora', textCuts: 'Visa kapningarna som text',
+    diagramCaption: 'Alla mått i mm · samma skala · sågspår markerade i rött',
+    changePrices: 'Ändra priser', boardsToBuy: 'Brädor att köpa', costDetails: 'Kostnadsdetaljer',
+    ownPrices: '{{currency}} · beräknat med dina priser',
+    recalculating: 'Beräknar på nytt. Siffrorna och diagrammet visar föregående beräkning.',
+  },
   documentUi: {
     projectExportScope: 'Urvalet gäller bara diagram. Att köpa och CSV omfattar alla planer här; Skriv ut projekt kombinerar allt material med valda diagram.',
     cutSizesLegend_one: '{{count}} kapstorlek – se kaplista',

@@ -257,10 +257,82 @@
     letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3);
   }
   .plan-fact dd { margin: 2px 0 0; font-size: 15px; font-weight: 700; }
-  .board-plan-answer .plan-facts { gap: 12px 30px; padding: 0; }
+  .board-plan-answer { display: block; margin: 26px 0 36px; padding-bottom: 26px; border-bottom: 1px solid var(--rule-hair); }
+  .board-plan-answer .plan-facts { display: grid; grid-template-columns: .75fr 1.15fr .8fr 1.45fr .7fr; gap: 24px; padding: 0; }
   .board-plan-answer .plan-fact dt { font-family: inherit; font-size: 13px; font-weight: 400; letter-spacing: normal; text-transform: none; color: var(--ink-2); }
   .board-plan-answer .plan-fact:first-child dt::first-letter { text-transform: uppercase; }
-  .board-plan-answer .plan-fact dd { font-size: 16px; }
+  .board-plan-answer .plan-fact dd { margin-top: 6px; font-size: 20px; line-height: 30px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .board-plan-answer .plan-fact:first-child dd { font-size: 26px; font-weight: 800; }
+  .board-plan-answer .board-fact-unit { font-size: 14px; font-weight: 400; }
+  .board-result .plan-material-summary { margin-top: 10px; color: var(--ink-2); max-width: 75ch; overflow-wrap: anywhere; }
+  .board-result-section-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 16px; }
+  .board-result-section-head .section-title { font-size: 17px; }
+  .board-diagram-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .board-result-diagram figure { margin: 0; min-width: 0; }
+  .board-result-diagram .cut-list-visualization { display: block; width: 100%; height: auto; }
+  .board-result-diagram figcaption { margin-top: 12px; }
+  .board-text-cuts { margin-top: 6px; }
+  .board-text-cuts summary { cursor: pointer; width: fit-content; min-height: 44px; align-content: center; text-decoration: underline; text-underline-offset: 4px; font-size: 13px; font-weight: 600; }
+  .board-text-cuts .section-title { margin: 16px 0 10px; }
+  .board-named-parts { table-layout: fixed; }
+  .board-named-parts th:first-child { width: 24%; }
+  .board-named-parts th:last-child { width: 18%; }
+  .board-named-parts td { overflow-wrap: anywhere; }
+  .board-cut-schedule { list-style: none; padding: 0; margin: 0; }
+  .board-cut-schedule li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule-hair); font-variant-numeric: tabular-nums; }
+  .board-cut-stock { flex-shrink: 0; font-weight: 600; }
+  .board-result-purchase { margin-top: 38px; }
+  .board-result-purchase > .board-result-section-head { margin-bottom: 10px; }
+  .board-purchase-scroll { overflow-x: auto; }
+  .board-purchase-table { table-layout: auto; }
+  .board-result .board-purchase-table td, .board-result .board-purchase-table th { padding: 14px 16px; }
+  .board-result .board-purchase-table thead th { font-family: inherit; font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: normal; white-space: normal; border-top: 1px solid var(--rule-hair); }
+  .board-result .board-purchase-table td:first-child { color: var(--ink); font-size: 14px; letter-spacing: normal; }
+  .board-result .board-purchase-table tfoot th { font-family: inherit; font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: normal; color: var(--ink); }
+  .board-result .board-purchase-table tfoot :is(td, th) { border-top: 1px solid var(--rule-hair); border-bottom: 0; padding-top: 16px; }
+  .board-result .board-purchase-table th:first-child, .board-result .board-purchase-table td:first-child { padding-left: 0; text-align: left; }
+  .board-result .board-purchase-table th:last-child, .board-result .board-purchase-table td:last-child { padding-right: 0; }
+  .board-purchase-table td:nth-child(2), .board-purchase-table tfoot { font-weight: 700; }
+  .board-purchase-table tfoot td, .board-purchase-table tfoot th { border-bottom: 0; }
+  .board-purchase-table.is-priced tfoot td:last-child { font-size: 17px; }
+  .board-purchase-table.is-priced tfoot td:last-child span { font-size: 13px; font-weight: 400; }
+  .board-price-note { margin-top: 8px; }
+  .board-cost-details { margin-top: 10px; }
+  .board-cost-details .fold { border: 0; }
+  .board-cost-details .fold-head { padding: 10px 0; }
+  .board-cost-details .fold-title { text-decoration: underline; text-underline-offset: 4px; }
+  .board-cost-details .fold-body { padding: 12px 0 0; }
+  .board-cost-facts .plan-fact dt { font-family: inherit; font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: normal; color: var(--ink-2); }
+  .board-cost-facts .plan-fact dd { margin-top: 6px; font-size: 14px; }
+  .board-cost-comparison { overflow-x: auto; }
+  .board-cost-comparison table { min-width: 390px; }
+  .board-result :is(summary, [tabindex]):focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+  @media (max-width: 767px) {
+    .board-plan-answer { margin: 24px 0 30px; padding: 0; border: 0; }
+    .board-plan-answer .plan-facts { display: block; }
+    .board-plan-answer .plan-fact { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--rule-hair); }
+    .board-plan-answer .plan-fact:first-child { border-top: 1px solid var(--rule-hair); padding: 12px 0; }
+    .board-plan-answer .plan-fact dd { flex-shrink: 0; margin: 0; font-size: 16px; line-height: 24px; }
+    .board-plan-answer .plan-fact:first-child dd { font-size: 24px; }
+    .board-result-diagram > .board-result-section-head { display: block; }
+    .board-diagram-actions { margin-top: 14px; }
+    .board-diagram-actions .btn { min-height: 42px; }
+    .board-cut-schedule li { flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
+    .board-result-purchase { margin-top: 30px; }
+    .board-purchase-table.is-priced { font-size: 13px; }
+    .board-result .board-purchase-table.is-priced td, .board-result .board-purchase-table.is-priced th { padding: 12px 5px; font-size: 13px; }
+    .board-purchase-table.is-priced th:first-child { width: 28%; padding-left: 0; }
+    .board-purchase-table.is-priced th:nth-child(2) { width: 16%; }
+    .board-purchase-table.is-priced th:last-child, .board-purchase-table.is-priced td:last-child { padding-right: 0; }
+    .board-purchase-table.is-priced tfoot td:last-child { font-size: 14px; }
+    .board-purchase-table.is-priced tfoot td:last-child span { display: block; font-size: 12px; }
+    .board-cost-facts { display: block; }
+    .board-cost-facts .plan-fact { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--rule-hair); }
+    .board-cost-facts .plan-fact dd { margin: 0; text-align: right; }
+    .board-result .step-foot { flex-direction: column; align-items: stretch; gap: 16px; }
+    .board-result .step-foot-act { order: -1; flex: auto; min-width: 0; margin: 0; }
+    .board-result .step-foot > .btn-text { justify-content: center; }
+  }
 
   /* Cut order flows into as many columns as fit, so three boards and thirty
      both read at a glance instead of one becoming a scroll. */

@@ -1,4 +1,11 @@
 const locale = {
+  boardResultUi: {
+    cutLayout: 'Cut layout', enlarge: 'Enlarge', textCuts: 'Show cuts as text',
+    diagramCaption: 'All measurements in mm · same scale · kerf marked in red',
+    changePrices: 'Change prices', boardsToBuy: 'Boards to buy', costDetails: 'Cost details',
+    ownPrices: '{{currency}} · calculated using your prices',
+    recalculating: 'Recalculating. Figures and diagram show the previous calculation.',
+  },
   documentUi: {
     projectExportScope: 'Selection controls diagrams only. What to buy and CSV include all plans here; Print project combines all materials with selected diagrams.',
     cutSizesLegend_one: '{{count}} cut size — see cut list',

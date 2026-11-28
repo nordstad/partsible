@@ -19,12 +19,14 @@ COLORS = {
 # SVG CSS styles for different visualization types
 SVG_STYLES = {
     "cutting": {
-        "figure_caption": f"font-family: {NARROW_FONT_STACK}; font-size: 11px; font-weight: 700; fill: {COLORS['primary_text']}; letter-spacing: 0.16em;",
-        "board_label": f"font-family: {NARROW_FONT_STACK}; font-size: 11px; font-weight: 700; fill: {COLORS['light_text']}; letter-spacing: 0.14em;",
-        "part_label": f"font-family: {SYSTEM_FONT_STACK}; font-size: 10px; font-weight: bold; fill: {COLORS['dark_text']};",
-        "part_label_small": f"font-family: {SYSTEM_FONT_STACK}; font-size: 8px; font-weight: bold; fill: {COLORS['dark_text']};",
+        "figure_caption": f"font-family: Archivo, {SYSTEM_FONT_STACK}; font-size: 14px; font-weight: 700; fill: {COLORS['primary_text']};",
+        "board_label": f"font-family: Archivo, {SYSTEM_FONT_STACK}; font-size: 14px; font-weight: 700; fill: {COLORS['primary_text']};",
+        "offcut_label": f"font-family: Archivo, {SYSTEM_FONT_STACK}; font-size: 13px; font-weight: 700; fill: #5c594c;",
+        "part_label": f"font-family: Archivo, {SYSTEM_FONT_STACK}; font-size: 14px; font-weight: 700; fill: {COLORS['dark_text']};",
+        "part_label_small": f"font-family: Archivo, {SYSTEM_FONT_STACK}; font-size: 11px; font-weight: 700; fill: {COLORS['dark_text']};",
+        "part_name": f"font-family: Archivo, {SYSTEM_FONT_STACK}; font-size: 11.5px; font-weight: 400; fill: {COLORS['dark_text']};",
         "header_text": f"font-family: {NARROW_FONT_STACK}; font-size: 11px; font-weight: 700; fill: {COLORS['primary_text']}; letter-spacing: 0.16em;",
-        "legend_text": f"font-family: {NARROW_FONT_STACK}; font-size: 9px; fill: {COLORS['light_text']}; letter-spacing: 0.14em;",
+        "legend_text": f"font-family: Archivo, {SYSTEM_FONT_STACK}; font-size: 12px; fill: {COLORS['primary_text']};",
         "checkbox": f"font-family: {SYSTEM_FONT_STACK}; font-size: 14px; fill: {COLORS['light_text']};",
     },
     "sheet": {
