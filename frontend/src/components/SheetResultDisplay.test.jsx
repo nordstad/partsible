@@ -1,6 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { LanguageProvider } from '../contexts/LanguageContext';
 import SheetResultDisplay from './SheetResultDisplay';
+import { svgBlobToPngBlob } from '../utils/svgToPng';
+
+vi.mock('../utils/svgToPng', () => ({ svgBlobToPngBlob: vi.fn() }));
 
 const result = {
   visualization: 'data:image/svg+xml;base64,PHN2Zy8+',
@@ -106,5 +109,47 @@ describe('SheetResultDisplay', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download all sheets' }));
     expect(download).toEqual({ href: result.visualization, name: 'Workshop.svg' });
     click.mockRestore();
+  });
+
+  it('uses the approved live hierarchy, truthful sizes and selected-sheet enlargement', () => {
+    const mixed = { ...result, sheets: [result.sheets[0], { ...result.sheets[1], sheet_width: 1000, sheet_height: 1200 }] };
+    render(<LanguageProvider><SheetResultDisplay result={mixed} refined parts={[]} kerf={3} material="Birch · 18 mm" /></LanguageProvider>);
+    expect(screen.getByRole('heading', { name: 'Cutting layout' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'All sheets · PNG' })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '1' } });
+    expect(screen.getByAltText(/Sheet 2: 1\s?000 by 1\s?200/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Enlarge' }));
+    expect(screen.getByRole('dialog', { name: /Sheet 2.*1\s?000 × 1\s?200/ })).toBeInTheDocument();
+    expect(screen.getByText('Show placements as text')).toBeInTheDocument();
+  });
+
+  it('exports the combined live artwork as PNG regardless of sheet selection', async () => {
+    render(<LanguageProvider><SheetResultDisplay result={result} projectName="Workshop" refined /></LanguageProvider>);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '1' } });
+    const blob = new Blob(['png'], { type: 'image/png' });
+    svgBlobToPngBlob.mockResolvedValue(blob);
+    const source = new Blob(['svg'], { type: 'image/svg+xml' });
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ blob: async () => source });
+    const objectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:png-export');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    let download;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { download = { href: this.href, name: this.download }; });
+    fireEvent.click(screen.getByRole('button', { name: 'All sheets · PNG' }));
+    await waitFor(() => expect(download).toEqual({ href: 'blob:png-export', name: 'Workshop.png' }));
+    const svg = new TextDecoder().decode(Uint8Array.from(atob(fetchMock.mock.calls[0][0].split(',')[1]), char => char.charCodeAt(0)));
+    expect(svg).toContain('S1 ·');
+    expect(svg).toContain('S2 ·');
+    expect(svgBlobToPngBlob).toHaveBeenCalledWith(source);
+    expect(revoke).toHaveBeenCalledWith('blob:png-export');
+    fetchMock.mockRestore(); objectUrl.mockRestore(); revoke.mockRestore(); click.mockRestore();
+  });
+
+  it('keeps the live PNG action retryable after a conversion failure', async () => {
+    render(<LanguageProvider><SheetResultDisplay result={result} refined /></LanguageProvider>);
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Synthetic export failure'));
+    fireEvent.click(screen.getByRole('button', { name: 'All sheets · PNG' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Synthetic export failure');
+    expect(screen.getByRole('button', { name: 'All sheets · PNG' })).toBeEnabled();
+    fetchMock.mockRestore();
   });
 });

@@ -272,7 +272,7 @@ const SheetOptimizer = () => {
   };
   const steps = [
     { label: t('workflow.parts'), reachable: true, summary: t('sheetStock.partsSummary', { count, sizes: t('sheetStock.formatCount', { count: formats.length }) }) },
-    { label: t('workflow.theLayout'), reachable: !!result, summary: result ? t('workflow.sheetsSummary', { count: result.total_sheets, efficiency: result.overall_efficiency.toFixed(1) }) : '', locked: t('workflow.packsFromParts') },
+    { label: t('workflow.thePlan'), reachable: !!result, summary: result ? t('workflow.sheetsSummary', { count: result.total_sheets, efficiency: result.overall_efficiency.toFixed(1) }) : '', locked: t('workflow.packsFromParts') },
     { label: t('workflow.save'), reachable: !!result, summary: saved ? t('workflow.savedAs', { name: saved.name }) : t('workflow.planDetails'), locked: t('workflow.waitsForLayout') },
   ];
   const resultProject = result ? { material_type: product.type ? description.name : '', product: snapshot(), sheet_thickness: Number(thickness), stock_options: appliedStock, optimization_result: result } : null;
@@ -322,14 +322,23 @@ const SheetOptimizer = () => {
       </PlanningReadiness>
     </form>}
     {step === 1 && result && <div className="step-view sheet-result">
-      <div className="step-head"><h1 className="step-h1">{t('workflow.yourSheetLayout')}</h1></div>
+      <div className="step-head"><div><h1 className="step-h1">{t('sheetResultUi.title')}</h1>
+        <p className="plan-material-summary">{description.identity}</p>
+        {description.details && <p className="sheet-result-material-details">{description.details}</p>}
+      </div></div>
       <div className="board-plan-answer"><dl className="plan-facts">
         <div className="plan-fact"><dt>{t('sheetPlan.sheets')}</dt><dd>{result.total_sheets}</dd></div>
-        <div className="plan-fact"><dt>{t('ui.materialUsed')}</dt><dd>{result.overall_efficiency.toFixed(1)} %</dd></div>
-        <div className="plan-fact"><dt>{t('sheetStock.unused')}</dt><dd>{(result.total_waste_area / 1000000).toLocaleString(i18n.language, { maximumFractionDigits: 3 })} m²</dd></div>
-        <div className="plan-fact"><dt>{t('ui.strategy')}</dt><dd>{t(goal === 'cost' ? 'ui.leastMoney' : 'ui.leastWaste')} · {t(algorithmKeys[result.algorithm_used] || 'ui.autoSelected')}</dd></div>
+        <div className="plan-fact"><dt>{t('sheetResultUi.purchasedArea')}</dt><dd>{(result.sheets.reduce((sum, sheet) => sum + sheet.sheet_width * sheet.sheet_height, 0) / 1000000).toLocaleString(i18n.language, { maximumFractionDigits: 3 })} <span className="board-fact-unit">m²</span></dd></div>
+        <div className="plan-fact"><dt>{t('sheetStock.unused')}</dt><dd>{(result.total_waste_area / 1000000).toLocaleString(i18n.language, { maximumFractionDigits: 3 })} <span className="board-fact-unit">m²</span></dd></div>
+        <div className="plan-fact"><dt>{t('ui.efficiency')}</dt><dd>{result.overall_efficiency.toLocaleString(i18n.language, { maximumFractionDigits: 1 })} <span className="board-fact-unit">%</span></dd></div>
       </dl></div>
-      <SheetResultDisplay result={result} projectName={planName} purchase={<SheetPurchaseTable project={resultProject} />} refined />
+      <SheetResultDisplay result={result} projectName={planName} parts={parts} material={description.identity} materialDetails={description.details} kerf={kerf}
+        purchase={<SheetPurchaseTable project={resultProject} refined onAddStockPrices={() => { setStep(0); focusPrices(); }} />} refined />
+      <details className="sheet-calculation-details"><summary>{t('sheetResultUi.calculationDetails')}</summary>
+        <p>{t('ui.strategy')}: {t(goal === 'cost' ? 'ui.leastMoney' : 'ui.leastWaste')} · {t(algorithmKeys[result.algorithm_used] || 'ui.autoSelected')}</p>
+        <p>{t('sheetResultUi.constraints', { kerf: mm(Number(kerf)), rotation: t(rotation ? 'sheetResultUi.rotationAllowed' : 'sheetResultUi.rotationBlocked') })}</p>
+        <p>{t('sheetResultUi.unusedExplanation')}</p>
+      </details>
       <div className="step-foot"><button type="button" className="btn-text" onClick={() => setStep(0)}><ArrowLeft /> {t('ui.changeParts')}</button><button type="button" className="btn-order" onClick={() => setStep(2)}>{t(saved ? 'ui.backToSave' : 'ui.nameAndSave')} <ArrowRight size={15} /></button></div>
     </div>}
     {step === 2 && result && <form className="step-view is-form board-save" onSubmit={modalTrigger(submitSave)} noValidate>

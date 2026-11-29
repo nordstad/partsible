@@ -152,10 +152,10 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await page.locator('#sheet-price-sheet_1').fill('500');
       await page.locator('#sheet-price-sheet_2').fill('350');
       await page.locator('button.btn-order[type=submit]').click();
-      await expect(page.getByRole('heading', { name: locale.workflow.yourSheetLayout })).toBeVisible();
+      await expect(page.getByRole('heading', { name: locale.sheetResultUi.title })).toBeVisible();
       await expect(page.locator('.sheet-purchase tbody tr')).toHaveCount(2);
       await expect(page.locator('.sheet-purchase-total')).toContainText('850');
-      await expect(page.locator('.sheet-purchase-material')).toContainText(locale.sheetStock.unspecified);
+      await expect(page.locator('.plan-material-summary')).toContainText(locale.sheetStock.unspecified);
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await page.screenshot({ path: testInfo.outputPath('sheet-result.png'), fullPage: true, animations: 'disabled' });
       await page.getByRole('button', { name: locale.ui.nameAndSave, exact: true }).click();

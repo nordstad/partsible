@@ -1,4 +1,13 @@
 const locale = {
+  sheetResultUi: {
+    title: 'Your sheet cutting plan', purchasedArea: 'Purchased area', cutLayout: 'Cutting layout',
+    sheetCode: 'S{{number}}', downloadPng: 'All sheets · PNG', textPlacements: 'Show placements as text',
+    diagramCaption: 'All dimensions in mm · hatched area is unused · red marks show kerf · ↻ marks 90° rotation',
+    exportCaption: 'mm · hatched area is unused · red marks show kerf · ↻ = 90°',
+    calculationDetails: 'Calculation details', unusedExplanation: 'Unused area includes material lost to kerf; it is not all reusable offcut.',
+    constraints: 'Cut width (kerf): {{kerf}} mm · {{rotation}}.',
+    rotationAllowed: '90° part rotation allowed', rotationBlocked: '90° part rotation not allowed',
+  },
   sheetStock: {
     title: 'Sheet stock', sizes: 'Available sizes to buy', addSize: 'Add sheet size',
     addStandard: 'Add standard size…', standardsAdded: 'Standard sizes added', sizeAdded: '{{size}} — added',

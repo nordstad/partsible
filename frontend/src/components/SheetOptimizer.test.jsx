@@ -301,7 +301,7 @@ it.each([
     const pack = screen.getByRole('button', { name: /plan the sheet cuts/i });
     await waitFor(() => expect(pack).not.toBeDisabled());
     fireEvent.click(pack);
-    await screen.findByRole('heading', { name: i18n.t('workflow.yourSheetLayout') });
+    await screen.findByRole('heading', { name: i18n.t('sheetResultUi.title') });
     expect(screen.getByText(new RegExp(i18n.t(labelKey).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument();
   } finally {
     translate.mockRestore();

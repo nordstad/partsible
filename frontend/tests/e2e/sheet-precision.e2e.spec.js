@@ -85,10 +85,10 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await page.locator('#sheet-kerf').fill('3');
       await expect(page.locator('button.btn-order[type=submit]')).toBeEnabled();
       await page.locator('button.btn-order[type=submit]').click();
-      const placements = page.getByRole('button', { name: new RegExp(locale.workflow.exactPlacements) });
+      const placements = page.getByText(locale.sheetResultUi.textPlacements, { exact: true });
       await expect(placements).toBeVisible();
       await placements.click();
-      const rows = page.locator('.fold-body table.cat-table tbody tr');
+      const rows = page.locator('.sheet-text-placements table.cat-table tbody tr');
       const expected = solved.sheets.flatMap((sheet, sheetIndex) => sheet.parts.map((part) => [
         part.part_id, String(sheetIndex + 1),
         `${mm(part.width)} × ${mm(part.height)}`,

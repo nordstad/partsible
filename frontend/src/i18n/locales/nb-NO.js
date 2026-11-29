@@ -1,4 +1,13 @@
 const locale = {
+  sheetResultUi: {
+    title: 'Din kappeplan for plater', purchasedArea: 'Innkjøpt areal', cutLayout: 'Kappfordeling',
+    sheetCode: 'P{{number}}', downloadPng: 'Alle plater · PNG', textPlacements: 'Vis plasseringene som tekst',
+    diagramCaption: 'Alle mål i mm · skravert areal er ubrukt · røde markeringer viser sagspor · ↻ viser 90° rotasjon',
+    exportCaption: 'mm · skravert areal er ubrukt · rødt viser sagspor · ↻ = 90°',
+    calculationDetails: 'Beregningsdetaljer', unusedExplanation: 'Ubrukt areal inkluderer materiale som går tapt i sagsporet; ikke alt kan brukes som restbiter.',
+    constraints: 'Snittbredde (sagspor): {{kerf}} mm · {{rotation}}.',
+    rotationAllowed: '90° rotasjon av deler tillatt', rotationBlocked: '90° rotasjon av deler ikke tillatt',
+  },
   sheetStock: {
     title: 'Platemateriale', sizes: 'Platestørrelser å kjøpe', addSize: 'Legg til platestørrelse',
     addStandard: 'Legg til standardstørrelse…', standardsAdded: 'Standardstørrelser lagt til', sizeAdded: '{{size}} — lagt til',

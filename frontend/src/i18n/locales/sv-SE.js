@@ -1,4 +1,13 @@
 const locale = {
+  sheetResultUi: {
+    title: 'Din kapplan för skivor', purchasedArea: 'Inköpt yta', cutLayout: 'Kapfördelning',
+    sheetCode: 'S{{number}}', downloadPng: 'Alla skivor · PNG', textPlacements: 'Visa placeringarna som text',
+    diagramCaption: 'Alla mått i mm · skrafferad yta är oanvänd · röda markeringar visar sågspår · ↻ visar 90° rotation',
+    exportCaption: 'mm · skrafferad yta är oanvänd · rött visar sågspår · ↻ = 90°',
+    calculationDetails: 'Beräkningsdetaljer', unusedExplanation: 'Oanvänd yta inkluderar material som försvinner i sågspåret; allt är inte återanvändbara restbitar.',
+    constraints: 'Snittbredd (sågspår): {{kerf}} mm · {{rotation}}.',
+    rotationAllowed: '90° rotation av delar tillåten', rotationBlocked: '90° rotation av delar inte tillåten',
+  },
   sheetStock: {
     title: 'Skivmaterial', sizes: 'Skivstorlekar att köpa', addSize: 'Lägg till skivstorlek',
     addStandard: 'Lägg till standardstorlek…', standardsAdded: 'Standardstorlekar tillagda', sizeAdded: '{{size}} — tillagd',

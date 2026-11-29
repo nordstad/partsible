@@ -1972,11 +1972,53 @@
 .sheet-purchase table { margin-top: 12px; }
 .sheet-purchase td:first-child { white-space: nowrap; }
 .sheet-purchase-total { text-align: right; margin-top: 14px; font-weight: 700; }
-.sheet-diagram-toolbar { display: flex; flex-wrap: wrap; gap: 16px; margin: 24px 0 16px; }
-.sheet-result .sheet-diagram-image { width: 100%; max-height: 650px; object-fit: contain; }
+.sheet-result .plan-material-summary { margin-top: 10px; font-size: 16px; font-weight: 600; color: var(--ink-2); overflow-wrap: anywhere; }
+.sheet-result-material-details { margin-top: 4px; font-size: 13px; color: var(--ink-3); overflow-wrap: anywhere; }
+.sheet-plan-paper { border: 1px solid var(--rule-hair); border-radius: 12px; background: #ecebe4; color: #16150f; padding: 22px 28px; }
+.sheet-plan-paper-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; font-size: 16px; font-weight: 700; }
+.sheet-plan-paper-head span:last-child { color: #5c594c; font-size: 14px; font-weight: 600; }
+.sheet-plan-drawing { display: flex; justify-content: center; min-width: 0; }
+.sheet-plan-drawing img { display: block; width: auto; max-width: 100%; height: auto; max-height: 640px; object-fit: contain; }
+.sheet-result .sheet-navigator { align-items: center; margin: 0 0 16px; }
+.sheet-result .sheet-picker { min-width: 0; max-width: 420px; flex: 1; }
+.sheet-result .sheet-picker > span { font-family: inherit; font-size: 12px; font-weight: 400; letter-spacing: normal; text-transform: none; }
+.sheet-result .sheet-picker select { min-height: 40px; font-size: 13px; }
+.sheet-selected-facts { align-self: flex-end; margin-left: auto; padding-bottom: 10px; font-size: 12px; color: var(--ink-2); }
+.sheet-result .synthetic { max-width: none; }
+.sheet-text-placements { margin-top: 8px; }
+.sheet-text-placements td:first-child { overflow-wrap: anywhere; white-space: normal; max-width: 260px; }
+.sheet-result .sheet-purchase { margin-top: 48px; }
+.sheet-result .sheet-purchase .board-result-section-head { margin-bottom: 0; }
+.sheet-result .sheet-purchase h2 { margin: 0; }
+.sheet-result .sheet-purchase .cat-table { table-layout: auto; }
+.sheet-result .sheet-purchase :is(th, td) { padding: 14px 12px; }
+.sheet-result .sheet-purchase th { font-family: inherit; font-size: 12px; text-transform: none; letter-spacing: normal; white-space: normal; }
+.sheet-result .sheet-purchase td { font-size: 14px; font-variant-numeric: tabular-nums; }
+.sheet-result .sheet-purchase :is(th, td):first-child { padding-left: 0; color: var(--ink); }
+.sheet-result .sheet-purchase :is(th, td):last-child { padding-right: 0; }
+.sheet-result .sheet-purchase-total { font-size: 18px; }
+.sheet-result .sheet-purchase > .synthetic { text-align: right; margin-top: 6px; }
+.sheet-calculation-details { margin-top: 24px; }
+.sheet-calculation-details summary { cursor: pointer; width: fit-content; min-height: 44px; align-content: center; text-decoration: underline; text-underline-offset: 4px; font-size: 13px; font-weight: 600; }
+.sheet-calculation-details p { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+.sheet-result :is(summary, [tabindex]):focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .sheet-result .board-plan-answer .plan-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .sheet-result .step-foot { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
 .sheet-result .step-foot .btn-order { width: 300px; }
+@media (max-width: 767px) {
+  .sheet-result > .board-result-section-head { align-items: flex-start; }
+  .sheet-result > .board-result-section-head .board-diagram-actions { width: 100%; margin-top: 0; }
+  .sheet-result .board-diagram-actions .btn { flex: 1; padding: 10px; min-height: 42px; font-size: 12px; }
+  .sheet-plan-paper { padding: 16px 12px; }
+  .sheet-plan-paper-head { font-size: 14px; margin-bottom: 14px; }
+  .sheet-plan-paper-head span:last-child { font-size: 12px; }
+  .sheet-plan-drawing img { width: 100%; max-height: none; }
+  .sheet-result .sheet-navigator { flex-wrap: wrap; }
+  .sheet-result .sheet-selected-facts { width: 100%; margin: 0; padding: 0; }
+  .sheet-result .sheet-purchase { margin-top: 36px; }
+  .sheet-result .sheet-purchase :is(th, td) { padding: 12px 5px; font-size: 12px; }
+  .sheet-result .sheet-purchase .btn-text { font-size: 12px; }
+}
 .sheet-load-plans > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
 @media (max-width: 700px) {
   .sheet-material-search, .sheet-material-details { grid-template-columns: minmax(0, 1fr); gap: 16px; }

@@ -881,6 +881,33 @@ left, values on the right, and hairline row dividers; print keeps its own
 layout. Do not force a common selector: the wallpaper wall picker is
 synchronised to the room drawing while the sheet selector is an image overview.
 
+**Approved Sheet live plan — 2026-11-29:** follow Board's restrained facts →
+diagram → one purchase/cost section → save handoff. Identify material, actual
+thickness and supplied details beneath the title, once rather than on every
+purchase row. Show sheets to buy, purchased area, unused area and utilization;
+do not invent a reusable-offcut or kerf-loss breakdown. Calculation details
+retain the applied objective, packing algorithm, kerf and rotation permission,
+and explain that unused area includes kerf loss.
+
+The diagram toolbar pairs Enlarge with All sheets · PNG. Select physical sheets
+by their actual dimensions and utilization, retaining their part count. Fit the
+complete drawing on phones; intrinsic-size inspection is inside the shared
+dialog. Use warm paper, ink outlines, stable muted part colours, hatched unused
+area and red kerf-centre annotations. Print dimensions before names; rotate a
+label when needed without rotating the physical sheet, and keep tiny pieces in
+a wrapped, standalone dimension/name schedule. Exact placement text retains
+source names, dimensions, coordinates and 90° state before the purchase section.
+
+Live Sheet artwork is generated from returned geometry only, not another solve.
+Inline, enlarged and combined PNG artwork share the same generator and embedded
+self-hosted Archivo 400/700 faces as Board. The combined export uses one scale,
+includes every sheet regardless of selection, and retains the material identity,
+details and actual dimensions. Add/change prices returns to the existing input
+disclosure and focuses a price. Per-format prices remain attached to the actual
+purchased sizes; incomplete purchase prices never produce a total. This bounded
+live-result design does not change backend diagrams, saved-image bytes, saved
+documents, print layouts or persistence behavior.
+
 ### Tile Diagrams and Cut Lists
 
 The full-width diagram precedes the cut list. The list uses proportional,
