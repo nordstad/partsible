@@ -4,7 +4,7 @@ const API = process.env.PLAYWRIGHT_API_URL || 'http://localhost:8002';
 
 // Keep the user's own words as the product: no catalogue needed.
 const ownProduct = async (page, label, text) => {
-  await page.getByRole('combobox', { name: label }).fill(text);
+  await page.getByRole('combobox', { name: label, exact: true }).fill(text);
   await page.getByRole('option', { name: `Use “${text}” as my own product` }).click();
 };
 
@@ -307,8 +307,10 @@ test.describe('Partsible Frontend E2E Tests', () => {
 
     await page.goto('/cutting');
     const planButton = page.getByRole('button', { name: /plan the cuts/i });
-    await expect(planButton).toBeDisabled();
-    await expect(page.locator('#board-material').getByText('2 required fields empty: Thickness, Width')).toBeVisible();
+    await expect(planButton).toBeEnabled();
+    await planButton.click();
+    await expect(page.getByLabel('Thickness (mm)', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByLabel('Width (mm)', { exact: true })).toHaveAttribute('aria-invalid', 'true');
     await page.getByLabel('Thickness (mm)').fill('30');
     await page.getByLabel('Width (mm)').fill('80');
     await page.getByRole('button', { name: /try an example/i }).click();
@@ -329,12 +331,16 @@ test.describe('Partsible Frontend E2E Tests', () => {
     await page.goto('/sheet-cutting');
     const packButton = page.getByRole('button', { name: /plan the sheet cuts/i });
     await expect(page.locator('#sheet-thickness')).toHaveValue('10');
-    await expect(packButton).toBeDisabled();
+    await expect(packButton).toBeEnabled();
+    await packButton.click();
+    await expect(page.getByRole('heading', { name: /sheet cutting/i })).toBeVisible();
+    await expect(page.locator('[aria-invalid=true]').first()).toBeFocused();
     await page.getByRole('button', { name: /try an example/i }).click();
-    await ownProduct(page, 'Product', 'Birch plywood');
+    await ownProduct(page, 'Material', 'Birch plywood');
     await expect(packButton).toBeEnabled();
     await page.locator('#sheet-thickness').fill('');
-    await expect(packButton).toBeDisabled();
+    await packButton.click();
+    await expect(page.locator('#sheet-thickness')).toHaveAttribute('aria-invalid', 'true');
     await page.locator('#sheet-thickness').fill('12');
     await expect(packButton).toBeEnabled();
     let optimizationPayload;
@@ -342,8 +348,8 @@ test.describe('Partsible Frontend E2E Tests', () => {
       if (request.method() === 'POST' && request.url().endsWith('/api/sheet-optimization')) optimizationPayload = request.postDataJSON();
     });
     await packButton.click();
-    await expect(page.getByRole('heading', { name: /your sheet layout/i })).toBeVisible();
-    expect(optimizationPayload).toMatchObject({ material_type: 'Birch plywood' });
+    await expect(page.getByRole('heading', { name: /your sheet cutting plan/i })).toBeVisible();
+    expect(optimizationPayload).toMatchObject({ material_type: 'Birch plywood · 12 mm' });
   });
 
   test('starts tiles at 10 mm thick and still needs a thickness to solve', async ({ page }) => {
@@ -359,6 +365,7 @@ test.describe('Partsible Frontend E2E Tests', () => {
     await expect(page.locator('#tile-thickness')).toHaveValue('10');
     await expect(solveButton).toBeEnabled();
     await page.locator('#tile-thickness').fill('');
-    await expect(solveButton).toBeDisabled();
+    await solveButton.click();
+    await expect(page.locator('#tile-thickness')).toHaveAttribute('aria-invalid', 'true');
   });
 });

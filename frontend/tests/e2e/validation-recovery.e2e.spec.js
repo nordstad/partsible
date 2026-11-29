@@ -58,7 +58,7 @@ test('shared stock recovery skips optional fields on board and sheet consumers',
   const writes = await setup(page, 'en-GB');
   for (const [route, stock, invalid] of [
     ['/cutting', '#board-stock', 'input[type=number]'],
-    ['/sheet-cutting', '#sheet-stock', '#sheet-width'],
+    ['/sheet-cutting', '#sheet-stock', '#sheet-width-sheet_1'],
   ]) {
     await page.goto(route);
     await page.getByRole('button', { name: en.workflow.tryExample, exact: true }).click();
@@ -66,14 +66,14 @@ test('shared stock recovery skips optional fields on board and sheet consumers',
       await page.locator('#board-thickness').fill('45');
       await page.locator('#board-width').fill('95');
       await page.locator('#board-width').fill('0');
-      await page.locator('.step-foot .btn-link').click();
+      await page.locator('[aria-labelledby$="readiness-title"] .btn-link').click();
       await expect(page.locator('#board-width')).toBeFocused();
       await page.locator('#board-width').fill('95');
     }
     const field = page.locator(stock).locator(invalid).first();
     await field.fill('0');
     await expect(field).toHaveAttribute('aria-invalid', 'true');
-    await page.locator('.step-foot .btn-link').click();
+    await page.locator('[aria-labelledby$="readiness-title"] .btn-link').click();
     await expect(field).toBeFocused();
   }
   expect(writes).toEqual([]);
