@@ -64,6 +64,16 @@ existing saved records and backup imports retain their historical measurements.
 | `GET /algorithms` | List available 1D optimization algorithms. |
 | `GET /sheet-algorithms` | List available 2D packing strategies. |
 
+STEP extraction preserves distinct component names, CAD IDs and assembly paths
+when grouping measured bodies; matching dimensions alone do not merge source
+identities. New model-derived saved `parts_data` rows may include optional
+`source: { row_id, cad_id?, assembly_path? }` metadata. Board rows retain their
+length and quantity; sheet rows retain separate names, solver IDs, dimensions and
+quantities even when their sizes match. Legacy rows without `source` remain valid.
+Model calculation endpoints do not save plans; saving uses the ordinary project
+and sheet-project endpoints after explicit review. Historical stored diagrams
+are not regenerated.
+
 `POST /api/wallpaper-plans` accepts an optional `start_style` that decides where
 each wall run starts: `"recommended"` (the default) favours the fewest rolls and
 lengthwise cuts, which usually means a full-width first strip, and `"even"`

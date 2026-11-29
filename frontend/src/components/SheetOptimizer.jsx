@@ -175,6 +175,11 @@ const SheetOptimizer = () => {
       setPlanName(data.projectName || '');
       if (data.product?.type) setProduct(data.product);
       if (data.sheetThickness != null) setThickness(String(data.sheetThickness));
+      if (data.sheetWidth != null && data.sheetHeight != null) setFormats([{
+        id: 'sheet_1', width: String(data.sheetWidth), height: String(data.sheetHeight), price: data.sheetPrice || '',
+      }]);
+      if (data.kerf != null) setKerf(String(data.kerf));
+      if (data.allowRotation != null) setRotation(data.allowRotation);
       localStorage.removeItem('partsible-3d-sheet-import');
       navigate(location.pathname, { replace: true });
     } catch { setApiError(t('measurementUi.handoffReadFailed')); }

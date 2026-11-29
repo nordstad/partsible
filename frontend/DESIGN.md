@@ -426,12 +426,13 @@ Planners are **stepped**, not an inputs-and-answer spread: enter requirements,
 read the result, save it. The `.plan-steps` rail renders only the current step.
 **The Full-Width Planning Workspace Rule.** Planner input workspaces use the
 full shared content width, aligned with the header/body grid. This applies to
-Board, Sheet and Tile; a narrow stack is not an intentional Tile exception.
+Board, Sheet, Tile and the Model upload/Cutlists steps; a narrow stack is not
+an intentional Tile or Model exception.
 Keep individual measurements compact and related fields grouped, rather than
 stretching controls to fill a card. Arrange sections for the task: full-width
 stacked sections or meaningful columns, not identical topology for every planner.
-Simple upload and Save forms retain a 620px measure; this rule does not widen
-them or redesign saved documents. Diagrams use the full 1080px content container.
+Save forms retain a 620px measure; this rule does not widen them or redesign
+saved documents. Diagrams use the full 1080px content container.
 Sheet entry uses the approved full-width, stacked material-and-sizes layout,
 not Board's one-dimensional workbench. One optional material identity and actual
 thickness apply to every offered sheet size. Its optional species, grade and
@@ -501,11 +502,33 @@ Require positive finite prices for every valid stock length before a cost run;
 keep the chosen strategy when stock/prices change, with no silent fallback.
 Keep “Limits and help” out of the Board form. Its reference information belongs
 in Help and the board-cutting guide, not another disclosure or replacement card.
-Model batch settings are a separate comparison task: `.is-model-settings`
-uses the wider measure at 1000px and above, with two columns of independent
-cutlists, not a widened upload field. Below that breakpoint the same DOM returns
-to one column. Inputs stay compact, not stretched to fill space.
+Model batch settings are a separate comparison task: `.model-settings-grid`
+uses two columns of independent cutlists at 1000px and above, within the
+full shared content width. Model upload uses that same width. Below that
+breakpoint the same DOM returns to one column. Inputs stay compact, not stretched
+to fill space.
 Optional board pricing/strategy uses `Disclosure`; stock and kerf never collapse.
+
+**Approved Model batch flow — 2026-11-29:** use **Model → Cutlists → Plans →
+Save**. Cutlists owns selection, material, stock, kerf, disclosed optional prices
+and visible sheet rotation/grain guidance. The schematic lineup starts collapsed.
+Calculate without persistence; Plans reviews one selected result at a time through
+the shared Board/Sheet inspection, purchase, pricing and export patterns.
+Source-reference tables retain names, CAD IDs and assembly paths alongside
+dimensions and quantities. Fresh model artwork includes a source key; never
+invent a specific source identity for ambiguous equal-length board cuts.
+Do not regenerate historical saved artwork.
+
+Save follows the shared form, loading/retry, focus and completion patterns.
+Create new plans by default, even when size matches. Replacing requires an
+explicit target for each plan and confirmation naming the existing work.
+Changing project clears those choices. A failed historical-plan lookup blocks
+saving until retry succeeds. While saving, lock batch navigation and inputs;
+after a partial save retain successful IDs and the created project, lock
+successful rows, and retry only failed writes without recalculation. Source
+edits retire calculated/saved status; late extraction, calculation, lookup or
+save completions must not revive an obsolete view. Plan-alone handoff retains
+source metadata, stock, kerf and sheet rotation.
 
 The global menu is always sticky at the viewport top. The step rail starts in
 normal document flow and sticks beneath the menu only when scrolling reaches
@@ -683,8 +706,8 @@ Equivalent persistence actions use **Save** for the step, **Name and save** for
 entering the save form, **Save this plan** for its heading, and **Save plan**,
 **Save to [project]** or **Update plan** for the actual operation. "Keep" is
 ordinary explanatory prose, not a competing action name. Model batch planning
-may say **Plan and save** because that operation also calculates. Help uses
-the same action vocabulary.
+uses **Calculate plans** separately from **Name and save** and **Save plans**.
+Help uses the same action vocabulary.
 
 ### Cards / Containers
 

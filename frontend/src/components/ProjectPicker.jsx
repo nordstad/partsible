@@ -13,7 +13,7 @@ import FormField from './FormField';
 
 export const NEW_PROJECT = '__new__';
 
-const ProjectPicker = ({ groups, value, onChange, newName, onNewNameChange, onSubmit, fallbackName, loading = false, error = false, onRetry, hint, createOnSaveHint }) => {
+const ProjectPicker = ({ groups, value, onChange, newName, onNewNameChange, onSubmit, fallbackName, loading = false, error = false, onRetry, hint, createOnSaveHint, allowNone = false }) => {
   const { t } = useTranslation();
   const hintId = useId();
   const projectHintId = useId();
@@ -43,6 +43,7 @@ const ProjectPicker = ({ groups, value, onChange, newName, onNewNameChange, onSu
             <option key={group.id} value={group.id}>{group.name}</option>
           ))}
           {!unavailable && <option value={NEW_PROJECT}>{t('ui.newProject')}</option>}
+          {!unavailable && allowNone && <option value="">{t('auditUi.ungrouped')}</option>}
         </select>
       </FormField>
       <p id={projectHintId} className="synthetic" style={{ marginTop: '7px' }} role={unavailable ? 'status' : undefined}>

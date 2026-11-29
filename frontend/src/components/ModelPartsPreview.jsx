@@ -32,7 +32,7 @@ const ModelPartsPreview = ({ groups, selectedIds, highlightedGroupId, highlighte
   const { t } = useTranslation();
   const hostRef = useRef(null);
   const meshesRef = useRef([]);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [viewNavigator, setViewNavigator] = useState(null);
   const layout = useMemo(() => layoutModelParts(groups), [groups]);
@@ -168,7 +168,7 @@ const ModelPartsPreview = ({ groups, selectedIds, highlightedGroupId, highlighte
     meshesRef.current.forEach(({ mesh, groupId, key }) => {
       mesh.material.opacity = opacityFor({ groupId, key }, selectedIds, highlightedGroupId, highlightedPartKey);
     });
-  }, [highlightedGroupId, highlightedPartKey, selectedIds]);
+  }, [highlightedGroupId, highlightedPartKey, selectedIds, open, groups, t]);
 
   return (
     <section aria-label={t('modelUi.partsPreviewTitle')} style={{ marginBottom: '24px' }}>
@@ -191,7 +191,7 @@ const ModelPartsPreview = ({ groups, selectedIds, highlightedGroupId, highlighte
               style={{
                 height: `${PREVIEW_HEIGHT}px`,
                 border: '1px solid var(--ink-4)',
-                borderRadius: '14px',
+                borderRadius: '12px',
                 overflow: 'hidden',
                 background: 'var(--ground-2)',
               }}

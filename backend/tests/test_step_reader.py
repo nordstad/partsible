@@ -225,21 +225,21 @@ def test_a_thin_wide_panel_classifies_as_sheet_and_a_stick_as_board():
     assert items["Leg"] == StepComponentType.BOARD
 
 
-def test_identical_parts_group_into_one_line_with_a_summed_quantity():
+def test_equal_sized_components_keep_their_names_and_cad_identity(tmp_path):
     products = "\n".join(
         [
             _product(0, "Left Stretcher", [_box_corners(520.0, 95.0, 45.0)]),
             _product(1, "Right Stretcher", [_box_corners(520.0, 95.0, 45.0)]),
         ]
     )
-    with open("/tmp/partsible-test-pair.step", "w") as handle:
-        handle.write(_step_file(products))
-
-    items = StepProcessor().process_step_file("/tmp/partsible-test-pair.step")
-
-    assert len(items) == 1
-    assert items[0].quantity == 2
-    assert "and 1 more" in items[0].name
+    path = tmp_path / "pair.step"
+    path.write_text(_step_file(products))
+    items = StepProcessor().process_step_file(str(path))
+    assert len(items) == 2
+    assert [(item.name, item.quantity, item.cad_id, item.assembly_path) for item in items] == [
+        ("Left Stretcher", 1, "Left Stretcher id", "Left Stretcher"),
+        ("Right Stretcher", 1, "Right Stretcher id", "Right Stretcher"),
+    ]
 
 
 def test_board_lengths_become_the_optimizer_payload():

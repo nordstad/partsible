@@ -36,8 +36,9 @@ it('keeps equal-length source identities and counts through both board handoffs'
     { name: 'Rear rail', length: '1800', quantity: '3' },
     { name: 'board_3', length: '800', quantity: '1' },
   ];
-  expect(boardPartsForGroup(group)).toEqual(parts);
-  expect(standaloneHandoff(group, {}, 'Bench').data.parts).toEqual(parts);
+  const sourced = parts.map((part, index) => ({ ...part, source: { row_id: `B-P${index + 1}` } }));
+  expect(boardPartsForGroup(group)).toEqual(sourced);
+  expect(standaloneHandoff(group, {}, 'Bench').data.parts).toEqual(sourced);
   expect(group.quantity).toBe(6);
 });
 

@@ -1,5 +1,6 @@
 import { isValidBoardQuantity, MAX_PART_QUANTITY } from './validators';
 import { readMillimetres } from './measurementInput';
+import { sourceFields } from './partSource';
 
 export const normalizeBoardParts = (parts) => parts.reduce((normalized, part, index) => {
   const length = readMillimetres(part.length, 1, 15000);
@@ -12,6 +13,7 @@ export const normalizeBoardParts = (parts) => parts.reduce((normalized, part, in
       name: String(part.name || '').trim(),
       length,
       quantity,
+      ...sourceFields(part),
     });
   }
   return normalized;
@@ -23,6 +25,7 @@ export const restoreBoardParts = (partsData) => {
       name: part.name || '',
       length: String(part.length),
       quantity: String(part.quantity),
+      ...sourceFields(part),
     }));
   }
   return Object.entries(partsData || {}).map(([length, quantity]) => ({

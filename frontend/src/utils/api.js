@@ -5,6 +5,7 @@ import { resolveCatalogueCountry } from './catalogueChoice';
 import { readMillimetres } from './measurementInput';
 import { serializeStockOptions } from './sheetStock';
 import { createLocalTransport } from '../runtime/localTransport';
+import { sourceFields, partDiagramName } from './partSource';
 
 /*
   Where the API lives, worked out from how you reached the app.
@@ -238,7 +239,9 @@ export const serializeBoardParts = (parts) => {
 
 export const serializeBoardPartLabels = (parts) => {
   const namesByLength = new Map();
-  normalizeBoardParts(parts).forEach(({ length, name }) => {
+  normalizeBoardParts(parts).forEach((part) => {
+    const { length } = part;
+    const name = partDiagramName(part);
     if (!namesByLength.has(length)) namesByLength.set(length, new Set());
     namesByLength.get(length).add(name);
   });
@@ -280,10 +283,11 @@ export const normalizeSheetParts = (parts) => {
     ) {
       normalized.push({
         id,
-        name: part.name || `Part ${index + 1}`,
+        name: part.name || (part.source ? '' : `Part ${index + 1}`),
         width,
         height,
         quantity,
+        ...sourceFields(part),
       });
     }
     return normalized;
@@ -777,7 +781,7 @@ export const optimizeSheetCutting = async (parts, sheetWidth, sheetHeight, kerfW
       sheet_height: readMillimetres(sheetHeight, 100, 10000),
     }),
     kerf_width: readMillimetres(kerfWidth, 1, 50),
-    material_type: stockOptions ? materialType || '' : materialType || 'plywood',
+    material_type: materialType || '',
     algorithm: algorithm || undefined,
     allow_rotation: allowRotation !== false
   };

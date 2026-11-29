@@ -8,7 +8,7 @@ import { translateWithFallback } from '../i18n/translate';
 import { MIN_BOARD_LENGTH, MAX_BOARD_LENGTH } from '../utils/validators';
 import { useId } from 'react';
 
-const BoardLengthRow = ({ board, index, handleBoardChange, handleBoardsPaste, removeBoard, error, canRemove, inPlan, currency = 'SEK', price = '', handlePriceChange = () => {}, showPrice = true }) => {
+const BoardLengthRow = ({ board, index, handleBoardChange, handleBoardsPaste, removeBoard, error, canRemove, inPlan, currency = 'SEK', price = '', handlePriceChange = () => {}, showPrice = true, contextLabel }) => {
   const mm = parseFloat(board);
   const { t } = useTranslation();
   const errorId = useId();
@@ -20,7 +20,7 @@ const BoardLengthRow = ({ board, index, handleBoardChange, handleBoardsPaste, re
     <tr className={solved && !inPlan ? 'is-out' : undefined}>
       <td>
         <input
-          aria-label={text('ui.boardLengthAria', { row: index + 1 })}
+          aria-label={[text('ui.boardLengthAria', { row: index + 1 }), contextLabel].filter(Boolean).join(' — ')}
           type="number"
           step="1"
           value={board}
@@ -62,7 +62,7 @@ const BoardLengthRow = ({ board, index, handleBoardChange, handleBoardsPaste, re
             type="button"
             onClick={() => removeBoard(index)}
             className="cell-strike"
-            aria-label={text('ui.removeBoardAria', { row: index + 1 })}
+            aria-label={[text('ui.removeBoardAria', { row: index + 1 }), contextLabel].filter(Boolean).join(' — ')}
             title={text('ui.strikeLine')}
           >
             <Strike />

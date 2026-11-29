@@ -1,5 +1,6 @@
 import { diagramFontStyles } from './diagramFonts';
 import { formatMillimetres as mm } from './measurements';
+import { partDiagramName, withModelSourceKey } from './partSource';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
@@ -26,7 +27,7 @@ const image = (width, height, content) => {
 
 export const sheetPartName = (part, parts) => {
   const source = parts.find(row => row.id === partType(part));
-  return source ? source.name?.trim() || '' : part.part_id.replaceAll('_', ' ');
+  return source ? partDiagramName(source) : part.part_id.replaceAll('_', ' ');
 };
 
 // Live result artwork only. Draw returned coordinates, never pack/round geometry
@@ -81,8 +82,8 @@ export const buildSheetPlanDiagrams = (result, { parts = [], material = '', deta
     sheets: drawings.map(drawing => {
       const lines = [material, details].filter(Boolean).flatMap(line => wrap(line, Math.max(420, drawing.width) - 48));
       const top = 90 + lines.length * 19;
-      return image(Math.max(420, drawing.width + 48), drawing.height + top + 24, `${heading(drawing, 24, 30)}${lines.map((line, index) => `<text x="24" y="${76 + index * 19}" font-size="12">${escape(line)}</text>`).join('')}<g transform="translate(24 ${top})">${drawing.content}</g>`);
+      return withModelSourceKey(image(Math.max(420, drawing.width + 48), drawing.height + top + 24, `${heading(drawing, 24, 30)}${lines.map((line, index) => `<text x="24" y="${76 + index * 19}" font-size="12">${escape(line)}</text>`).join('')}<g transform="translate(24 ${top})">${drawing.content}</g>`), parts, 'sheet', t);
     }),
-    visualization: image(margin * 2 + columns * cellWidth + (columns - 1) * gap, margin * 2 + headerHeight + Math.ceil(sheets.length / columns) * cellHeight + 30, combined + foot),
+    visualization: withModelSourceKey(image(margin * 2 + columns * cellWidth + (columns - 1) * gap, margin * 2 + headerHeight + Math.ceil(sheets.length / columns) * cellHeight + 30, combined + foot), parts, 'sheet', t),
   };
 };

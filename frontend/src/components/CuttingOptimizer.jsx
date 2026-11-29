@@ -129,6 +129,7 @@ const CuttingOptimizer = () => {
   const [userProjects, setUserProjects] = useState([]);
   const [loadModalOpen, setLoadModalOpen] = useState(false);
   const inputRevision = useRef(0);
+  const modelStockImported = useRef(false);
 
   /* prices: an input, so applying them re-runs the plan */
   const [pricesApplied, setPricesApplied] = useState(false);
@@ -154,10 +155,10 @@ const CuttingOptimizer = () => {
     if (!user) return;
 
     getUserSettings().then((settings) => {
-      if (Array.isArray(settings?.default_board_lengths) && settings.default_board_lengths.length > 0) {
+      if (!modelStockImported.current && Array.isArray(settings?.default_board_lengths) && settings.default_board_lengths.length > 0) {
         setBoards(settings.default_board_lengths.map(String));
       }
-      if (Number.isFinite(settings?.default_saw_blade_width) && settings.default_saw_blade_width > 0) {
+      if (!modelStockImported.current && Number.isFinite(settings?.default_saw_blade_width) && settings.default_saw_blade_width > 0) {
         setSawKerf(String(settings.default_saw_blade_width));
       }
       if (settings?.default_currency) {
@@ -208,6 +209,12 @@ const CuttingOptimizer = () => {
         if (data.product?.type) setProductSel(data.product);
         if (data.boardThickness != null) setBoardThickness(String(data.boardThickness));
         if (data.boardWidth != null) setBoardWidth(String(data.boardWidth));
+        if (data.boards?.length) {
+          modelStockImported.current = true;
+          setBoards(data.boards.map(row => String(row.length)));
+          setBoardCosts(Object.fromEntries(data.boards.map(row => [row.length, { price_per_meter: Number(row.price) || 0 }])));
+        }
+        if (data.sawKerf != null) setSawKerf(String(data.sawKerf));
         localStorage.removeItem('partsible-3d-import');
         navigate(location.pathname, { replace: true });
       }

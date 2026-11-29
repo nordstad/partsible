@@ -4,6 +4,7 @@ import { sheetSummaryRows } from '../components/SheetPlanDocument';
 import { printProjectPlans } from './printProject';
 import { formatMillimetres } from './measurements';
 import SheetPurchaseTable from '../components/SheetPurchaseTable';
+import ModelSourceParts from '../components/ModelSourceParts';
 
 const h = createElement;
 const mm = (value) => `${formatMillimetres(value)} mm`;
@@ -50,6 +51,7 @@ const SheetPlanPrint = ({ project, t, language }) => {
       h('dl', { className: 'plan-summary', key: 'rows' }, sheetSummaryRows(project, t, language).map(([term, value]) => h('div', { key: term }, [h('dt', { key: 'term' }, term), h('dd', { key: 'value' }, value)]))),
     ]),
     project.stock_options && h(SheetPurchaseTable, { key: 'purchases', project, t, language }),
+    project.parts_data.some(part => part.source) && h(ModelSourceParts, { key: 'source', parts: project.parts_data, kind: 'sheet', t }),
     ...(result.sheets || []).map((sheet, index) => h(SheetPrintSection, { key: index, sheet, diagram: result.sheet_visualizations?.[index] || result.visualization, index, t, showSize: !!project.stock_options })),
   ]);
 };

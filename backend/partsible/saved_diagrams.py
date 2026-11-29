@@ -23,6 +23,24 @@ def board_part_labels(parts_data: list[dict] | dict | None) -> dict[float, str]:
     """Group the optional, user-entered names by cut length for the diagram."""
     if not isinstance(parts_data, list):
         return {}
+    if any(part.get("source") for part in parts_data):
+        # New model rows have distinct source identities. A length-only solver
+        # cannot assign two same-length components to individual diagram cuts.
+        candidates: dict[float, set[str]] = {}
+        for part in parts_data:
+            length = float(part["length"])
+            source = part.get("source") or {}
+            label = " · ".join(
+                value
+                for value in (str(part.get("name") or "").strip(), source.get("row_id"))
+                if value
+            )
+            candidates.setdefault(length, set()).add(label)
+        return {
+            length: next(iter(names))
+            for length, names in candidates.items()
+            if len(names) == 1 and "" not in names
+        }
     labels = {}
     for part in parts_data:
         try:

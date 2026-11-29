@@ -8,22 +8,24 @@
    diagram about which board length was bought.
 */
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import DiagramInspection from './DiagramInspection';
 import { useTranslation } from 'react-i18next';
 import { Download } from './icons';
 import { translateWithFallback } from '../i18n/translate';
 import { svgBlobToPngBlob } from '../utils/svgToPng';
+import { withModelSourceKey } from '../utils/partSource';
 
 const mm = (n) => (Number.isFinite(n)
   ? n.toLocaleString('sv-SE', { maximumFractionDigits: 20 })
   : '—');
 
-const ResultDisplay = ({ result, projectName, parts = [], materialLabel, appliedCost, onAddStockPrices, children }) => {
+const ResultDisplay = ({ result, projectName, parts = [], materialLabel, appliedCost, onAddStockPrices, sourceParts, children }) => {
   const { t } = useTranslation();
   const text = (key, vars) => translateWithFallback(t, key, vars);
   const [downloadError, setDownloadError] = useState('');
   const [downloading, setDownloading] = useState(false);
+  const diagram = useMemo(() => withModelSourceKey(result.visualization, parts, 'board', t), [result.visualization, parts, t]);
   const used = result.board_lengths_used;
   const byType = used
     ? used.reduce((acc, len) => ({ ...acc, [len]: (acc[len] || 0) + 1 }), {})
@@ -39,7 +41,7 @@ const ResultDisplay = ({ result, projectName, parts = [], materialLabel, applied
     setDownloading(true);
     setDownloadError('');
     try {
-      const source = await (await fetch(result.visualization)).blob();
+      const source = await (await fetch(diagram)).blob();
       const png = source.type === 'image/png' ? source : await svgBlobToPngBlob(source);
       const url = URL.createObjectURL(png);
       const a = document.createElement('a');
@@ -62,7 +64,7 @@ const ResultDisplay = ({ result, projectName, parts = [], materialLabel, applied
         <div className="board-result-section-head">
           <h2 className="section-title" id="board-diagram-title">{t('boardResultUi.cutLayout')}</h2>
           <div className="board-diagram-actions">
-            <DiagramInspection src={result.visualization} alt={text('ui.boardDiagramAlt')} label={text('ui.enlargeBoardDiagram')} dialogLabel={text('ui.cuttingPlanDiagram')} triggerClassName="btn btn-primary">
+            <DiagramInspection src={diagram} alt={text('ui.boardDiagramAlt')} label={text('ui.enlargeBoardDiagram')} dialogLabel={text('ui.cuttingPlanDiagram')} triggerClassName="btn btn-primary">
               {t('boardResultUi.enlarge')}
             </DiagramInspection>
             <button type="button" className="btn btn-primary" onClick={downloadDiagram} disabled={downloading}>
@@ -71,7 +73,7 @@ const ResultDisplay = ({ result, projectName, parts = [], materialLabel, applied
           </div>
         </div>
         <figure>
-          <img src={result.visualization} alt={text('ui.boardDiagramAlt')} id="cutlist-image" className="cut-list-visualization" />
+          <img src={diagram} alt={text('ui.boardDiagramAlt')} id="cutlist-image" className="cut-list-visualization" />
           <figcaption className="synthetic">{t('boardResultUi.diagramCaption')}</figcaption>
         </figure>
         {downloadError && <p className="alert-danger" role="alert">{downloadError}</p>}
@@ -93,6 +95,7 @@ const ResultDisplay = ({ result, projectName, parts = [], materialLabel, applied
           </ol>
         </details>
       </section>
+      {sourceParts}
 
       <section className="board-result-purchase" aria-labelledby="board-purchase-title">
         <div className="board-result-section-head">

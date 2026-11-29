@@ -4,6 +4,7 @@ import { boardSummaryRows } from '../components/BoardPlanDocument';
 import { restoreBoardParts } from './boardParts';
 import { printProjectPlans } from './printProject';
 import { formatMillimetres } from './measurements';
+import { sourceReference } from './partSource';
 
 const h = createElement;
 const mm = (value) => `${formatMillimetres(value)} mm`;
@@ -23,7 +24,7 @@ const BoardPlanPrint = ({ project, t, language }) => {
           h('th', { key: 'quantity' }, t('workflow.qty')),
         ])),
         h('tbody', { key: 'body' }, parts.map((part, index) => h('tr', { key: `${part.name}-${part.length}-${index}` }, [
-          h('td', { key: 'name' }, part.name || '—'),
+          h('td', { key: 'name' }, [part.name || '—', part.source && h('p', { key: 'source' }, sourceReference(part))]),
           h('td', { key: 'length' }, mm(Number(part.length))),
           h('td', { key: 'quantity' }, part.quantity),
         ]))),

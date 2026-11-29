@@ -53,27 +53,41 @@ is used if it has one.
    the type doesn't come in, is still offered but marked **Suggested**, and a
    name the catalogue doesn't know stays your own words. Either way you can
    review and change it.
-4. Either hand one cutlist off on its own with **Plan alone** — the parts and
-   the chosen product arrive pre-filled on the [board](board-cutting.md) or
-   [sheet](sheet-cutting.md) page — or plan the selected cutlists together.
-5. On the save step every cutlist has its own stock lengths (or sheet size) —
+4. Set each selected cutlist's stock lengths (or single sheet size) —
    the chosen product can offer its standard lengths or sheet sizes —
    cut width and optional prices. **Apply to all board groups** and **Apply to
-   all sheet groups** copy one cutlist's stock, cut width and prices to the
-   others. Prices are never required: without them a cutlist is planned for
+   all sheet groups** copy these settings to the other groups of that kind.
+   Review **Allow 90° rotation** for sheets; turn it off when grain or a pattern
+   must keep its direction. Grain is not inferred from the CAD model.
+   Prices are never required: without them a cutlist is planned for
    the least waste; with a price on every length (or the sheet) the saved
-   plan carries its cost.
-6. Save. By default every cutlist goes into a new project named after the model
+   plan carries its cost. Invalid prices must be corrected or cleared.
+5. Choose **Calculate plans** to review the selected cutlists together. This
+   does not save anything. Switch between the Board and Sheet results to inspect
+   diagrams, purchases and source parts, download PNGs or print the batch.
+   Source references retain names and any CAD IDs or assembly paths. Equal-sized
+   sheets with distinct source names stay separate. Where equal-length board
+   cuts cannot be assigned an unambiguous source, their dimensions remain the
+   cutting instruction and the source key lists the original rows.
+
+   Alternatively, **Plan alone** opens one cutlist on the
+   [board](board-cutting.md) or [sheet](sheet-cutting.md) page with its parts,
+   chosen product, stock, cut width and sheet rotation setting pre-filled.
+6. Choose **Name and save**. By default every cutlist goes into a new project
+   named after the model
    file (rename it in place), made when you save. If you already have a project
    with that name it is picked instead, so importing the same model again keeps
    its plans together. You can also choose another project, or none. A link
    takes you straight to that project.
 
-   When the chosen project already holds a plan of the same kind and size
-   (for example a 45 × 95 mm board plan), that plan is updated in place and
-   keeps its name, instead of a copy being added. The list shows which plan
-   each cutlist replaces; untick *Replace the matching plans* to add new
-   plans instead.
+   Every cutlist creates a **new plan** by default, including when that project
+   already holds plans of the same kind and size. To replace one, explicitly
+   select it beside the relevant cutlist. Saving then asks you to confirm the
+   named replacements. Changing project clears those selections.
+
+   If only some saves succeed, their rows stay locked. Correct the failed rows
+   and choose **Retry failed saves**; successful plans and the newly created
+   project are reused, not duplicated, and calculation is not repeated.
 
 !!! note "Uploading needs an account"
     Reading a model, like planning and saving the resulting cutlist, requires a
@@ -114,7 +128,8 @@ tell apart.
 - Untick a cutlist and its parts fade out of the lineup.
 - Every part is drawn, up to 500. Beyond that, repeated parts are combined into
   one box per size, and the page says so.
-- **Hide lineup** collapses the panel.
+- The lineup starts collapsed. **Show lineup** opens it and **Hide lineup**
+  collapses it again.
 
 The lineup is arranged for inspection. Parts are laid out in rows by cutlist, so
 it does not preserve assembly placement or reconstruct the assembled CAD model
