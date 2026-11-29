@@ -936,6 +936,12 @@ Object.assign(locale, {
     fillToPlan: "Fyll i {{fields}} för att planera skivkapningen.",
   },
   tileForm: {
+    exampleHint: "Fyller i en exempelyta på 2400 × 1200 mm och plattor på 300 × 600 mm. Öppningar och övriga inställningar ändras inte.",
+    pricesTitle: "Plattpris",
+    offsetRange: "Radförskjutningen måste vara större än 0 % och mindre än 100 %.",
+    thicknessHint: "Sparas med planen; tjockleken påverkar inte layoutberäkningen.",
+    gapsHint: "Fog: mellanrum mellan plattor. Kantavstånd: rörelsemån vid ytans kant.",
+    tileSize: "{{width}} × {{height}} mm platta",
     emptyOpening: "Fyll i eller ta bort den tomma öppningen",
     customMaterial: "Materialnamn",
     fillToSolve: "Fyll i {{fields}} för att beräkna läggningen.",

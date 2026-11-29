@@ -934,6 +934,12 @@ Object.assign(locale, {
     fillToPlan: "Fyll ut {{fields}} for å planlegge platekappingen.",
   },
   tileForm: {
+    exampleHint: "Fyller inn en eksempelflate på 2400 × 1200 mm og fliser på 300 × 600 mm. Åpninger og andre innstillinger endres ikke.",
+    pricesTitle: "Flispris",
+    offsetRange: "Radforskyvningen må være større enn 0 % og mindre enn 100 %.",
+    thicknessHint: "Lagres med planen; tykkelsen påvirker ikke layoutberegningen.",
+    gapsHint: "Fuge: mellomrom mellom fliser. Kantavstand: ekspansjonsrom ved flatens kant.",
+    tileSize: "{{width}} × {{height}} mm flis",
     emptyOpening: "Fyll ut eller fjern den tomme åpningen",
     customMaterial: "Materialnavn",
     fillToSolve: "Fyll ut {{fields}} for å beregne leggingen.",

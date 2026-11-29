@@ -674,7 +674,7 @@ const CuttingOptimizer = () => {
 
       {/* ── 01 · what needs cutting ───────────────────────────────────────── */}
       {step === STEP_PARTS && (
-        <form className="step-view is-form board-workbench" onSubmit={handlePlanSubmit} noValidate>
+        <form className="step-view is-form board-workbench planner-input" onSubmit={handlePlanSubmit} noValidate>
           <div className="step-head">
             <div>
               <h1 className="step-h1">{t('common.boardCutting')}</h1>
@@ -815,7 +815,7 @@ const CuttingOptimizer = () => {
             summary={t('workflow.supplierStock')}
             status={stockIncomplete
               ? <SectionStatus todo={t('boardUi.checkStock')} />
-              : <span className="sec-card-status is-stock">{t('workflow.lengthCount', { count: validBoards.length })}</span>}
+              : <SectionStatus neutral={t('workflow.lengthCount', { count: validBoards.length })} />}
           >
             <div className="stock-table-wrap">
               <table className="cat-table">

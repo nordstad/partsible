@@ -258,7 +258,10 @@ requires correcting unsupported inputs before recalculation or a new save.
 - **Consistency across pages:** Reuse the same visual and interaction language
   for equivalent tasks: navigation, actions, fields, validation, loading,
   dialogs, and result summaries. Consistency does not require identical layouts
-  for different tasks.
+  for different tasks. Approved Board components are the baseline for equivalent
+  Sheet and Tile tasks, not inspiration to reinterpret independently. Reuse their
+  shared implementation by default; a task-specific difference needs a documented
+  reason. Page-by-page review does not waive these already-approved shared rules.
 - **Task-first UX:** Make the next action, current state, and error recovery
   clear. Prioritize laptop and desktop workflows, followed by tablets. Mobile
   must look good and work, but must not dictate the main workflow.
@@ -421,8 +424,14 @@ descriptions on the cards carry the detailed capability list, not the hero.
 
 Planners are **stepped**, not an inputs-and-answer spread: enter requirements,
 read the result, save it. The `.plan-steps` rail renders only the current step.
-Simple upload and save forms retain a 620px measure; diagrams use the full
-1080px content width. Tile entry retains the `.is-form` 620px measure.
+**The Full-Width Planning Workspace Rule.** Planner input workspaces use the
+full shared content width, aligned with the header/body grid. This applies to
+Board, Sheet and Tile; a narrow stack is not an intentional Tile exception.
+Keep individual measurements compact and related fields grouped, rather than
+stretching controls to fill a card. Arrange sections for the task: full-width
+stacked sections or meaningful columns, not identical topology for every planner.
+Simple upload and Save forms retain a 620px measure; this rule does not widen
+them or redesign saved documents. Diagrams use the full 1080px content container.
 Sheet entry uses the approved full-width, stacked material-and-sizes layout,
 not Board's one-dimensional workbench. One optional material identity and actual
 thickness apply to every offered sheet size. Its optional species, grade and
@@ -439,6 +448,33 @@ actual per-sheet sizes, grouped purchases and only complete purchase totals;
 saved summaries, print and shopping retain those distinctions without adopting
 a new saved-document visual design. The shared planning-readiness component
 keeps incomplete attempts actionable and focuses the first correction.
+Tile Surface/input uses full-width stacked sections, disclosures and planning
+readiness, not Board's parts/stock columns. Group each width/height pair in a
+compact two-column grid; surface, tile and joint/perimeter measurements remain
+paired on phones.
+New Tile surface and tile width/height fields start empty. Sample geometry is
+never an implicit default or placeholder: the quiet **Try an example** action
+explicitly fills a 2400 × 1200 mm surface and 300 × 600 mm tiles. Its associated
+information tip explains the sample and that openings, material, prices and
+other settings stay unchanged. Loading the example retires completed/pending
+layouts like any geometry edit; it does not calculate or save. Retain editable
+setup defaults (including 10 mm thickness, joint and perimeter gap), required
+cues, and the existing saved-input load behavior.
+Material gets a full-width phone row, followed by compact thickness. Keep physical
+gaps, bond, conditional running-row offset and rotation permission visible, with
+directional-face guidance beside rotation. Section titles use the same 17px
+hierarchy and shared Board status badges as the approved planners. Group optional
+tile price in its own disclosure with currency/VAT context; preserve prices when
+closed.
+The existing edge-width/breakage/candidate/reuse disclosure stays tile-specific;
+its controls use shared required/optional labels, units and field-linked errors.
+Use shared `PlanningReadiness` for an operable Calculate layout action (disabled
+only while calculating). Validate current inputs without debounce; incomplete
+attempts reveal errors, open the necessary disclosure and focus the first
+correction without calling the solver. Pristine missing fields remain neutral.
+Calculation failures retain the draft and focus the error heading for retry.
+This parity is bounded to input and the calculation handoff; Tile result, Save,
+saved documents and stored diagrams retain their existing behavior/presentation.
 Board entry uses the approved **Workbench** exception: a full-width material
 strip, then required parts beside a 340px stock column with a 24px gap.
 This uses the shared 1032px inner grid, not results alongside unfinished inputs.
@@ -747,6 +783,20 @@ new colour). The status names what is missing instead of only counting it.
 Cards do not clip their content, so an ⓘ near the top can open over the edge.
 The disabled primary at the foot of the step repeats the first blocker and
 links to it ("Fill in Wall width on Wall D to create the plan. Go to Wall D").
+
+**Shared planner-input status badges (Board baseline).** Board, Sheet and Tile
+input forms use `planner-input` and shared `SectionStatus`; do not replace them
+with route-specific text or badge styling. Use the approved Archivo 600,
+12px/1.45 type, 6px radius, 1px outline and 6px × 10px inset for every state:
+amber-tinted missing-input guidance, green-tinted completion, neutral outlined
+counts without a checkmark, and revision-red errors. Counts describe available
+stock, not verification or completion. `SectionStatus neutral` renders both
+Board's lengths count and Sheet's available-size count. Labels remain localized
+and task-specific; long labels wrap on phones with no clipped text.
+The shared amber attention tokens are `--planner-attention`, `-bg` and `-line`:
+day `#755015` / `#fff4d9` / `#a5813d`, night
+`#f4c36c` / `#332a1b` / `#806535`. These preserve the approved Board palette.
+This input-only presentation does not restyle Save or saved-document statuses.
 
 Optional work uses a disclosure with a current-setting summary (board cutting's
 "Prices & cost optimisation · No prices · Least waste"), or an optional card
@@ -1154,7 +1204,7 @@ message.
 Correction links in board, sheet, tile, and model batch settings focus the first
 invalid field in DOM order, then an empty required field, never an unrelated
 empty optional field. Their scroll respects reduced motion. Edited invalid tile
-openings expose field-specific feedback while calculation is disabled; untouched
+openings expose field-specific feedback before a calculation attempt; untouched
 empty openings stay neutral. Shared field feedback associates only the faulty
 control with its error and clears that association after correction.
 Committed Lite restores also refresh mounted product-picker suggestions without

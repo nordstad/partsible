@@ -58,7 +58,7 @@ const FormField = ({ label, unit: unitOverride, required = false, optional = fal
 
 // A section card's header status: a problem, what is still empty, a neutral
 // to-do, or done. `live` announces changes (use sparingly).
-export const SectionStatus = ({ missing = [], error = null, todo = null, done = null, live = false }) => {
+export const SectionStatus = ({ missing = [], error = null, todo = null, done = null, neutral = null, live = false }) => {
   const { t } = useTranslation();
   const role = live ? 'status' : undefined;
   if (error) return <span className="sec-card-status is-error" role={role}>{error}</span>;
@@ -66,6 +66,7 @@ export const SectionStatus = ({ missing = [], error = null, todo = null, done = 
     return <span className="sec-card-status" role={role}>{t('formUi.requiredEmpty', { count: missing.length, fields: missing.join(', ') })}</span>;
   }
   if (todo) return <span className="sec-card-status" role={role}>{todo}</span>;
+  if (neutral) return <span className="sec-card-status is-neutral" role={role}>{neutral}</span>;
   return <span className="sec-card-status is-done" role={role}>{done || t('formUi.complete')}</span>;
 };
 

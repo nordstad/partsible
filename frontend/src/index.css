@@ -1131,28 +1131,29 @@
   .board-price-table th, .board-price-table td:last-child { text-align: left; }
   .board-price-table th:last-child { width: 160px; }
   .board-price-table input { width: 112px; }
-  .board-workbench {
-    --board-attention: #755015;
-    --board-attention-bg: #fff4d9;
-    --board-attention-line: #a5813d;
+  .planner-input {
+    --planner-attention: #755015;
+    --planner-attention-bg: #fff4d9;
+    --planner-attention-line: #a5813d;
   }
-  .dark .board-workbench {
-    --board-attention: #f4c36c;
-    --board-attention-bg: #332a1b;
-    --board-attention-line: #806535;
+  .dark .planner-input {
+    --planner-attention: #f4c36c;
+    --planner-attention-bg: #332a1b;
+    --planner-attention-line: #806535;
   }
-  .board-workbench .sec-card-status {
+  .planner-input .sec-card-status {
     display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px;
-    border: 1px solid var(--board-attention-line); border-radius: 6px;
-    background: var(--board-attention-bg); color: var(--board-attention);
+    border: 1px solid var(--planner-attention-line); border-radius: 6px;
+    background: var(--planner-attention-bg); color: var(--planner-attention);
     font: 600 12px/1.45 'Archivo', sans-serif; max-width: 58%;
   }
-  .board-workbench .sec-card-status.is-done {
+  .planner-input .sec-card-status.is-done {
     color: var(--done); border-color: color-mix(in srgb, var(--done) 45%, transparent);
     background: color-mix(in srgb, var(--done) 8%, var(--card));
   }
-  .board-workbench .sec-card-status.is-stock { color: var(--ink-2); border-color: var(--interactive-line); background: none; }
-  .board-workbench .sec-card-status.is-stock::before { content: none; }
+  .planner-input .sec-card-status.is-neutral { color: var(--ink-2); border-color: var(--interactive-line); background: none; }
+  .planner-input .sec-card-status.is-neutral::before { content: none; }
+  .planner-input .sec-card-status.is-error { color: var(--revision); border-color: var(--revision); background: var(--revision-bg); }
   .board-workbench .step-foot { display: block; padding: 0; border: 0; }
   .board-readiness {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
@@ -1161,7 +1162,7 @@
   }
   .board-readiness.is-ready { border-color: color-mix(in srgb, var(--done) 65%, var(--interactive-line)); }
   .board-readiness h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 7px; font-size: 16px; font-weight: 700; line-height: 1.4; }
-  .board-readiness h2 span { color: var(--board-attention); font-size: 18px; }
+  .board-readiness h2 span { color: var(--planner-attention); font-size: 18px; }
   .board-readiness.is-ready h2 span { color: var(--done); }
   .board-readiness p { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.6; }
   .board-readiness-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
@@ -1169,7 +1170,7 @@
   .board-readiness .btn-order { min-width: 290px; max-width: 100%; }
   .board-readiness-action { min-width: 0; }
   .board-readiness-action p { margin: 7px 0 0; color: var(--ink-3); font-size: 12px; text-align: center; }
-  .board-cost-guidance { margin: 12px 0 0 28px; color: var(--board-attention); font-size: 13px; line-height: 1.6; }
+  .board-cost-guidance { margin: 12px 0 0 28px; color: var(--planner-attention); font-size: 13px; line-height: 1.6; }
   .board-cost-guidance p { margin: 0 0 4px; font-weight: 600; }
   .board-cost-guidance button { min-height: 32px; text-align: left; }
   .board-price-error { color: var(--revision); font-size: 12px; line-height: 1.5; margin: 6px 0 0; white-space: normal; }
@@ -1188,7 +1189,7 @@
     .board-material-fields > .board-dimensions { grid-column: auto; }
     .board-catalogue-field { max-width: 180px; }
     .board-dimensions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .board-workbench .sec-card-status { max-width: 100%; width: auto; text-align: left; }
+    .planner-input .sec-card-status { max-width: 100%; width: auto; text-align: left; }
     .board-readiness { grid-template-columns: 1fr; padding: 20px 16px; gap: 18px; }
     .board-readiness h2 { font-size: 15px; }
     .board-readiness .btn-order { width: 100%; min-width: 0; }
@@ -1918,8 +1919,6 @@
 /* Sheet planning retains two-dimensional rows rather than Board's workbench. */
 .sheet-planner .sec-card + .sec-card { margin-top: 24px; }
 .sheet-planner .sec-card-head { flex-wrap: wrap; gap: 12px; }
-.sheet-planner .sec-card-status { margin-left: auto; }
-.sheet-stock-count { margin-left: auto; color: var(--ink-3); font-size: 13px; }
 .sheet-material-search { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 24px; max-width: 780px; }
 .sheet-material-selected { display: flex; align-items: start; justify-content: space-between; gap: 24px; }
 .sheet-material-selected > div { min-width: 0; }
@@ -1961,11 +1960,44 @@
 .sheet-planner #sheet-pricing > .fold > .fold-body > .form-field { max-width: 420px; }
 .sheet-cost-guidance { color: var(--accent); margin-bottom: 24px; }
 .sheet-change-message { margin-top: 12px; font-size: 13px; color: var(--ink-2); }
-.sheet-readiness { display: flex; align-items: center; justify-content: space-between; gap: 24px; border-top: 1px solid var(--rule-hair); margin-top: 32px; padding-top: 24px; }
-.sheet-readiness h2 { display: flex; gap: 8px; font-size: 17px; font-weight: 700; }
-.sheet-readiness.is-ready h2 { color: var(--done); }
-.sheet-readiness p { color: var(--ink-2); margin-top: 8px; }
-.sheet-readiness .btn-order { min-width: 280px; }
+:is(.sheet-readiness, .tile-readiness) { display: flex; align-items: center; justify-content: space-between; gap: 24px; border-top: 1px solid var(--rule-hair); margin-top: 32px; padding-top: 24px; }
+:is(.sheet-readiness, .tile-readiness) h2 { display: flex; gap: 8px; font-size: 17px; font-weight: 700; }
+:is(.sheet-readiness, .tile-readiness).is-ready h2 { color: var(--done); }
+:is(.sheet-readiness, .tile-readiness) p { color: var(--ink-2); margin-top: 8px; }
+:is(.sheet-readiness, .tile-readiness) .btn-order { min-width: 280px; }
+.tile-planner .sec-card + .sec-card { margin-top: 24px; }
+.tile-planner .sec-card-head { padding: 16px 20px; flex-wrap: wrap; }
+.tile-planner .sec-card-title { font-size: 17px; line-height: 1.3; }
+.tile-planner .sec-card-body { padding: 20px; }
+.tile-dimensions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; max-width: 320px; align-items: start; }
+.tile-dimensions .form-field-head { min-height: 32px; align-items: end; }
+.tile-planner .dimension-input { max-width: 100%; }
+.tile-specification { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 24px; max-width: 780px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--rule-hair); }
+.tile-specification > div { min-width: 0; }
+.tile-specification > div > .form-field:first-child > .form-field-head { min-height: 32px; align-items: end; }
+.tile-field-hint { margin-top: 10px; }
+.tile-example-action { display: flex; align-items: center; gap: 4px; margin-top: 16px; }
+.tile-checkbox { display: flex; align-items: start; gap: 10px; margin-top: 24px; font-weight: 600; cursor: pointer; }
+.tile-checkbox input { flex: none; margin-top: 3px; }
+.tile-checkbox-hint { max-width: 65ch; margin: 8px 0 0 26px; font-size: 13px; color: var(--ink-2); }
+.tile-bond { display: grid; gap: 20px; max-width: 780px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--rule-hair); }
+.tile-options { margin-top: 24px; }
+.tile-options .fold-body > .form-field { margin-top: 16px; }
+.tile-advanced-fields { display: grid; gap: 20px; }
+.tile-advanced-fields > .synthetic { margin-top: -14px; }
+.tile-readiness { align-items: start; }
+.tile-readiness > div:first-child { min-width: 0; }
+.tile-readiness .board-readiness-action { flex: 0 0 240px; }
+.tile-readiness:not(.is-ready) h2 { color: var(--accent); }
+.tile-readiness .btn-order { min-width: 240px; }
+@media (max-width: 640px) {
+  .tile-planner .sec-card-head, .tile-planner .sec-card-body { padding: 16px; }
+  .tile-specification { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .tile-bond .bond-preview { display: none; }
+  .tile-dimensions { gap: 16px; }
+  .tile-readiness { display: block; }
+  .tile-readiness .btn-order { width: 100%; min-width: 0; margin-top: 20px; }
+}
 .sheet-purchase { margin-top: 28px; }
 .sheet-purchase h2 { font-size: 17px; font-weight: 700; margin-bottom: 12px; }
 .sheet-purchase-material { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }

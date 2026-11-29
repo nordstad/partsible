@@ -19,7 +19,6 @@ import {
   optimizeTileLayout, getProjectGroups,
   saveTileProject, getUserTileProjects, getUserSettings, movePlanToProject,
 } from '../utils/api';
-import { useDebounce } from '../hooks/useDebounce';
 import { useAuth } from '../contexts/AuthContext';
 import { useAccountContext } from '../contexts/useAccountContext';
 import { isStaticMode } from '../utils/mode';
@@ -34,8 +33,9 @@ import { useProjectChoice, rememberProjectChoice } from '../hooks/useProjectChoi
 import { millimetresError, isWholeMillimetres } from '../utils/measurementInput';
 import { focusSection } from '../utils/focusSection';
 import Loader from './Loader';
-import InfoTip from './InfoTip';
 import PlanSteps from './PlanSteps';
+import PlanningReadiness from './PlanningReadiness';
+import InfoTip from './InfoTip';
 import BondPatternIcon from './BondPatternIcon';
 import TileLayoutCandidateCard from './TileLayoutCandidateCard';
 import TileResultDisplay from './TileResultDisplay';
@@ -54,10 +54,10 @@ const DEFAULT_TILE_THICKNESS = '10';
 
 const isBlank = (value) => value == null || String(value).trim() === '';
 
-// An empty field is missing (named on its card), not an error.
+// Validate current values; pristine empty fields reveal errors only on attempt.
 const numberError = (value, { min, max, label, whole = true, t }) => {
   const n = Number(value);
-  if (isBlank(value)) return '';
+  if (isBlank(value)) return whole ? millimetresError(value, min, max, t) : t('tileUi.numberRequired', { label });
   if (whole) return millimetresError(value, min, max, t);
   if (!Number.isFinite(n)) return t('tileUi.numberRequired', { label });
   if (n < min) return t('tileUi.greaterThan', { label, min });
@@ -96,6 +96,8 @@ const validateTileInputs = (values, t) => ({
   surfaceHeight: numberError(values.surfaceHeight, { min: 100, max: 20000, label: t('tileUi.surfaceHeight'), t }),
   tileWidth: numberError(values.tileWidth, { min: 10, max: 3000, label: t('tileUi.tileWidth'), t }),
   tileHeight: numberError(values.tileHeight, { min: 10, max: 3000, label: t('tileUi.tileHeight'), t }),
+  tileThickness: millimetresError(values.tileThickness, 1, Number.MAX_SAFE_INTEGER, t),
+  customMaterial: values.materialType === 'custom' && isBlank(values.customMaterial) ? t('auditUi.nameRequired') : '',
   jointWidth: numberError(values.jointWidth, { min: 0, max: 50, label: t('tileUi.jointWidth'), allowZero: true, t }),
   perimeterGap: numberError(values.perimeterGap, { min: 0, max: 200, label: t('tileUi.perimeterGap'), allowZero: true, t }),
   minEdgeCut: values.minEdgeCut === ''
@@ -104,11 +106,12 @@ const validateTileInputs = (values, t) => ({
   wastePercent: numberError(values.wastePercent, { min: 0, max: 100, label: t('tileUi.breakageAllowance'), whole: false, t }),
   candidateCount: (() => {
     const n = Number(values.candidateCount);
-    if (isBlank(values.candidateCount)) return '';
     if (!Number.isInteger(n) || n < 1) return t('validation.positiveQuantity');
     if (n > 20) return t('tileUi.cannotExceed', { label: t('tileUi.candidateCount'), max: 20 });
     return '';
   })(),
+  offsetFraction: values.bondPattern === 'running' && !(Number(values.offsetFraction) > 0 && Number(values.offsetFraction) < 1)
+    ? t('tileForm.offsetRange') : '',
 });
 
 const TileOptimizer = () => {
@@ -119,12 +122,12 @@ const TileOptimizer = () => {
   const navigate = useNavigate();
   const [step, setStep] = useState(STEP_SURFACE);
 
-  const [surfaceWidth, setSurfaceWidth] = useState('2400');
-  const [surfaceHeight, setSurfaceHeight] = useState('1200');
+  const [surfaceWidth, setSurfaceWidth] = useState('');
+  const [surfaceHeight, setSurfaceHeight] = useState('');
   const [cutouts, setCutouts] = useState([]);
 
-  const [tileWidth, setTileWidth] = useState('300');
-  const [tileHeight, setTileHeight] = useState('600');
+  const [tileWidth, setTileWidth] = useState('');
+  const [tileHeight, setTileHeight] = useState('');
   const [materialType, setMaterialType] = useState('ceramic');
   const [customMaterial, setCustomMaterial] = useState('');
   const [tileThickness, setTileThickness] = useState(DEFAULT_TILE_THICKNESS);
@@ -144,6 +147,7 @@ const TileOptimizer = () => {
   const [candidateCount, setCandidateCount] = useState('5');
   const [reuseOffcuts, setReuseOffcuts] = useState(true);
   const [guardOpen, setGuardOpen] = useState(false);
+  const [pricingOpen, setPricingOpen] = useState(false);
 
   const [rawResult, setResult] = useState(null);
   const result = useMemo(() => rawResult && ({
@@ -156,11 +160,11 @@ const TileOptimizer = () => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState('');
-  const [inputErrors, setInputErrors] = useState({
-    cutouts: [], surfaceWidth: '', surfaceHeight: '', tileWidth: '', tileHeight: '',
-    jointWidth: '', perimeterGap: '', minEdgeCut: '', wastePercent: '', candidateCount: '',
-  });
   const [surfaceAttempted, setSurfaceAttempted] = useState(false);
+  const apiErrorHeading = useRef(null);
+  useEffect(() => {
+    if (apiError && step === STEP_SURFACE) apiErrorHeading.current?.focus();
+  }, [apiError, step]);
 
   useEffect(() => {
     if (!user) return;
@@ -189,37 +193,11 @@ const TileOptimizer = () => {
   const [loadModalOpen, setLoadModalOpen] = useState(false);
   const inputRevision = useRef(0);
 
-  const debounced = {
-    surfaceWidth: useDebounce(surfaceWidth, 300),
-    surfaceHeight: useDebounce(surfaceHeight, 300),
-    cutouts: useDebounce(cutouts, 300),
-    tileWidth: useDebounce(tileWidth, 300),
-    tileHeight: useDebounce(tileHeight, 300),
-    jointWidth: useDebounce(jointWidth, 300),
-    perimeterGap: useDebounce(perimeterGap, 300),
-    minEdgeCut: useDebounce(minEdgeCut, 300),
-    wastePercent: useDebounce(wastePercent, 300),
-    candidateCount: useDebounce(candidateCount, 300),
-  };
-
-  useEffect(() => {
-    setInputErrors(validateTileInputs({
-      surfaceWidth: debounced.surfaceWidth,
-      surfaceHeight: debounced.surfaceHeight,
-      cutouts: debounced.cutouts,
-      tileWidth: debounced.tileWidth,
-      tileHeight: debounced.tileHeight,
-      jointWidth: debounced.jointWidth,
-      perimeterGap: debounced.perimeterGap,
-      minEdgeCut: debounced.minEdgeCut,
-      wastePercent: debounced.wastePercent,
-      candidateCount: debounced.candidateCount,
-    }, t));
-  }, [
-    debounced.cutouts, debounced.surfaceWidth, debounced.surfaceHeight, debounced.tileWidth, debounced.tileHeight,
-    debounced.jointWidth, debounced.perimeterGap, debounced.minEdgeCut, debounced.wastePercent, debounced.candidateCount,
-    surfaceWidth, surfaceHeight, tileWidth, tileHeight, jointWidth, perimeterGap, minEdgeCut, wastePercent, candidateCount,
-  ]);
+  const inputErrors = validateTileInputs({
+    surfaceWidth, surfaceHeight, cutouts, tileWidth, tileHeight, tileThickness, materialType, customMaterial,
+    jointWidth, perimeterGap, minEdgeCut, wastePercent, candidateCount, bondPattern, offsetFraction,
+  }, t);
+  const fieldError = (field, value) => surfaceAttempted || !isBlank(value) ? inputErrors[field] : '';
 
   useEffect(() => {
     if (user) {
@@ -239,6 +217,15 @@ const TileOptimizer = () => {
   };
 
   const setField = (setter) => (value) => { retireLayout(); setter(value); };
+
+  const loadExample = () => {
+    retireLayout();
+    setSurfaceWidth('2400');
+    setSurfaceHeight('1200');
+    setTileWidth('300');
+    setTileHeight('600');
+    setSurfaceAttempted(false);
+  };
 
   const handleCutoutChange = (index, field, value) => {
     retireLayout();
@@ -320,15 +307,15 @@ const TileOptimizer = () => {
     isBlank(wastePercent) && t('tileUi.breakageAllowance'),
     isBlank(candidateCount) && t('tileUi.candidateCount'),
   ].filter(Boolean);
-  const surfaceWrong = !!(inputErrors.surfaceWidth || inputErrors.surfaceHeight);
+  const surfaceWrong = !!(fieldError('surfaceWidth', surfaceWidth) || fieldError('surfaceHeight', surfaceHeight));
   // A just-added opening with nothing typed is still to fill, not wrong.
   const cutoutPristine = (cutout) => ['x', 'y', 'width', 'height'].every((field) => isBlank(cutout[field]));
-  const cutoutsWrong = cutouts.some((cutout, index) => inputErrors.cutouts[index] && !cutoutPristine(cutout));
+  const cutoutsWrong = cutouts.some((cutout, index) => inputErrors.cutouts[index] && (surfaceAttempted || !cutoutPristine(cutout)));
   const cutoutsEmpty = cutouts.some(cutoutPristine);
-  const thicknessWrong = !isBlank(tileThickness) && (!isWholeMillimetres(tileThickness) || Number(tileThickness) < 1);
-  const tileWrong = !!(inputErrors.tileWidth || inputErrors.tileHeight) || thicknessWrong;
-  const jointWrong = !!(inputErrors.jointWidth || inputErrors.perimeterGap);
-  const guardWrong = !!(inputErrors.minEdgeCut || inputErrors.wastePercent || inputErrors.candidateCount);
+  const tileWrong = !!(fieldError('tileWidth', tileWidth) || fieldError('tileHeight', tileHeight)
+    || fieldError('tileThickness', tileThickness) || fieldError('customMaterial', customMaterial));
+  const jointWrong = !!(fieldError('jointWidth', jointWidth) || fieldError('perimeterGap', perimeterGap) || fieldError('offsetFraction', offsetFraction));
+  const guardWrong = !!(fieldError('minEdgeCut', minEdgeCut) || fieldError('wastePercent', wastePercent) || fieldError('candidateCount', candidateCount));
   const hasErrors = surfaceWrong || cutoutsWrong || cutoutsEmpty || tileWrong || jointWrong || guardWrong || !materialType
     || [...surfaceMissing, ...tileMissing, ...jointMissing, ...guardMissing].length > 0;
   const goToSection = focusSection;
@@ -355,7 +342,7 @@ const TileOptimizer = () => {
       }[bondPattern] || t('tileUi.stack');
 
   const surfaceSummary = `${mm(parseFloat(surfaceWidth))} × ${mm(parseFloat(surfaceHeight))} mm`
-    + ` · ${mm(parseFloat(tileWidth))} × ${mm(parseFloat(tileHeight))} tile`
+    + ` · ${t('tileForm.tileSize', { width: mm(parseFloat(tileWidth)), height: mm(parseFloat(tileHeight)) })}`
     + ` · ${mm(parseFloat(jointWidth))} mm ${t('tileUi.joint').toLowerCase()}`
     + ` · ${bondSummary}`;
 
@@ -364,14 +351,10 @@ const TileOptimizer = () => {
   /* ── running a layout ──────────────────────────────────────────────────── */
   const handleLayoutSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setApiError('');
     setSurfaceAttempted(true);
-    const currentErrors = validateTileInputs({
-      surfaceWidth, surfaceHeight, cutouts, tileWidth, tileHeight,
-      jointWidth, perimeterGap, minEdgeCut, wastePercent, candidateCount,
-    }, t);
-    setInputErrors(currentErrors);
-    if (Object.values(currentErrors).some((error) => Array.isArray(error) ? error.some(Boolean) : Boolean(error))) return;
+    if (hasErrors) { blocker?.go(); return; }
 
     setLoading(true);
     setResult(null);
@@ -491,17 +474,16 @@ const TileOptimizer = () => {
 
       {apiError && (
         <div className="alert-danger" style={{ marginBottom: '20px' }} role="alert" data-testid="api-error">
-          {apiError}
+          {step === STEP_SURFACE ? <h2 ref={apiErrorHeading} tabIndex={-1}>{apiError}</h2> : apiError}
         </div>
       )}
 
       {/* ── 01 · what you're covering ─────────────────────────────────────── */}
       {step === STEP_SURFACE && (
-        <form className="step-view is-form" onSubmit={handleLayoutSubmit} noValidate>
+        <form className="step-view tile-planner planner-input" onSubmit={handleLayoutSubmit} noValidate>
           <div className="step-head">
             <div>
               <h1 className="step-h1">{t('common.tileLayout')}</h1>
-              <p className="step-lede">{t('workflow.surfaceIntro')}</p>
               <p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('formUi.requiredLegend')}</p>
             </div>
             <button type="button" className="btn-text" onClick={modalTrigger(() => setLoadModalOpen(true))}>
@@ -512,20 +494,21 @@ const TileOptimizer = () => {
           <SectionCard
             id="tile-surface"
             title={t('workflow.surface')}
-            summary={t('workflow.surfaceHint')}
             status={surfaceWrong ? <SectionStatus error={t('formUi.checkValues')} /> : <SectionStatus missing={surfaceMissing} />}
           >
-            <div className="grid gap-x-6 gap-y-4 grid-cols-2">
-              <FormField label={t('tileUi.surfaceWidth')} unit="mm" required error={inputErrors.surfaceWidth}>
-                <input id="tile-surface-width" type="number" step="0.1" min="100" value={surfaceWidth} onChange={(e) => setField(setSurfaceWidth)(e.target.value)} className="form-input dimension-input" />
+            <div className="tile-dimensions">
+              <FormField label={t('tileUi.surfaceWidth')} unit="mm" required error={fieldError('surfaceWidth', surfaceWidth)}>
+                <input id="tile-surface-width" type="number" step="1" min="100" max="20000" value={surfaceWidth} onChange={(e) => setField(setSurfaceWidth)(e.target.value)} className="form-input dimension-input" />
               </FormField>
-              <FormField label={t('tileUi.surfaceHeight')} unit="mm" required error={inputErrors.surfaceHeight}>
-                <input id="tile-surface-height" type="number" step="0.1" min="100" value={surfaceHeight} onChange={(e) => setField(setSurfaceHeight)(e.target.value)} className="form-input dimension-input" />
+              <FormField label={t('tileUi.surfaceHeight')} unit="mm" required error={fieldError('surfaceHeight', surfaceHeight)}>
+                <input id="tile-surface-height" type="number" step="1" min="100" max="20000" value={surfaceHeight} onChange={(e) => setField(setSurfaceHeight)(e.target.value)} className="form-input dimension-input" />
               </FormField>
             </div>
-            <p className={surfaceWrong ? 'text-danger text-[12.5px] font-semibold' : 'synthetic'} style={{ marginTop: '10px' }}>
-              {inputErrors.surfaceWidth || inputErrors.surfaceHeight || t('tileUi.measureSurface')}
-            </p>
+            <p className="synthetic tile-field-hint">{t('tileUi.measureSurface')}</p>
+            <div className="tile-example-action">
+              <button type="button" className="btn-text" onClick={loadExample}>{t('workflow.tryExample')}</button>
+              <InfoTip label={t('workflow.tryExample')}>{t('tileForm.exampleHint')}</InfoTip>
+            </div>
           </SectionCard>
 
           <SectionCard
@@ -552,21 +535,17 @@ const TileOptimizer = () => {
           <SectionCard
             id="tile-tile"
             title={t('workflow.tile')}
-            summary={t('workflow.tileHintCorrect')}
             status={tileWrong ? <SectionStatus error={t('formUi.checkValues')} /> : <SectionStatus missing={tileMissing} />}
           >
-            <div className="grid gap-x-6 gap-y-4 grid-cols-2">
-              <FormField label={t('tileUi.tileWidth')} unit="mm" required error={inputErrors.tileWidth}>
-                <input id="tile-width" type="number" step="0.1" min="10" value={tileWidth} onChange={(e) => setField(setTileWidth)(e.target.value)} className="form-input dimension-input" />
+            <div className="tile-dimensions">
+              <FormField label={t('tileUi.tileWidth')} unit="mm" required error={fieldError('tileWidth', tileWidth)}>
+                <input id="tile-width" type="number" step="1" min="10" max="3000" value={tileWidth} onChange={(e) => setField(setTileWidth)(e.target.value)} className="form-input dimension-input" />
               </FormField>
-              <FormField label={t('tileUi.tileHeight')} unit="mm" required error={inputErrors.tileHeight}>
-                <input id="tile-height" type="number" step="0.1" min="10" value={tileHeight} onChange={(e) => setField(setTileHeight)(e.target.value)} className="form-input dimension-input" />
+              <FormField label={t('tileUi.tileHeight')} unit="mm" required error={fieldError('tileHeight', tileHeight)}>
+                <input id="tile-height" type="number" step="1" min="10" max="3000" value={tileHeight} onChange={(e) => setField(setTileHeight)(e.target.value)} className="form-input dimension-input" />
               </FormField>
             </div>
-            <p className={inputErrors.tileWidth || inputErrors.tileHeight ? 'text-danger text-[12.5px] font-semibold' : 'synthetic'} style={{ marginTop: '10px' }}>
-              {inputErrors.tileWidth || inputErrors.tileHeight || t('tileUi.tileRange')}
-            </p>
-            <div className="grid gap-x-6 gap-y-4 md:grid-cols-2" style={{ marginTop: '16px' }}>
+            <div className="tile-specification">
               <div>
                 <FormField label={t('workflow.material')} required>
                   <select id="tile-material" value={materialType} onChange={(e) => setField(setMaterialType)(e.target.value)} className="form-select">
@@ -578,42 +557,41 @@ const TileOptimizer = () => {
                   </select>
                 </FormField>
                 {materialType === 'custom' && (
-                  <FormField label={t('tileForm.customMaterial')} required className="mt-3">
+                  <FormField label={t('tileForm.customMaterial')} required className="mt-3" error={fieldError('customMaterial', customMaterial)}>
                     <input id="custom-tile-material" className="form-input" value={customMaterial} onChange={(e) => setField(setCustomMaterial)(e.target.value)} />
                   </FormField>
                 )}
               </div>
               <div>
-                <FormField label={t('workflow.thicknessMm')} required error={thicknessWrong ? millimetresError(tileThickness, 1, Number.MAX_SAFE_INTEGER, t) : undefined}>
+                <FormField label={t('workflow.thicknessMm')} required error={fieldError('tileThickness', tileThickness)} tip={t('tileForm.thicknessHint')}>
                   <input id="tile-thickness" type="number" min="1" step="1" value={tileThickness} onChange={(e) => setField(setTileThickness)(e.target.value)} className="form-input dimension-input" />
                 </FormField>
               </div>
-              <FormField label={t('ui.pricePerTile', { currency: pricingDefaults.currency })} optional>
-                <input id="tile-unit-price" type="number" min="0" step="0.01" className="form-input dimension-input" value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} />
-              </FormField>
             </div>
-            <label className="flex items-center gap-2" style={{ marginTop: '16px', cursor: 'pointer', fontSize: '13.5px', fontWeight: 600 }}>
-              <input type="checkbox" checked={allowRotation} onChange={(e) => setField(setAllowRotation)(e.target.checked)} />
+            <label className="tile-checkbox">
+              <input type="checkbox" aria-describedby="tile-rotation-hint" checked={allowRotation} onChange={(e) => setField(setAllowRotation)(e.target.checked)} />
               {t('workflow.allowRotation')}
-              <InfoTip label={t('workflow.allowRotation')}>{t('workflow.rotationHintCorrect')}</InfoTip>
             </label>
+            <p id="tile-rotation-hint" className="tile-checkbox-hint">{t('workflow.rotationHintCorrect')}</p>
           </SectionCard>
 
           <SectionCard
             id="tile-joint"
             title={t('workflow.jointBond')}
-            summary={t('tileUi.jointBondHint')}
             status={jointWrong ? <SectionStatus error={t('formUi.checkValues')} /> : <SectionStatus missing={jointMissing} />}
           >
-            <div className="grid gap-x-6 gap-y-4 grid-cols-2">
-              <FormField label={t('tileUi.joint')} unit="mm" required error={inputErrors.jointWidth}>
-                <input id="tile-joint-width" type="number" step="0.1" min="0" value={jointWidth} onChange={(e) => setField(setJointWidth)(e.target.value)} className="form-input dimension-input" />
+            <div className="tile-dimensions">
+              <FormField label={t('tileUi.joint')} unit="mm" required error={fieldError('jointWidth', jointWidth)}>
+                <input id="tile-joint-width" type="number" step="1" min="0" max="50" value={jointWidth} onChange={(e) => setField(setJointWidth)(e.target.value)} className="form-input dimension-input" />
               </FormField>
-              <FormField label={t('tileUi.perimeterGap')} unit="mm" required error={inputErrors.perimeterGap}>
-                <input id="tile-perimeter" type="number" step="0.1" min="0" value={perimeterGap} onChange={(e) => setField(setPerimeterGap)(e.target.value)} className="form-input dimension-input" />
+              <FormField label={t('tileUi.perimeterGap')} unit="mm" required error={fieldError('perimeterGap', perimeterGap)}>
+                <input id="tile-perimeter" type="number" step="1" min="0" max="200" value={perimeterGap} onChange={(e) => setField(setPerimeterGap)(e.target.value)} className="form-input dimension-input" />
               </FormField>
-              <div className="flex items-end gap-3 col-span-2">
-                <span className="bond-preview" style={{ color: 'var(--accent)' }} aria-hidden="true">
+            </div>
+            <p className="tile-field-hint synthetic">{t('tileForm.gapsHint')}</p>
+            <div className="tile-bond">
+              <div className="flex items-end gap-3">
+                <span className="bond-preview" aria-hidden="true">
                   <BondPatternIcon pattern={bondPattern} size={44} />
                 </span>
                 <FormField
@@ -635,71 +613,60 @@ const TileOptimizer = () => {
                 </FormField>
               </div>
               {bondPattern === 'running' && (
-                <FormField label={t('workflow.rowOffset')} unit="%" required tip={t('tileUi.rowOffsetUnit')}>
-                  <input id="tile-offset" type="number" step="1" min="1" max="99" value={Math.round(parseFloat(offsetFraction) * 100) || ''} onChange={(e) => setField(setOffsetFraction)((parseFloat(e.target.value) / 100).toString())} className="form-input dimension-input" />
+                <FormField label={t('workflow.rowOffset')} unit="%" required tip={t('tileUi.rowOffsetUnit')} error={fieldError('offsetFraction', offsetFraction)}>
+                  <input id="tile-offset" type="number" step="1" min="1" max="99" value={Math.round(parseFloat(offsetFraction) * 100) || ''} onChange={(e) => setField(setOffsetFraction)(e.target.value === '' ? '' : (Number(e.target.value) / 100).toString())} className="form-input dimension-input" />
                 </FormField>
               )}
             </div>
-            {jointWrong && <p className="text-danger text-[12.5px] font-semibold" style={{ marginTop: '10px' }}>{inputErrors.jointWidth || inputErrors.perimeterGap}</p>}
             {isStaticMode() && isHeavyTileJob(bondPattern, surfaceWidth, surfaceHeight) && (
               <p className="synthetic" role="note" style={{ marginTop: '6px', color: 'var(--accent)' }}>{t('lite.solver.heavyTile')}</p>
             )}
           </SectionCard>
 
-          <div id="tile-guard" style={{ marginTop: '22px', scrollMarginTop: '110px' }}>
+          <div id="tile-pricing" className="tile-options">
+            <Disclosure title={t('tileForm.pricesTitle')} hint={Number(unitPrice) > 0 ? `${unitPrice} ${pricingDefaults.currency}` : t('boardUi.noPrices')} open={pricingOpen} onToggle={() => setPricingOpen(open => !open)}>
+              <p className="synthetic">{pricingDefaults.currency} · {t(pricingDefaults.pricesIncludeVat ? 'ui.includingVat' : 'ui.excludingVat')} ({pricingDefaults.vatRate}%)</p>
+              <FormField label={t('ui.pricePerTile', { currency: pricingDefaults.currency })} optional>
+                <input id="tile-unit-price" type="number" min="0" step="0.01" className="form-input dimension-input" value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} />
+              </FormField>
+            </Disclosure>
+          </div>
+
+          <div id="tile-guard" className="tile-options">
             <Disclosure
               title={t('workflow.sliverGuardBreakage')}
                hint={t('tileUi.sliverSummary', { value: minEdgeCut ? `${mm(parseFloat(minEdgeCut))} mm` : t('tileUi.off'), waste: wastePercent, count: candidateCount })}
               open={guardOpen}
               onToggle={() => setGuardOpen(v => !v)}
             >
-              <label className="form-label" htmlFor="tile-min-edge">{t('workflow.sliverThreshold')}</label>
-              <div className="flex items-center gap-2">
+              <div className="tile-advanced-fields">
+              <FormField label={t('workflow.sliverThreshold')} unit="mm" optional error={inputErrors.minEdgeCut} tip={t('tileUi.ruleOfThumb')}>
                 <input
-                  id="tile-min-edge" type="number" step="1" min="0"
+                  id="tile-min-edge" type="number" step="1" min="0" max="3000"
                   value={minEdgeCut}
                   onChange={(e) => setField(setMinEdgeCut)(e.target.value)}
-                  className={`form-input ${inputErrors.minEdgeCut ? 'form-input-error' : ''}`}
-                  aria-invalid={!!inputErrors.minEdgeCut || undefined}
-                  aria-describedby={inputErrors.minEdgeCut ? 'tile-min-edge-error' : undefined}
-                  style={{ width: '110px' }}
+                  className="form-input dimension-input"
+                  aria-describedby="tile-min-edge-hint"
                 />
-                 <span style={{ fontSize: '13.5px', color: 'var(--ink-3)', fontWeight: 600 }}>{t('tileUi.thresholdUnit')}</span>
-              </div>
-              {inputErrors.minEdgeCut && <p id="tile-min-edge-error" className="text-danger text-[12.5px] font-semibold">{inputErrors.minEdgeCut}</p>}
-              <p className="synthetic" style={{ marginTop: '4px' }}>{t('tileForm.emptyMeansOff')}</p>
-              <InfoTip label={t('workflow.sliverThreshold')}>{t('tileUi.ruleOfThumb')}</InfoTip>
-
-               <label className="form-label" style={{ marginTop: '18px' }} htmlFor="tile-waste">{t('tileUi.breakageAllowance')}</label>
-              <div className="flex items-center gap-2">
+              </FormField>
+              <p id="tile-min-edge-hint" className="synthetic">{t('tileForm.emptyMeansOff')}</p>
+              <FormField label={t('tileUi.breakageAllowance')} unit="%" required error={fieldError('wastePercent', wastePercent)}>
                 <input
-                  id="tile-waste" type="number" step="1" min="0" max="100"
+                  id="tile-waste" type="number" step="any" min="0" max="100"
                   value={wastePercent}
                   onChange={(e) => setField(setWastePercent)(e.target.value)}
-                  className={`form-input ${inputErrors.wastePercent ? 'form-input-error' : ''}`}
-                  aria-required="true"
-                  aria-invalid={!!inputErrors.wastePercent || undefined}
-                  aria-describedby={inputErrors.wastePercent ? 'tile-waste-error' : undefined}
-                  style={{ width: '110px' }}
+                  className="form-input dimension-input"
                 />
-                 <span style={{ fontSize: '13.5px', color: 'var(--ink-3)', fontWeight: 600 }}>{t('tileUi.extraTiles')}</span>
-              </div>
-              {inputErrors.wastePercent && <p id="tile-waste-error" className="text-danger text-[12.5px] font-semibold">{inputErrors.wastePercent}</p>}
-
-               <label className="form-label" style={{ marginTop: '18px' }} htmlFor="tile-candidates">{t('tileUi.candidateCount')}</label>
-              <div className="flex items-center gap-2">
+              </FormField>
+              <FormField label={t('tileUi.candidateCount')} required error={fieldError('candidateCount', candidateCount)}>
                 <input
                   id="tile-candidates" type="number" step="1" min="1" max="20"
                   value={candidateCount}
                   onChange={(e) => setField(setCandidateCount)(e.target.value)}
-                  className={`form-input ${inputErrors.candidateCount ? 'form-input-error' : ''}`}
-                  aria-required="true"
-                  aria-invalid={!!inputErrors.candidateCount || undefined}
-                  aria-describedby={inputErrors.candidateCount ? 'tile-candidates-error' : undefined}
-                  style={{ width: '110px' }}
+                  className="form-input dimension-input"
                 />
+              </FormField>
               </div>
-              {inputErrors.candidateCount && <p id="tile-candidates-error" className="text-danger text-[12.5px] font-semibold">{inputErrors.candidateCount}</p>}
 
               <label className="flex items-start gap-3" style={{ marginTop: '18px', cursor: 'pointer' }}>
                 <input
@@ -718,17 +685,17 @@ const TileOptimizer = () => {
             </Disclosure>
           </div>
 
-          <div className="step-foot">
-            <p className="synthetic step-foot-note">
+          <PlanningReadiness className="tile-readiness" id="tile-readiness-title" ready={!hasErrors} title={t(hasErrors ? 'boardUi.beforePlanning' : 'boardUi.readyToPlan')}
+            action={
+              <button type="submit" className="btn-order" disabled={loading}>
+                {loading ? <><Loader /> {t('workflow.solving')}</> : <>{t('workflow.solveLayout')} <ArrowRight size={15} /></>}
+              </button>
+            }>
+            <p>
               {blocker ? blocker.text : surfaceSummary}
               {blocker && <> <button type="button" className="btn-link" onClick={blocker.go}>{blocker.name}</button></>}
             </p>
-            <div className="step-foot-act">
-              <button type="submit" className="btn-order" disabled={loading || hasErrors}>
-                {loading ? <><Loader /> {t('workflow.solving')}</> : <>{t('workflow.solveLayout')} <ArrowRight size={15} /></>}
-              </button>
-            </div>
-          </div>
+          </PlanningReadiness>
         </form>
       )}
 

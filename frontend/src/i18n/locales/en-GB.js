@@ -848,6 +848,12 @@ Object.assign(locale, {
     fillToPlan: "Fill in {{fields}} to plan the sheet cuts.",
   },
   tileForm: {
+    exampleHint: "Fills a sample 2400 × 1200 mm surface and 300 × 600 mm tiles. Openings and other settings are unchanged.",
+    pricesTitle: "Tile price",
+    offsetRange: "Row offset must be greater than 0% and less than 100%.",
+    thicknessHint: "Saved with the plan; thickness does not affect the layout calculation.",
+    gapsHint: "Joint: grout between tiles. Perimeter gap: expansion room at the surface edge.",
+    tileSize: "{{width}} × {{height}} mm tile",
     emptyOpening: "Fill in or remove the empty opening",
     customMaterial: "Material name",
     fillToSolve: "Fill in {{fields}} to calculate the layout.",

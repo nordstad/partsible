@@ -29,14 +29,15 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await page.goto('/tile-layout');
       await expect(page.locator('#language-select')).toHaveValue(language);
       if (dark) await page.getByRole('button', { name: locale.common.nightEdition }).click();
+      await page.getByRole('button', { name: locale.workflow.tryExample, exact: true }).click();
       await page.getByRole('button', { name: locale.workflow.addOpening, exact: true }).click();
       const fields = page.locator('#tile-openings input');
       await expect(page.locator('#tile-openings [aria-invalid=true]')).toHaveCount(0);
       for (const [index, value] of ['100', '0', '5000', '500'].entries()) await fields.nth(index).fill(value);
       await expect(fields.nth(2)).toHaveAttribute('aria-invalid', 'true');
       await expect(fields.nth(2)).toHaveAccessibleDescription(locale.tileUi.rightEdge);
-      const calculate = page.locator('.step-foot button[type=submit]');
-      await expect(calculate).toBeDisabled();
+      const calculate = page.locator('.tile-readiness button[type=submit]');
+      await expect(calculate).toBeEnabled();
       await page.getByRole('button', { name: locale.formUi.goTo.replace('{{name}}', locale.workflow.openings), exact: true }).click();
       await expect(fields.nth(2)).toBeFocused();
       await fields.nth(2).fill('500');
@@ -45,9 +46,9 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await page.getByRole('button', { name: new RegExp(locale.workflow.sliverGuardBreakage) }).click();
       await page.locator('#tile-candidates').fill('1.5');
       await expect(page.locator('#tile-candidates')).toHaveAccessibleDescription(locale.validation.positiveQuantity);
-      await page.locator('.step-foot .btn-link').click();
+      await page.locator('.tile-readiness .btn-link').click();
       await expect(page.locator('#tile-candidates')).toBeFocused();
-      await expect(calculate).toBeDisabled();
+      await expect(calculate).toBeEnabled();
       expect(writes).toEqual([]);
     });
   }

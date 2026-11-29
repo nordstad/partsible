@@ -271,11 +271,11 @@ const SheetOptimizer = () => {
   return <CatalogPage>
     <PlanSteps steps={steps} current={step} onSelect={setStep} disabled={saving} />
     {apiError && <div className="alert-danger" role="alert" data-testid="api-error"><h2 ref={apiErrorHeading} tabIndex={-1}>{apiError}</h2></div>}
-    {step === 0 && <form className="step-view sheet-planner" onSubmit={calculate} noValidate>
+    {step === 0 && <form className="step-view sheet-planner planner-input" onSubmit={calculate} noValidate>
       <div className="step-head"><div><h1 className="step-h1">{t('common.sheetCutting')}</h1><p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('boardUi.requiredFields')}</p></div><button type="button" className="btn-text" onClick={modalTrigger(() => setLoadOpen(true))}>{t('workflow.loadSavedPlan')}</button></div>
       <SectionCard id="sheet-stock" title={t('sheetStock.title')} status={stockWrong || settingsWrong
         ? <SectionStatus todo={t('sheetStock.checkSizes')} />
-        : <span className="sheet-stock-count">{t('sheetStock.formatCount', { count: formats.length })}</span>}>
+        : <SectionStatus neutral={t('sheetStock.formatCount', { count: formats.length })} />}>
         <SheetStockFields formats={formats} onFormat={changeFormat} onAdd={addFormat} onRemove={removeFormat}
           errors={sizeErrors.map((errors, index) => visibleErrors(errors, formats[index]))}
           product={product} onProduct={changeProduct}

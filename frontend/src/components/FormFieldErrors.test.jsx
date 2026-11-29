@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import '../i18n';
-import FormField from './FormField';
+import FormField, { SectionStatus } from './FormField';
 
 it('associates only the faulty field and clears its error after correction', () => {
   const tree = (error) => <><p id="hint">Measured stock</p>
@@ -16,4 +16,15 @@ it('associates only the faulty field and clears its error after correction', () 
   expect(width.id).toBe(id);
   expect(width).not.toHaveAttribute('aria-invalid');
   expect(width).toHaveAccessibleDescription('Measured stock');
+});
+
+it('renders informational counts as neutral, never as completion or missing guidance', () => {
+  const view = render(<SectionStatus neutral="1 available size" live />);
+  expect(screen.getByRole('status')).toHaveClass('sec-card-status', 'is-neutral');
+  expect(screen.getByRole('status')).not.toHaveClass('is-done');
+  view.rerender(<SectionStatus neutral="1 available size" todo="Enter the size" live />);
+  expect(screen.getByRole('status')).not.toHaveClass('is-neutral');
+  expect(screen.getByRole('status')).toHaveTextContent('Enter the size');
+  view.rerender(<SectionStatus error="Check the size" live />);
+  expect(screen.getByRole('status')).toHaveClass('is-error');
 });

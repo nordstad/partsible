@@ -231,7 +231,8 @@ test('fresh tile images, names and new-save annotations follow locale without re
     return route.fulfill({ json: { ...saved, id: 'synthetic-saved' } });
   });
   await page.goto('/tile-layout');
-  await page.locator('.step-foot button[type=submit]').click();
+  await page.getByRole('button', { name: en.workflow.tryExample, exact: true }).click();
+  await page.locator('.tile-readiness button[type=submit]').click();
   for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) {
     await page.locator('#language-select').selectOption(language);
     await expect(page.locator('.tile-candidate-label')).toHaveText(locale.ui.candidateMostSymmetric);

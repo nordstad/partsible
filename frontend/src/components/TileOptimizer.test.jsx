@@ -41,6 +41,8 @@ const candidate = {
   tiles: [],
 };
 
+const loadExample = () => fireEvent.click(screen.getByRole('button', { name: i18n.t('workflow.tryExample'), exact: true }));
+
 beforeEach(() => {
   getProjectGroups.mockResolvedValue([]);
   getUserTileProjects.mockResolvedValue([]);
@@ -64,8 +66,9 @@ it.each(['tile-surface-width', 'tile-surface-height', 'tile-width', 'tile-height
   expect(field).not.toHaveAttribute('aria-describedby');
 });
 
-it('exposes edited opening errors while calculation is disabled and targets the faulty field', async () => {
+it('exposes edited opening errors while planning remains actionable and targets the faulty field', async () => {
   render(<MemoryRouter><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+  loadExample();
   fireEvent.click(await screen.findByRole('button', { name: 'Add opening' }));
   const fields = [...document.querySelectorAll('#tile-openings input')];
   expect(fields.every((field) => !field.hasAttribute('aria-invalid'))).toBe(true);
@@ -75,7 +78,7 @@ it('exposes edited opening errors while calculation is disabled and targets the 
   await waitFor(() => expect(fields[2]).toHaveAttribute('aria-invalid', 'true'));
   expect(fields[2]).toHaveAccessibleDescription(i18n.t('tileUi.rightEdge'));
   expect(fields[0]).not.toHaveAttribute('aria-invalid');
-  expect(screen.getByRole('button', { name: /Calculate layout/i })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /Calculate layout/i })).toBeEnabled();
   fireEvent.click(screen.getByRole('button', { name: 'Go to Openings' }));
   await waitFor(() => expect(fields[2]).toHaveFocus());
   fireEvent.change(fields[2], { target: { value: '500' } });
@@ -88,12 +91,13 @@ it('exposes edited opening errors while calculation is disabled and targets the 
 
 it('explains fractional candidate counts as whole counts rather than positive numbers', async () => {
   render(<MemoryRouter><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+  loadExample();
   fireEvent.click(await screen.findByRole('button', { name: new RegExp(i18n.t('workflow.sliverGuardBreakage')) }));
   fireEvent.change(document.querySelector('#tile-candidates'), { target: { value: '1.5' } });
   expect(await screen.findByText(i18n.t('validation.positiveQuantity'))).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: `Go to ${i18n.t('workflow.sliverGuardBreakage')}` }));
   await waitFor(() => expect(document.querySelector('#tile-candidates')).toHaveFocus());
-  expect(screen.getByRole('button', { name: /Calculate layout/i })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /Calculate layout/i })).toBeEnabled();
   expect(optimizeTileLayout).not.toHaveBeenCalled();
 });
 
@@ -105,11 +109,15 @@ describe('tile input/result identity', () => {
     return { promise, resolve, reject };
   };
   const response = (label) => ({ candidates: [{ ...candidate, label }], recommended_index: 0 });
-  const renderTile = () => render(
+  const renderTile = () => {
+    const view = render(
     <MemoryRouter initialEntries={['/tile-layout']}>
       <LanguageProvider><TileOptimizer /></LanguageProvider>
     </MemoryRouter>,
-  );
+    );
+    loadExample();
+    return view;
+  };
 
   it.each([
     ['surface width', 'input#tile-surface-width', '2600'],
@@ -182,6 +190,17 @@ describe('tile input/result identity', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Load', exact: true }));
     await act(async () => { old.resolve(response('Outdated layout')); });
     expect(screen.getByLabelText('Surface width (mm)')).toHaveValue(3200);
+    expect(screen.queryByRole('heading', { name: 'Pick a layout' })).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.plan-step-btn[data-state="locked"]')).toHaveLength(2);
+  });
+
+  it('retires a pending calculation when the example is loaded', async () => {
+    const old = deferred();
+    optimizeTileLayout.mockReturnValueOnce(old.promise);
+    renderTile();
+    fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
+    loadExample();
+    await act(async () => { old.resolve(response('Outdated layout')); });
     expect(screen.queryByRole('heading', { name: 'Pick a layout' })).not.toBeInTheDocument();
     expect(document.querySelectorAll('.plan-step-btn[data-state="locked"]')).toHaveLength(2);
   });
@@ -283,6 +302,7 @@ it('renders translated labels on the tile layout save step', async () => {
       </LanguageProvider>
     </MemoryRouter>,
   );
+  loadExample();
 
    fireEvent.change(await screen.findByLabelText('Thickness (mm)'), { target: { value: '10' } });
     fireEvent.click(await screen.findByRole('button', { name: /Calculate layout/i }));
@@ -307,9 +327,10 @@ it('passes the configured sliver threshold to candidate warnings', async () => {
   });
   try {
     render(<MemoryRouter><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+    loadExample();
     fireEvent.change(await screen.findByLabelText('Thickness (mm)'), { target: { value: '10' } });
     fireEvent.click(screen.getByRole('button', { name: new RegExp(i18n.t('workflow.sliverGuardBreakage')) }));
-    fireEvent.change(screen.getByLabelText(i18n.t('workflow.sliverThreshold')), { target: { value: '42' } });
+    fireEvent.change(document.getElementById('tile-min-edge'), { target: { value: '42' } });
     fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
     await screen.findByRole('heading', { name: 'Pick a layout' });
     expect(translate).toHaveBeenCalledWith('ui.sliverWarning', expect.objectContaining({ count: 2, threshold: '42' }));
@@ -341,14 +362,17 @@ it('restores a saved tile plan addressed by the edit query', async () => {
   expect(screen.getByDisplayValue('1200')).toBeInTheDocument();
   expect(screen.getByDisplayValue('300')).toBeInTheDocument();
     expect(screen.getByDisplayValue('600')).toBeInTheDocument();
-    expect(await screen.findByLabelText(/^Price per tile · NOK/)).toHaveValue(42);
+     fireEvent.click(screen.getByRole('button', { name: /Tile price/ }));
+     expect(await screen.findByLabelText(/^Price per tile · NOK/)).toHaveValue(42);
 });
 
 it('shows the tile material cost using the configured VAT basis', async () => {
   window.history.replaceState({}, '', '/tile-layout');
   render(<MemoryRouter><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+  loadExample();
 
   fireEvent.change(await screen.findByLabelText('Thickness (mm)'), { target: { value: '10' } });
+  fireEvent.click(screen.getByRole('button', { name: /Tile price/ }));
   fireEvent.change(screen.getByLabelText(/^Price per tile · SEK/), { target: { value: '25' } });
   fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
 
@@ -356,13 +380,17 @@ it('shows the tile material cost using the configured VAT basis', async () => {
 });
 
 describe('Lite warning for large diagonal layouts', () => {
-  const renderTile = () => render(
+  const renderTile = () => {
+    const view = render(
     <MemoryRouter>
       <LanguageProvider>
         <TileOptimizer />
       </LanguageProvider>
     </MemoryRouter>,
-  );
+    );
+    loadExample();
+    return view;
+  };
 
   const makeBigDiagonal = () => {
     fireEvent.change(screen.getByLabelText(/Surface width/i), { target: { value: '6000' } });
@@ -395,6 +423,7 @@ it('starts with a 10 mm thickness, and names it as missing when it is cleared', 
       </LanguageProvider>
     </MemoryRouter>,
   );
+  loadExample();
 
   const thickness = await screen.findByLabelText('Thickness (mm)');
   expect(thickness).toHaveValue(10);
@@ -407,5 +436,114 @@ it('starts with a 10 mm thickness, and names it as missing when it is cleared', 
   expect(screen.getByText('1 required field empty: Thickness')).toBeInTheDocument();
   expect(screen.getByText('Fill in Thickness to calculate the layout.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Go to Tile' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /Calculate layout/i })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /Calculate layout/i })).toBeEnabled();
+});
+
+it.each([
+  ['tile-surface-width', ''],
+  ['tile-surface-height', '20001'],
+  ['tile-width', ''],
+  ['tile-height', '9'],
+  ['tile-thickness', ''],
+  ['tile-joint-width', ''],
+  ['tile-perimeter', '-1'],
+  ['tile-offset', '100'],
+  ['tile-waste', ''],
+  ['tile-candidates', '1.5'],
+])('blocks invalid direct submissions and focuses the first correction: %s', async (id, value) => {
+  render(<MemoryRouter><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+  loadExample();
+  if (['tile-waste', 'tile-candidates'].includes(id)) {
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(i18n.t('workflow.sliverGuardBreakage')) }));
+  }
+  const field = document.getElementById(id);
+  fireEvent.change(field, { target: { value } });
+  if (['tile-waste', 'tile-candidates'].includes(id)) {
+    fireEvent.click(document.querySelector('#tile-guard .fold-head'));
+  }
+  fireEvent.submit(document.querySelector('.tile-planner'));
+  await waitFor(() => expect(document.getElementById(id)).toHaveFocus());
+  expect(document.getElementById(id)).toHaveAttribute('aria-invalid', 'true');
+  expect(document.getElementById(id)).toHaveAccessibleDescription(/\S/);
+  expect(optimizeTileLayout).not.toHaveBeenCalled();
+  expect(document.querySelectorAll('.plan-step-btn[data-state="locked"]')).toHaveLength(2);
+});
+
+it('keeps a new opening neutral until attempt, then focuses its missing position', async () => {
+  render(<MemoryRouter><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+  loadExample();
+  fireEvent.click(screen.getByRole('button', { name: 'Add opening' }));
+  const field = document.querySelector('#tile-openings input');
+  expect(field).not.toHaveAttribute('aria-invalid');
+  fireEvent.submit(document.querySelector('.tile-planner'));
+  await waitFor(() => expect(field).toHaveFocus());
+  expect(field).toHaveAttribute('aria-invalid', 'true');
+  expect(optimizeTileLayout).not.toHaveBeenCalled();
+});
+
+it('requires a custom material name without focusing optional fields', async () => {
+  render(<MemoryRouter><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+  loadExample();
+  fireEvent.change(document.getElementById('tile-material'), { target: { value: 'custom' } });
+  fireEvent.submit(document.querySelector('.tile-planner'));
+  await waitFor(() => expect(document.getElementById('custom-tile-material')).toHaveFocus());
+  expect(optimizeTileLayout).not.toHaveBeenCalled();
+});
+
+it('retains optional prices across disclosure toggles without changing the solve payload', async () => {
+  render(<MemoryRouter><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+  loadExample();
+  const toggle = screen.getByRole('button', { name: /Tile price/ });
+  expect(screen.queryByLabelText(/^Price per tile/)).not.toBeInTheDocument();
+  fireEvent.click(toggle);
+  fireEvent.change(screen.getByLabelText(/^Price per tile/), { target: { value: '12.50' } });
+  fireEvent.click(toggle);
+  fireEvent.click(toggle);
+  expect(screen.getByLabelText(/^Price per tile/)).toHaveValue(12.5);
+  fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
+  await screen.findByRole('heading', { name: 'Pick a layout' });
+  expect(optimizeTileLayout).toHaveBeenCalledWith(expect.objectContaining({
+    surfaceWidth: '2400', surfaceHeight: '1200',
+    tile: { width: '300', height: '600', thickness: '10', allowRotation: false, materialType: 'ceramic' },
+    joint: { jointWidth: '3', perimeterGap: '0' },
+    bond: { pattern: 'running', offsetFraction: '0.5' },
+    minEdgeCut: '', wastePercent: '10', candidateCount: '5', reuseOffcuts: true,
+  }));
+});
+
+it('starts geometry empty and focuses the first measurement instead of calculating demo inputs', async () => {
+  render(<MemoryRouter><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+  for (const id of ['tile-surface-width', 'tile-surface-height', 'tile-width', 'tile-height']) {
+    expect(document.getElementById(id)).toHaveValue(null);
+    expect(document.getElementById(id)).not.toHaveAttribute('aria-invalid');
+    expect(document.getElementById(id)).not.toHaveAttribute('placeholder');
+  }
+  expect(document.getElementById('tile-thickness')).toHaveValue(10);
+  fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
+  await waitFor(() => expect(document.getElementById('tile-surface-width')).toHaveFocus());
+  expect(optimizeTileLayout).not.toHaveBeenCalled();
+});
+
+it('fills explicit example dimensions without changing openings, material, prices or setup', async () => {
+  render(<MemoryRouter><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+  fireEvent.change(document.getElementById('tile-material'), { target: { value: 'porcelain' } });
+  fireEvent.change(document.getElementById('tile-thickness'), { target: { value: '12' } });
+  fireEvent.change(document.getElementById('tile-joint-width'), { target: { value: '4' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add opening' }));
+  const opening = document.querySelector('#tile-openings input');
+  fireEvent.change(opening, { target: { value: '100' } });
+  fireEvent.click(screen.getByRole('button', { name: /Tile price/ }));
+  fireEvent.change(document.getElementById('tile-unit-price'), { target: { value: '25' } });
+  loadExample();
+  expect(document.getElementById('tile-surface-width')).toHaveValue(2400);
+  expect(document.getElementById('tile-surface-height')).toHaveValue(1200);
+  expect(document.getElementById('tile-width')).toHaveValue(300);
+  expect(document.getElementById('tile-height')).toHaveValue(600);
+  expect(document.getElementById('tile-thickness')).toHaveValue(12);
+  expect(document.getElementById('tile-joint-width')).toHaveValue(4);
+  expect(document.getElementById('tile-material')).toHaveValue('porcelain');
+  expect(document.getElementById('tile-unit-price')).toHaveValue(25);
+  expect(opening).toHaveValue('100');
+  expect(optimizeTileLayout).not.toHaveBeenCalled();
+  expect(saveTileProject).not.toHaveBeenCalled();
 });

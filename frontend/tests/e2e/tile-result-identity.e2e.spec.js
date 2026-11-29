@@ -66,6 +66,7 @@ const setup = async (page, language) => {
   };
   await page.goto('/tile-layout');
   await expect(page.locator('#language-select')).toHaveValue(language);
+  await page.locator('.tile-example-action .btn-text').click();
   return { pending, saves, unexpectedWrites, release };
 };
 

@@ -145,7 +145,8 @@ test('tile diagram and cut-template modals restore focus or honor the explicit c
     }],
   } }));
   await page.goto('/tile-layout');
-  await page.locator('.step-foot button[type=submit]').click();
+  await page.getByRole('button', { name: en.workflow.tryExample, exact: true }).click();
+  await page.locator('.tile-readiness button[type=submit]').click();
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   const enlarge = page.getByRole('button', { name: en.ui.tileDiagramAria, exact: true });
   await enlarge.click();
