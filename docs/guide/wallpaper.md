@@ -196,6 +196,12 @@ strip. Select a strip or reference row to highlight the matching item; keyboard
 focus works too. Labels remain visible in PNG and print without interaction.
 On small screens, scroll the drawing sideways rather than shrinking its labels.
 Numbers increase from left to right; they do not prescribe where to start hanging.
+
+Door, window and obstacle details use references such as **O1** on the drawing.
+The **Openings and obstacles** key below it lists each name, dimensions and
+position. Strip labels avoid these areas; labels for thin bands above doors or
+windows move outside the wall with a leader line. The same references and
+details are included in enlarged views, PNG exports and print.
 The spare margin starts from the default on your Defaults tab and can be changed
 on the Wallpaper step.
 

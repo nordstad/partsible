@@ -727,7 +727,8 @@ describe('WallpaperOptimizer plan step', () => {
     await openPlanStep();
 
     expect(screen.getByTestId('roll-fit-hint')).toHaveTextContent('Only 3 full-height pieces fit on a 10050 mm roll');
-    expect(screen.getByTestId('partial-piece')).toHaveTextContent('300 mm piece');
+    expect(screen.getByTestId('partial-piece')).toBeInTheDocument();
+    expect(screen.getByTestId('wallpaper-strip-key')).toHaveTextContent('Finished height: 300 mm');
     expect(screen.getByTestId('strip-id')).toHaveTextContent('S1');
   });
 

@@ -865,6 +865,15 @@ drawing scrolls locally at a readable scale, with a visible scroll hint; the key
 fits the viewport. Shared rendering may improve existing saved plans, but their
 stored geometry, IDs and original diagrams are never rewritten.
 
+Place strip and piece IDs only in clear paper areas, checking the wall outline,
+openings and available height as well as width. Thin bands and crowded regions
+use packed leader labels above or below the drawing. Do not overlay explanatory
+paragraphs or piece-height captions on the wall. Openings use compact O1/O2
+references; names, dimensions and explicit-mm offsets sit in a wrapped detail
+key below the drawing. Include that key in the SVG so PNG and print retain it.
+Clearances apply to both themes, sloped walls and long user-entered names; never
+solve a collision by shrinking critical labels or changing physical geometry.
+
 Recommended wallpaper starts remain the default: full-width first when suitable,
 with explanations for narrower alternatives. Explicit full-width-left/right
 choices apply to connected runs, as viewed facing the walls; the rightmost full

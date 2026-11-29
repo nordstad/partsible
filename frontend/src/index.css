@@ -2183,6 +2183,7 @@
 .wallpaper-room-context .room-preview-fold > summary { display: block; padding: 0; margin-bottom: 12px; border: 0; border-radius: 0; background: none; font-size: 17px; font-weight: 700; text-align: left; }
 .wallpaper-wall-list { min-width: 0; }
 .wallpaper-wall-fields { display: grid; gap: 20px; }
+.wallpaper-opening-dimensions .form-field-head { min-height: 32px; align-items: end; }
 .wallpaper-wall-name { max-width: 500px; }
 .wallpaper-shape-choices { display: flex; flex-wrap: wrap; gap: 12px; }
 .wallpaper-shape-choices .choice-tile { min-width: 0; }
@@ -2193,6 +2194,7 @@
 .wallpaper-live-drawing { margin-top: 20px; min-width: 0; }
 .wallpaper-live-elevation { padding: 16px; border: 1px solid var(--rule-hair); border-radius: 12px; background: var(--card); }
 .wallpaper-live-elevation .wallpaper-wall-drawing { width: 100%; max-height: 460px; display: block; }
+.wallpaper-live-elevation .wallpaper-wall-drawing.has-opening-details { max-height: none; }
 .wallpaper-drawing-caption { font-size: 13px; color: var(--ink-2); margin-top: 14px; line-height: 1.6; }
 .wallpaper-inspection .wallpaper-elevation { width: 1000px; max-width: none; }
 .wallpaper-inspection .wallpaper-wall-drawing { width: 1000px; max-width: none; height: auto; }

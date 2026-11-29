@@ -18,6 +18,8 @@ const locale = {
     useWarning: 'Bruk med advarsel', perRun: 'Ulike bredder per veggstrekning',
   },
   wallpaperFlow: {
+    openingId: 'O{{number}}', openingDetails: 'Åpninger og hindringer',
+    openingPosition: 'Fra venstre {{x}} mm · {{ref}} {{y}} mm',
     highlightStrip: 'Marker {{strip}}',
     finishedHeight: 'Ferdig høyde',
     heightPieces: 'Ferdig høyde / biter',

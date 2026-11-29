@@ -18,6 +18,8 @@ const locale = {
     useWarning: 'Use with warning', perRun: 'Different widths per run',
   },
   wallpaperFlow: {
+    openingId: 'O{{number}}', openingDetails: 'Openings and obstacles',
+    openingPosition: 'Left {{x}} mm · {{ref}} {{y}} mm',
     highlightStrip: 'Highlight {{strip}}',
     finishedHeight: 'Finished height',
     heightPieces: 'Finished height / pieces',

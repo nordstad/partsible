@@ -9,6 +9,7 @@ import Disclosure from './Disclosure';
 import PlanningReadiness from './PlanningReadiness';
 import WallpaperPlanResult from './WallpaperPlanResult';
 import WallpaperHangingStrategy from './WallpaperHangingStrategy';
+import { wallpaperAnnotationLines, wallpaperLabelPosition } from '../utils/wallpaperLabelLayout';
 import { modalTrigger } from './Modal';
 import { useProjectChoice } from '../hooks/useProjectChoice';
 import WallOutlineEditor from './WallOutlineEditor';
@@ -153,41 +154,80 @@ export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new M
   const wrapIn = (plan?.strips || []).find((strip) => strip.return_overlap > 0 && strip.return_wall_index === wallIndex);
   const scaleX = (value) => 60 + (value / width) * 600;
   const scaleY = (value) => 290 - (value / height) * 240;
+  const outline = isSloped
+    ? [[scaleX(0), scaleY(lowerLeft)], [scaleX(widthTop), scaleY(lowerRight)], [scaleX(widthTop), scaleY(heightRight)], [scaleX(0), scaleY(heightLeft)]]
+    : [[scaleX(0), scaleY(0)], [scaleX(widthBottom), scaleY(0)], [scaleX(widthMiddle), scaleY(heightMiddle / 2)], [scaleX(widthTop), scaleY(heightRight)], [scaleX(0), scaleY(heightLeft)]];
+  const openings = (wall.cutouts || []).map((cutout, index) => {
+    const left = scaleX(numeric(cutout.x));
+    const lowerAtCutout = isSloped ? lowerLeft + (lowerRight - lowerLeft) * numeric(cutout.x) / width : 0;
+    const top = scaleY(lowerAtCutout + numeric(cutout.y) + numeric(cutout.height));
+    return {
+      cutout, key: `opening-${index}`, text: t('wallpaperFlow.openingId', { number: index + 1 }),
+      bounds: { left, right: left + numeric(cutout.width) / width * 600, top, bottom: top + numeric(cutout.height) / height * 240 },
+    };
+  });
   // Details can move into the key, but the drawing must always identify strips.
-  const useStripKey = segments.some((segment) => scaleX(segment.x_end) - scaleX(segment.x_start) < 88);
   const identifiers = segments.flatMap(segment => {
     const text = stripLabel(t, segment.number);
     const pieces = (plan.pieces || []).filter(piece => piece.strip_number === segment.number && isOnWall(piece, wallIndex));
     const split = pieces.some(piece => displayLabels.get(piece.id) !== text);
     return [
-      { key: segment.number, text, segment, split },
+      { key: segment.number, text, segment, split, paperPiece: pieces.reduce((best, piece) => !best || piece.y_end - piece.y_start > best.y_end - best.y_start ? piece : best, null) },
       ...(split ? pieces.map(piece => ({ key: `piece-${piece.id}`, text: displayLabels.get(piece.id) || piece.id, segment, piece })) : []),
     ];
-  });
-  const calloutRows = [];
+  }).concat(openings);
+  const topCalloutRows = [], calloutRows = [], reserved = [];
+  const calloutPitch = 28;
   const stripLabels = new Map(identifiers.map(identifier => {
     const { text, segment } = identifier;
-    const left = scaleX(segment.x_start), right = scaleX(segment.x_end);
-    const center = (left + right) / 2;
+    const piece = identifier.piece || identifier.paperPiece;
+    const bounds = identifier.bounds || {
+      left: scaleX(segment.x_start), right: scaleX(segment.x_end),
+      top: scaleY(piece?.y_end ?? segment.top_height ?? height),
+      bottom: scaleY(piece?.y_start ?? segment.bottom_height ?? 0),
+    };
+    const obstacles = [...reserved, ...(identifier.cutout ? [] : openings.map(opening => opening.bounds))];
     const labelWidth = text.length * 9 + 12;
-    const pieceFits = !identifier.piece || Math.abs(scaleY(identifier.piece.y_end) - scaleY(identifier.piece.y_start)) >= 24;
-    if (!identifier.split && pieceFits && right - left >= labelWidth) return [identifier.key, { text, x: center }];
-    const x = Math.max(60 + labelWidth / 2, Math.min(660 - labelWidth / 2, center));
-    let row = calloutRows.findIndex(end => end + 8 <= x - labelWidth / 2);
-    if (row < 0) row = calloutRows.length;
-    calloutRows[row] = x + labelWidth / 2;
-    return [identifier.key, { text, x, y: 324 + row * 24 }];
+    const position = !identifier.split && wallpaperLabelPosition({ bounds, obstacles, outline, width: labelWidth });
+    if (position) {
+      reserved.push(position.box);
+      return [identifier.key, { text, x: position.x, y: position.y }];
+    }
+    const anchor = wallpaperLabelPosition({ bounds, obstacles: identifier.cutout ? [] : openings.map(opening => opening.bounds), outline, width: 2, height: 2 })
+      || { x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2 };
+    const above = anchor.y < 170;
+    const rows = above ? topCalloutRows : calloutRows;
+    const x = Math.max(60 + labelWidth / 2, Math.min(660 - labelWidth / 2, anchor.x));
+    let row = rows.findIndex(end => end + 8 <= x - labelWidth / 2);
+    if (row < 0) row = rows.length;
+    rows[row] = x + labelWidth / 2;
+    return [identifier.key, { text, x, y: above ? -12 - row * calloutPitch : 324 + row * calloutPitch, anchor, above }];
   }));
-  const dimensionY = calloutRows.length ? 350 + (calloutRows.length - 1) * 24 : 316;
+  const topInset = topCalloutRows.length ? topCalloutRows.length * calloutPitch + 20 : 0;
+  const dimensionY = calloutRows.length ? 366 + (calloutRows.length - 1) * calloutPitch : 316;
   const directionY = dimensionY + 44;
   const hasOpenings = !!wall.cutouts?.length;
-  const svgHeight = Math.max(390, directionY + (hasOpenings ? 40 : 20));
+  const originLines = hasOpenings ? wallpaperAnnotationLines(t('wallpaperUi.allOpeningsMeasured', { origin: isSloped ? t('wallpaperUi.originLocalLower') : t('wallpaperUi.originBottomLeft') })) : [];
+  const legendTitleY = directionY + 24 + originLines.length * 18;
+  let legendY = legendTitleY + 18;
+  const openingDetails = openings.map(opening => {
+    const { cutout } = opening;
+    const name = cutout.label || (KIND_KEYS[cutout.kind] ? t(KIND_KEYS[cutout.kind]) : cutout.kind.replace('_', ' '));
+    const lines = [
+      ...wallpaperAnnotationLines(`${opening.text} · ${name} · ${numeric(cutout.width)} × ${numeric(cutout.height)} mm`),
+      ...wallpaperAnnotationLines(t('wallpaperFlow.openingPosition', { x: numeric(cutout.x), ref: isSloped ? t('wallpaperUi.refLowerEdge') : t('wallpaperUi.refFloor'), y: numeric(cutout.y) })),
+    ];
+    const y = legendY;
+    legendY += lines.length * 18 + 12;
+    return { ...opening, lines, y };
+  });
+  const svgHeight = topInset + Math.max(390, hasOpenings ? legendY + 4 : directionY + 20);
   const outlinePath = isSloped
     ? `M ${scaleX(0)} ${scaleY(lowerLeft)} L ${scaleX(widthTop)} ${scaleY(lowerRight)} L ${scaleX(widthTop)} ${scaleY(heightRight)} L ${scaleX(0)} ${scaleY(heightLeft)} Z`
     : `M ${scaleX(0)} ${scaleY(0)} L ${scaleX(widthBottom)} ${scaleY(0)} L ${scaleX(widthMiddle)} ${scaleY(heightMiddle / 2)} L ${scaleX(widthTop)} ${scaleY(heightRight)} L ${scaleX(0)} ${scaleY(heightLeft)} Z`;
   const clipId = `${idPrefix}wall-outline-${wallIndex}`;
   const arrowId = `${idPrefix}wall-arrow-${wallIndex}`;
-  return <div className="wallpaper-elevation" ref={elevation}><div className="wallpaper-elevation-scroll" {...(interactive ? { role: 'region', tabIndex: 0, 'aria-label': t('wallpaperUi.elevationAria', { name: wall.name }) } : {})}><svg viewBox={`0 0 720 ${svgHeight}`} className="wallpaper-wall-drawing" role={interactive ? 'group' : 'img'} aria-label={t('wallpaperUi.elevationAria', { name: wall.name })}>
+  return <div className="wallpaper-elevation" ref={elevation}><div className="wallpaper-elevation-scroll" {...(interactive ? { role: 'region', tabIndex: 0, 'aria-label': t('wallpaperUi.elevationAria', { name: wall.name }) } : {})}><svg viewBox={`0 0 720 ${svgHeight}`} className={`wallpaper-wall-drawing${hasOpenings ? ' has-opening-details' : ''}`} role={interactive ? 'group' : 'img'} aria-label={t('wallpaperUi.elevationAria', { name: wall.name })}><g transform={`translate(0 ${topInset})`}>
     <defs><marker id={arrowId} markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M6 0L0 3L6 6" fill="none" stroke="var(--ink-3)" /></marker><clipPath id={clipId}><path d={outlinePath} /></clipPath></defs>
     <path d={outlinePath} fill="var(--ground-2)" stroke="var(--ink)" strokeWidth="2" />
     {segments.map((segment) => {
@@ -207,44 +247,30 @@ export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new M
       if (!segment) return null;
       const top = scaleY(piece.y_end);
       const bottom = scaleY(piece.y_start);
-      return <g key={piece.id} data-testid="partial-piece"><rect x={scaleX(segment.x_start)} y={top} width={scaleX(segment.x_end) - scaleX(segment.x_start)} height={bottom - top} fill="var(--accent)" opacity="0.28" stroke="var(--accent)" strokeWidth="1.5" />{!useStripKey && <text x={(scaleX(segment.x_start) + scaleX(segment.x_end)) / 2} y={(top + bottom) / 2} textAnchor="middle" dominantBaseline="central" className="wallpaper-svg-small" style={{ fill: 'var(--accent)', fontWeight: 700 }}>{t('wallpaperUi.partialPiece', { height: Math.round(piece.y_end - piece.y_start) })}</text>}</g>;
+      return <g key={piece.id} data-testid="partial-piece"><rect x={scaleX(segment.x_start)} y={top} width={scaleX(segment.x_end) - scaleX(segment.x_start)} height={bottom - top} fill="var(--accent)" opacity="0.28" stroke="var(--accent)" strokeWidth="1.5" /></g>;
     })}
     {wrapIn && <g data-testid="corner-overlap-in"><rect x={scaleX(0)} y="0" width={Math.max(6, (wrapIn.return_overlap / width) * 600)} height="390" fill="var(--accent)" opacity="0.3" clipPath={`url(#${clipId})`} /><text x={scaleX(0)} y="22" textAnchor="start" className="wallpaper-svg-small" style={{ fill: 'var(--accent)', fontWeight: 700 }}>{t('wallpaperUi.coversWrapped', { mm: Math.round(wrapIn.return_overlap), wall: wallNames[wrapIn.segments[wrapIn.segments.length - 1].wall_index], strip: stripLabel(t, wrapIn.number) })}</text></g>}
     {wrapOut && <g data-testid="corner-overlap-out"><rect x={scaleX(width)} y={scaleY(isSloped ? heightRight : height)} width={Math.max(6, (wrapOut.return_overlap / width) * 600)} height={scaleY(isSloped ? lowerRight : 0) - scaleY(isSloped ? heightRight : height)} fill="var(--accent)" opacity="0.55" /><text x={scaleX(width)} y="22" textAnchor="end" className="wallpaper-svg-small" style={{ fill: 'var(--accent)', fontWeight: 700 }}>{t('wallpaperUi.wrapsOnto', { strip: stripLabel(t, wrapOut.number), mm: Math.round(wrapOut.return_overlap), wall: wallNames[wrapOut.return_wall_index] })}</text></g>}
-    {wall.cutouts?.map((cutout, index) => {
-      const x = scaleX(numeric(cutout.x));
-      const lowerAtCutout = isSloped ? lowerLeft + (lowerRight - lowerLeft) * numeric(cutout.x) / width : 0;
-      const y = scaleY(lowerAtCutout + numeric(cutout.y) + numeric(cutout.height));
-      const cutoutWidth = (numeric(cutout.width) / width) * 600;
-      const cutoutHeight = (numeric(cutout.height) / height) * 240;
-      const label = cutout.label || (KIND_KEYS[cutout.kind] ? t(KIND_KEYS[cutout.kind]).toLowerCase() : cutout.kind.replace('_', ' '));
-      const lines = [label, `${numeric(cutout.width)} × ${numeric(cutout.height)} mm`, t('wallpaperUi.cutoutPosition', { x: numeric(cutout.x), ref: isSloped ? t('wallpaperUi.refLowerEdge') : t('wallpaperUi.refFloor'), y: numeric(cutout.y) })];
-      // A box too small for its three lines gets them beside it, on the side with room, with a halo to stay legible.
-      const small = cutoutWidth < 140 || cutoutHeight < 50;
-      const leftSide = x + cutoutWidth + 190 > 720;
-      const textX = small ? (leftSide ? x - 6 : x + cutoutWidth + 6) : x + cutoutWidth / 2;
-      const anchor = small ? (leftSide ? 'end' : 'start') : 'middle';
-      const textY = y + cutoutHeight / 2 - 10;
-      return <g key={index}><rect x={x} y={y} width={cutoutWidth} height={cutoutHeight} fill="var(--card)" stroke="var(--ink)" />{lines.map((line, row) => <text key={row} x={textX} y={textY + row * 15} textAnchor={anchor} className="wallpaper-svg-small" style={small ? { paintOrder: 'stroke', stroke: 'var(--ground-2)', strokeWidth: 4 } : undefined}>{line}</text>)}</g>;
-    })}
+    {openings.map(({ key, bounds }) => <rect key={key} data-testid="opening-shape" x={bounds.left} y={bounds.top} width={bounds.right - bounds.left} height={bounds.bottom - bounds.top} fill="var(--card)" stroke="var(--ink)" />)}
     {identifiers.map(identifier => {
       const { segment, piece } = identifier;
       const label = stripLabels.get(identifier.key);
-      const center = (scaleX(segment.x_start) + scaleX(segment.x_end)) / 2;
-      const pieces = (plan.pieces || []).filter(piece => piece.strip_number === segment.number && isOnWall(piece, wallIndex));
-      const largest = pieces.reduce((best, piece) => !best || piece.y_end - piece.y_start > best.y_end - best.y_start ? piece : best, null);
-      const sourceY = scaleY(piece ? (piece.y_start + piece.y_end) / 2 : segment.bottom_height ?? 0);
-      const y = label.y ?? scaleY(piece ? (piece.y_start + piece.y_end) / 2 : largest ? (largest.y_start + largest.y_end) / 2 : ((segment.top_height ?? height) + (segment.bottom_height ?? 0)) / 2);
-      return <g key={`strip-label-${identifier.key}`} className={`wallpaper-strip-label${activeStrip === segment.number ? ' is-highlighted' : ''}`} pointerEvents="none">
-        {label.y != null && <path data-testid="strip-label-leader" d={`M ${center} ${sourceY} L ${center} ${label.y - 16} L ${label.x} ${label.y - 16} L ${label.x} ${label.y - 6}`} fill="none" stroke="var(--ink-3)" />}
-        <text data-testid={piece ? 'piece-id' : 'strip-id'} data-strip={segment.number} x={label.x} y={y} textAnchor="middle" dominantBaseline="middle" className="wallpaper-strip-id" style={{ fill: 'var(--ink)', paintOrder: 'stroke', stroke: label.y == null ? 'var(--ground-2)' : 'var(--card)', strokeWidth: 4, fontWeight: 700 }}>{label.text}</text>
+      const opening = !!identifier.cutout;
+      const badgeWidth = label.text.length * 9 + 12;
+      const elbowY = label.y + (label.above ? 16 : -16);
+      return <g key={`strip-label-${identifier.key}`} className={`wallpaper-strip-label${segment && activeStrip === segment.number ? ' is-highlighted' : ''}`} pointerEvents="none">
+        {label.anchor && <path data-testid="strip-label-leader" d={`M ${label.anchor.x} ${label.anchor.y} L ${label.anchor.x} ${elbowY} L ${label.x} ${elbowY} L ${label.x} ${label.y + (label.above ? 8 : -8)}`} fill="none" stroke="var(--ink-3)" />}
+        {opening && <rect x={label.x - badgeWidth / 2} y={label.y - 11} width={badgeWidth} height="22" rx="4" fill="var(--card)" stroke="var(--ink-3)" />}
+        <text data-testid={opening ? 'opening-id' : piece ? 'piece-id' : 'strip-id'} data-strip={segment?.number} x={label.x} y={label.y} textAnchor="middle" dominantBaseline="middle" className="wallpaper-strip-id" style={{ fill: 'var(--ink)', paintOrder: 'stroke', stroke: label.anchor || opening ? 'var(--card)' : 'var(--ground-2)', strokeWidth: 4, fontWeight: 700, ...(opening ? { fontSize: 14 } : {}) }}>{label.text}</text>
       </g>;
     })}
     <line x1="60" y1={dimensionY} x2={scaleX(widthBottom)} y2={dimensionY} stroke="var(--ink-3)" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} /><text x={(60 + scaleX(widthBottom)) / 2} y={dimensionY - 5} textAnchor="middle" className="wallpaper-svg-small">{isDetailed ? t('wallpaperUi.widthNearFloor', { mm: Math.round(widthBottom) }) : t('wallpaperUi.wallWidthDim', { mm: Math.round(width) })}</text>
     <line x1="35" y1={scaleY(0)} x2="35" y2={scaleY(heightLeft)} stroke="var(--ink-3)" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} /><text x="25" y={(scaleY(0) + scaleY(heightLeft)) / 2} textAnchor="middle" transform={`rotate(-90 25 ${(scaleY(0) + scaleY(heightLeft)) / 2})`} className="wallpaper-svg-small">{isDetailed ? t('wallpaperUi.heightAtLeft', { mm: Math.round(heightLeft) }) : t('wallpaperUi.wallHeightDim', { mm: Math.round(height) })}</text>
-    <text x="60" y={directionY} className="wallpaper-svg-small">{t('wallpaperFlow.numberingDirection')}</text>
-    {hasOpenings && <text x="60" y={directionY + 20} className="wallpaper-svg-small">{t('wallpaperUi.allOpeningsMeasured', { origin: isSloped ? t('wallpaperUi.originLocalLower') : t('wallpaperUi.originBottomLeft') })}</text>}
-  </svg></div>
+    <text x="60" y={directionY} className="wallpaper-svg-small" style={{ fontSize: 14 }}>{t('wallpaperFlow.numberingDirection')}</text>
+    {originLines.map((line, index) => <text key={index} x="60" y={directionY + 20 + index * 18} className="wallpaper-svg-small" style={{ fontSize: 14 }}>{line}</text>)}
+    {hasOpenings && <text x="60" y={legendTitleY} className="wallpaper-svg-small" style={{ fontSize: 14, fontWeight: 700 }}>{t('wallpaperFlow.openingDetails')}</text>}
+    {openingDetails.map(opening => <g key={`detail-${opening.key}`} data-testid="opening-details">{opening.lines.map((line, index) => <text key={index} x="60" y={opening.y + index * 18} className="wallpaper-svg-small" style={{ fontSize: 14 }}>{line}</text>)}</g>)}
+  </g></svg></div>
   {interactive && <p className="wallpaper-scroll-hint synthetic">{t('wallpaperFlow.scrollDrawing')}</p>}
   <div className="wallpaper-strip-key-head" aria-hidden="true"><span>{t('wallpaperUi.colStrip')}</span><span>{t('wallpaperUi.colWidth')}</span><span>{t('wallpaperFlow.heightPieces')}</span></div>
   <ol className="wallpaper-strip-key" data-testid="wallpaper-strip-key" aria-label={t('wallpaperUi.stripKey')}>
