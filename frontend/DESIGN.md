@@ -927,6 +927,10 @@ The cut list follows in ordinary page flow, with letters/colours, two-way
 highlighting, original cut templates and Show in cut list focus. No independently
 scrolling diagram/list split or default phone panning. Enlargement inspects the
 original returned asset. PNG exports that same selected original asset locally.
+Notched pieces retain their cut letters wherever a complete label fits on kept
+material outside openings, including in fresh enlarged/exported diagrams.
+Decorative notch hatching must not intercept diagram hover, focus or cut actions.
+Tiny retained areas still use the cut list/templates rather than overlapping text.
 
 Edge details retain separate axis widths or diagonal span, symmetry, sliver and
 opening counts. Disclosed calculation details preserve needed-before-allowance,

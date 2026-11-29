@@ -241,3 +241,59 @@ for (const job of ['openings', 'diagonal']) {
     expect(state.writes).toEqual([]);
   });
 }
+
+test('opening pieces expose their actual notch templates and hover previews', async ({ page }, testInfo) => {
+  const state = await setup(page, 'en-GB', true);
+  await calculate(page, en, 'openings');
+  const candidate = solutions.openings.candidates[solutions.openings.recommended_index];
+  const notched = candidate.tiles.filter(tile => tile.kind === 'notched');
+  expect(notched).toHaveLength(4);
+  expect(candidate.full_tile_count).toBe(5);
+  expect(candidate.tiles).toHaveLength(17);
+  expect(candidate.tiles_to_purchase).toBe(16);
+  expect(candidate.tiles_to_purchase_with_waste).toBe(18);
+  const diagramLetters = await page.locator('.tile-diagram img').evaluate(image => {
+    const source = new TextDecoder().decode(Uint8Array.from(atob(image.src.split(',')[1]), char => char.charCodeAt(0)));
+    const svg = new DOMParser().parseFromString(source, 'image/svg+xml');
+    return [...svg.querySelectorAll('text.tile-label[font-weight="bold"]')].map(text => text.textContent);
+  });
+  for (const tile of notched) expect(diagramLetters).toContain(tile.size_label);
+  const opening = inputs.openings.cutouts[0];
+  for (const layout of solutions.openings.candidates) {
+    let coveredArea = 0;
+    for (const tile of layout.tiles) {
+      const width = Math.max(0, Math.min(tile.x + tile.width, opening.x + opening.width) - Math.max(tile.x, opening.x));
+      const height = Math.max(0, Math.min(tile.y + tile.height, opening.y + opening.height) - Math.max(tile.y, opening.y));
+      const openingArea = width * height;
+      coveredArea += tile.width * tile.height - openingArea;
+      if (openingArea > 0) {
+        expect(tile.kind, `Piece ${tile.size_label} intersects the opening`).toBe('notched');
+        expect(tile.notches.reduce((sum, [, , w, h]) => sum + w * h, 0)).toBeCloseTo(openingArea, 6);
+      } else {
+        expect(tile.notches).toEqual([]);
+      }
+    }
+    expect(layout.coverage_area).toBeCloseTo(coveredArea, 6);
+    expect(layout.efficiency).toBeCloseTo(coveredArea / (2400 * 1200 - 300 * 300), 10);
+    expect(layout.tiles_to_purchase_with_waste).toBe(Math.ceil(layout.tiles_to_purchase * 1.1));
+  }
+  const full = page.locator('.tile-diagram-full').first();
+  await full.hover();
+  await expect(page.getByRole('tooltip')).toContainText('Full tile');
+  for (const tile of notched) {
+    expect(tile.notches.length).toBeGreaterThan(0);
+    expect(candidate.piece_diagrams[tile.size_label]).toBeTruthy();
+    const target = page.locator('.tile-diagram-targets').getByRole('button', { name: `View cut ${tile.size_label}`, exact: true });
+    await expect(target, `Opening piece ${tile.size_label} must not be an inert full tile`).toHaveCount(1);
+    await target.hover({ position: { x: 4, y: 4 } });
+    await expect(page.getByRole('tooltip')).toContainText(`Cut ${tile.size_label}`);
+    await page.screenshot({ path: testInfo.outputPath(`opening-hover-${tile.size_label}.png`), animations: 'disabled' });
+    await target.click({ position: { x: 4, y: 4 } });
+    const image = page.getByRole('dialog').getByRole('img');
+    await expect(image).toHaveAttribute('src', candidate.piece_diagrams[tile.size_label]);
+    expect(Buffer.from(candidate.piece_diagrams[tile.size_label].split(',')[1], 'base64').toString()).toContain('NOTCH');
+    await image.screenshot({ path: testInfo.outputPath(`opening-template-${tile.size_label}.png`) });
+    await page.keyboard.press('Escape');
+  }
+  expect(state.writes).toEqual([]);
+});
