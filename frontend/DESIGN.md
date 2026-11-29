@@ -475,8 +475,9 @@ only while calculating). Validate current inputs without debounce; incomplete
 attempts reveal errors, open the necessary disclosure and focus the first
 correction without calling the solver. Pristine missing fields remain neutral.
 Calculation failures retain the draft and focus the error heading for retry.
-This parity is bounded to input and the calculation handoff; Tile result, Save,
-saved documents and stored diagrams retain their existing behavior/presentation.
+Input parity is bounded to input and the calculation handoff. Tile results follow
+the approved result rules below; Save, saved documents and stored diagrams retain
+their existing behavior/presentation.
 Board entry uses the approved **Workbench** exception: a full-width material
 strip, then required parts beside a 340px stock column with a 24px gap.
 This uses the shared 1032px inner grid, not results alongside unfinished inputs.
@@ -905,10 +906,41 @@ and PNG images share localized semantic labels and embedded self-hosted Archivo
 400/700 faces; user names are never translated. Existing saved image bytes and
 saved-document/save-form layouts are not migrated or redesigned.
 
-Do not repeat a comparison/answer metric as a second dashboard. Tile candidate
-cards own purchase-with-allowance, utilization and distinct-size comparison;
-the selected detail table adds needed-before-allowance, cut/reuse counts and
-edge/sliver constraints. The sheet answer pairs its count with **Sheets to buy**
+**Approved Tile result — 2026-11-29:** use the Board/Sheet full-width alignment,
+palette, Archivo, restrained facts, 17px section hierarchy and paired
+solid-secondary Enlarge/PNG toolbar. No giant orange purchase figure. Tile's
+five facts are tiles to buy, full pieces, all cut pieces (cut plus notched),
+reused offcuts and **Surface covered**. The solver's efficiency is covered area
+divided by net surface area, not utilization of purchased tiles.
+
+Keep previous/select/next candidate navigation visible. **Compare layouts**
+starts closed on every viewport and exposes ranked rows with thumbnails,
+purchase-with-allowance, narrowest cut, coverage, distinct sizes, slivers and
+opposite-edge differences. Selection does not close comparison. Explicit
+**Recommended** belongs to the solver's recommended index, independently of the
+selected candidate; keep alternative numbers distinct. Diagonal symmetry is
+**Not evaluated**: its scoring zeros must not imply perfect symmetry.
+
+Selected sliver warnings stay visible before the complete, fitted diagram;
+routine notch guidance is neutral. Preserve unfamiliar solver warnings.
+The cut list follows in ordinary page flow, with letters/colours, two-way
+highlighting, original cut templates and Show in cut list focus. No independently
+scrolling diagram/list split or default phone panning. Enlargement inspects the
+original returned asset. PNG exports that same selected original asset locally.
+
+Edge details retain separate axis widths or diagonal span, symmetry, sliver and
+opening counts. Disclosed calculation details preserve needed-before-allowance,
+cut/notch breakdown, offsets, rotation, reuse and guard settings. A single
+purchase section shows quantity and the rounded allowance; optional price columns
+add one currency-qualified total and VAT basis. Add/change prices returns to the
+existing Surface pricing disclosure and focuses its field without recalculating.
+Comparison values and purchase quantities serve different tasks; do not add a
+second dashboard. Preserve solver ranking, geometry, save payloads and stored
+diagrams. Live-only cut-list and legend refinements do not restyle saved documents;
+Surface/input and Save remain outside this result redesign.
+
+Do not repeat a comparison/answer metric as a second dashboard.
+The sheet answer pairs its count with **Sheets to buy**
 and shows utilization once in its facts. Repeating a quantity in a stock total
 or physical sheet selector serves a different task and is intentional, not
 another hero.

@@ -37,7 +37,7 @@ import PlanSteps from './PlanSteps';
 import PlanningReadiness from './PlanningReadiness';
 import InfoTip from './InfoTip';
 import BondPatternIcon from './BondPatternIcon';
-import TileLayoutCandidateCard from './TileLayoutCandidateCard';
+import TileLayoutCandidates from './TileLayoutCandidates';
 import TileResultDisplay from './TileResultDisplay';
 import OpeningEditor from './OpeningEditor';
 import { ArrowLeft, ArrowRight, Plus, Tick } from './icons';
@@ -701,48 +701,44 @@ const TileOptimizer = () => {
 
       {/* ── 02 · the layout ───────────────────────────────────────────────── */}
       {step === STEP_LAYOUT && result && (
-        <div className="step-view">
+        <div className="step-view board-result tile-result">
           <div className="step-head" style={{ marginBottom: '20px' }}>
              <div>
-               <h1 className="step-h1">{t('tileUi.pickLayout')}</h1>
-               <p className="step-lede">{t('tileUi.pickLayoutIntro')}</p>
+               <h1 className="step-h1">{t('tileResultUi.title')}</h1>
+               <p className="plan-material-summary">
+                 {materialType === 'custom' ? customMaterial : t({ ceramic: 'ui.materialCeramic', porcelain: 'ui.materialPorcelain', stone: 'ui.materialStone', glass: 'ui.materialGlass' }[materialType] || materialType)}
+                 {' · '}{mm(Number(tileWidth))} × {mm(Number(tileHeight))} mm
+                 {' · '}{mm(Number(tileThickness))} mm
+               </p>
             </div>
           </div>
 
-          <div className="tile-candidates">
-            {result.candidates.map((candidate, index) => (
-              <TileLayoutCandidateCard
-                key={index}
-                candidate={candidate}
-                minEdgeCut={minEdgeCut}
-                selected={index === selectedIndex}
-                onSelect={() => setSelectedIndex(index)}
-              />
-            ))}
-          </div>
-
-          <div className="plan-answer" style={{ marginTop: '26px' }}>
-            <div className="plan-answer-fig">
-              <b>{selected.tiles_to_purchase_with_waste}</b>
-              <span className="answer-kicker">{t('workflow.tilesToBuy')}</span>
-            </div>
+          <div className="board-plan-answer">
             <dl className="plan-facts">
+              <div className="plan-fact"><dt>{t('workflow.tilesToBuy')}</dt><dd>{selected.tiles_to_purchase_with_waste}</dd></div>
               <div className="plan-fact">
                  <dt>{t('workflow.fullTiles')}</dt><dd>{selected.full_tile_count}</dd>
               </div>
               <div className="plan-fact">
-                 <dt>{t('workflow.cutTiles')}</dt><dd>{selected.cut_tile_count}</dd>
+                  <dt>{t('tileResultUi.cutPieces')}</dt><dd>{selected.cut_tile_count + selected.notched_count}</dd>
               </div>
               <div className="plan-fact">
-                 <dt>{t('workflow.used')}</dt><dd>{(selected.efficiency * 100).toFixed(1)}%</dd>
-              </div>
-              {parseFloat(unitPrice) > 0 && <div className="plan-fact">
-                <dt>{t('ui.cost')}</dt><dd>{(selected.tiles_to_purchase_with_waste * parseFloat(unitPrice)).toFixed(2)} {pricingDefaults.currency} · {pricingDefaults.pricesIncludeVat ? t('ui.includingVat') : t('ui.excludingVat')} ({pricingDefaults.vatRate}%)</dd>
-              </div>}
+                  <dt>{t('ui.offcutsReused')}</dt><dd>{selected.reused_offcut_count}</dd>
+               </div>
+               <div className="plan-fact"><dt>{t('tileResultUi.coverage')}</dt><dd>{(selected.efficiency * 100).toFixed(1)}%</dd></div>
             </dl>
           </div>
 
-          <TileResultDisplay candidate={selected} projectName={projectName} surfaceWidth={surfaceWidth} surfaceHeight={surfaceHeight} />
+          <TileLayoutCandidates result={result} selectedIndex={selectedIndex} onSelect={setSelectedIndex} minEdgeCut={minEdgeCut} />
+          <p className="sr-only" role="status">{t('tileResultUi.selectionStatus', { number: selectedIndex + 1, count: selected.tiles_to_purchase_with_waste })}</p>
+          <TileResultDisplay candidate={selected} projectName={projectName} surfaceWidth={surfaceWidth} surfaceHeight={surfaceHeight}
+            bondSummary={bondSummary} jointWidth={jointWidth} openingCount={cutouts.length} minEdgeCut={minEdgeCut}
+            tileWidth={tileWidth} tileHeight={tileHeight} wastePercent={wastePercent} reuseOffcuts={reuseOffcuts}
+            unitPrice={unitPrice} pricing={pricingDefaults} onEditPrice={() => {
+              setStep(STEP_SURFACE);
+              setPricingOpen(true);
+              goToSection('tile-pricing');
+            }} />
 
           <div className="step-foot">
             <button type="button" className="btn-text" onClick={() => setStep(STEP_SURFACE)}>

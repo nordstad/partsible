@@ -146,7 +146,7 @@ describe('tile input/result identity', () => {
     else fireEvent.change(input, { target: { value } });
     await act(async () => { old.resolve(response('Outdated layout')); });
 
-    expect(screen.queryByRole('heading', { name: 'Pick a layout' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Your tile layout' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Name and save/ })).not.toBeInTheDocument();
     expect(document.querySelectorAll('.plan-step-btn[data-state="locked"]')).toHaveLength(2);
     expect(screen.getByRole('button', { name: /Calculate layout/i })).toBeEnabled();
@@ -170,7 +170,7 @@ describe('tile input/result identity', () => {
     else if (action === 'edit') fireEvent.change(document.querySelector('#tile-openings input'), { target: { value: '50' } });
     else fireEvent.click(screen.getByRole('button', { name: 'Remove', exact: true }));
     await act(async () => { old.resolve(response('Outdated layout')); });
-    expect(screen.queryByRole('heading', { name: 'Pick a layout' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Your tile layout' })).not.toBeInTheDocument();
     expect(document.querySelectorAll('.plan-step-btn[data-state="locked"]')).toHaveLength(2);
     expect(saveTileProject).not.toHaveBeenCalled();
   });
@@ -190,7 +190,7 @@ describe('tile input/result identity', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Load', exact: true }));
     await act(async () => { old.resolve(response('Outdated layout')); });
     expect(screen.getByLabelText('Surface width (mm)')).toHaveValue(3200);
-    expect(screen.queryByRole('heading', { name: 'Pick a layout' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Your tile layout' })).not.toBeInTheDocument();
     expect(document.querySelectorAll('.plan-step-btn[data-state="locked"]')).toHaveLength(2);
   });
 
@@ -201,7 +201,7 @@ describe('tile input/result identity', () => {
     fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
     loadExample();
     await act(async () => { old.resolve(response('Outdated layout')); });
-    expect(screen.queryByRole('heading', { name: 'Pick a layout' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Your tile layout' })).not.toBeInTheDocument();
     expect(document.querySelectorAll('.plan-step-btn[data-state="locked"]')).toHaveLength(2);
   });
 
@@ -268,7 +268,7 @@ describe('tile input/result identity', () => {
   it('still locks Layout and Keep after editing an already completed layout', async () => {
     renderTile();
     fireEvent.click(await screen.findByRole('button', { name: /Calculate layout/i }));
-    await screen.findByRole('heading', { name: 'Pick a layout' });
+    await screen.findByRole('heading', { name: 'Your tile layout' });
     fireEvent.click(screen.getByRole('button', { name: /Name and save/ }));
     expect(await screen.findByRole('heading', { name: 'Save this plan' })).toBeInTheDocument();
     fireEvent.click(document.querySelectorAll('.plan-step-btn')[0]);
@@ -306,7 +306,7 @@ it('renders translated labels on the tile layout save step', async () => {
 
    fireEvent.change(await screen.findByLabelText('Thickness (mm)'), { target: { value: '10' } });
     fireEvent.click(await screen.findByRole('button', { name: /Calculate layout/i }));
-  await screen.findByRole('heading', { name: 'Pick a layout' });
+  await screen.findByRole('heading', { name: 'Your tile layout' });
   fireEvent.click(await screen.findByRole('button', { name: /Name and save/ }));
 
   await waitFor(() => expect(screen.getByRole('heading', { name: 'Save this plan' })).toBeInTheDocument());
@@ -332,7 +332,7 @@ it('passes the configured sliver threshold to candidate warnings', async () => {
     fireEvent.click(screen.getByRole('button', { name: new RegExp(i18n.t('workflow.sliverGuardBreakage')) }));
     fireEvent.change(document.getElementById('tile-min-edge'), { target: { value: '42' } });
     fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
-    await screen.findByRole('heading', { name: 'Pick a layout' });
+    await screen.findByRole('heading', { name: 'Your tile layout' });
     expect(translate).toHaveBeenCalledWith('ui.sliverWarning', expect.objectContaining({ count: 2, threshold: '42' }));
   } finally {
     translate.mockRestore();
@@ -376,7 +376,33 @@ it('shows the tile material cost using the configured VAT basis', async () => {
   fireEvent.change(screen.getByLabelText(/^Price per tile · SEK/), { target: { value: '25' } });
   fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
 
-  expect(await screen.findByText('250.00 SEK · including VAT (25%)')).toBeInTheDocument();
+  await screen.findByRole('heading', { name: 'Your tile layout' });
+  expect(document.querySelector('.board-purchase-table tfoot')).toHaveTextContent('Total · SEK250,00');
+  expect(document.querySelector('.tile-purchase-note')).toHaveTextContent('including VAT (25%)');
+});
+
+it('updates all selected facts, counts notched cuts, and returns pricing to the existing field without recalculating', async () => {
+  optimizeTileLayout.mockResolvedValue({ recommended_index: 1, candidates: [
+    { ...candidate, label: 'Fewest tiles to buy', tiles_to_purchase_with_waste: 12 },
+    { ...candidate, label: 'Most symmetric', cut_tile_count: 2, notched_count: 3, tiles_to_purchase_with_waste: 14, sliver_count: 2 },
+  ] });
+  render(<MemoryRouter><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+  loadExample();
+  fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
+  await screen.findByRole('heading', { name: 'Your tile layout' });
+  expect(document.querySelectorAll('.board-plan-answer dd')[0]).toHaveTextContent('14');
+  expect(document.querySelectorAll('.board-plan-answer dd')[2]).toHaveTextContent('5');
+  expect(document.querySelector('.tile-result-warning')).toBeVisible();
+  fireEvent.change(screen.getByRole('combobox', { name: 'Selected layout' }), { target: { value: '0' } });
+  expect(document.querySelectorAll('.board-plan-answer dd')[0]).toHaveTextContent('12');
+  expect(document.querySelector('.tile-result-warning')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Add tile price' }));
+  await waitFor(() => expect(screen.getByLabelText(/^Price per tile/)).toHaveFocus());
+  fireEvent.change(screen.getByLabelText(/^Price per tile/), { target: { value: '20' } });
+  fireEvent.click(document.querySelectorAll('.plan-step-btn')[1]);
+  expect(document.querySelector('.board-purchase-table tfoot')).toHaveTextContent('240,00');
+  expect(optimizeTileLayout).toHaveBeenCalledTimes(1);
+  expect(saveTileProject).not.toHaveBeenCalled();
 });
 
 describe('Lite warning for large diagonal layouts', () => {
@@ -501,7 +527,7 @@ it('retains optional prices across disclosure toggles without changing the solve
   fireEvent.click(toggle);
   expect(screen.getByLabelText(/^Price per tile/)).toHaveValue(12.5);
   fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
-  await screen.findByRole('heading', { name: 'Pick a layout' });
+  await screen.findByRole('heading', { name: 'Your tile layout' });
   expect(optimizeTileLayout).toHaveBeenCalledWith(expect.objectContaining({
     surfaceWidth: '2400', surfaceHeight: '1200',
     tile: { width: '300', height: '600', thickness: '10', allowRotation: false, materialType: 'ceramic' },

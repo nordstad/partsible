@@ -148,7 +148,7 @@ test('tile diagram and cut-template modals restore focus or honor the explicit c
   await page.getByRole('button', { name: en.workflow.tryExample, exact: true }).click();
   await page.locator('.tile-readiness button[type=submit]').click();
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-  const enlarge = page.getByRole('button', { name: en.ui.tileDiagramAria, exact: true });
+  const enlarge = page.getByRole('button', { name: en.boardResultUi.enlarge, exact: true });
   await enlarge.click();
   await expect(page.getByRole('dialog').getByRole('button', { name: en.common.close })).toBeFocused();
   await page.keyboard.press('Escape');

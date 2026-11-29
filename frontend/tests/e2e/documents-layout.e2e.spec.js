@@ -236,7 +236,7 @@ test('fresh tile images, names and new-save annotations follow locale without re
   for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) {
     await page.locator('#language-select').selectOption(language);
     await expect(page.locator('.tile-candidate-label')).toHaveText(locale.ui.candidateMostSymmetric);
-    const enlarge = page.getByRole('button', { name: locale.ui.tileDiagramAria, exact: true });
+    const enlarge = page.getByRole('button', { name: locale.boardResultUi.enlarge, exact: true });
     await enlarge.click();
     const url = await page.getByRole('dialog').getByRole('img').getAttribute('src');
     const decoded = Buffer.from(url.split(',')[1], 'base64').toString('utf8');

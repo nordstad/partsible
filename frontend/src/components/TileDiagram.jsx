@@ -49,7 +49,7 @@ const diagramShapes = (candidate) => {
   }
 };
 
-const TileDiagram = ({ candidate, onSelect, onHighlight, highlightedLabel, alt, className }) => {
+const TileDiagram = ({ candidate, onSelect, onHighlight, highlightedLabel, alt, className, showLegend = true }) => {
   const { t } = useTranslation();
   const diagram = useMemo(() => diagramShapes(candidate), [candidate]);
   const [preview, setPreview] = useState(null);
@@ -101,14 +101,14 @@ const TileDiagram = ({ candidate, onSelect, onHighlight, highlightedLabel, alt, 
         </svg>
       )}
     </div>
-    {diagram?.cropped && (
+    {showLegend && diagram?.cropped && (
       <div className="tile-diagram-legend">
         <span><i className="tile-legend-full" />{t('ui.fullTile')}</span>
         <span><i className="tile-legend-notched" />{t('ui.diagramNotched')}</span>
         <span><i className="tile-legend-sliver" />{t('ui.sliver')}</span>
       </div>
     )}
-    {diagram?.shapes.some((shape) => shape.label) && <p className="tile-diagram-hint">{t('ui.tileDiagramHint')}</p>}
+    {showLegend && diagram?.shapes.some((shape) => shape.label) && <p className="tile-diagram-hint">{t('ui.tileDiagramHint')}</p>}
     {preview && (group || preview.label === '__full__') && (
       <div id={tooltipId} className="tile-diagram-preview" role="tooltip" style={{ left: `clamp(8px, ${preview.x + 14}px, calc(100vw - 230px))`, top: `clamp(8px, ${preview.y + 14}px, calc(100vh - 100px))` }}>
         {group ? (

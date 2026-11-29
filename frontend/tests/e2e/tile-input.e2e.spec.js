@@ -165,7 +165,7 @@ for (const width of [1440, 320]) {
     await expect(page.locator('#tile-width')).toHaveValue('300');
     state.fail = false;
     await page.locator('.tile-readiness .btn-order').click();
-    await expect(page.getByRole('heading', { name: en.tileUi.pickLayout })).toBeFocused();
+    await expect(page.getByRole('heading', { name: en.tileResultUi.title })).toBeFocused();
     expect(state.calculations).toHaveLength(2);
     expect(state.calculations[1]).toMatchObject({
       surface_width: 2400, surface_height: 1200, cutouts: [],
