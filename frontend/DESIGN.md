@@ -673,7 +673,11 @@ apply to Sheet's live planner. Its back link says **Back to the plan**, matching
 the middle step. Preserve actual sheet formats, material details, per-format
 prices and existing save/load semantics; this does not redesign saved documents
 or change stored diagrams. Shared components retain other planners' existing
-presentation.
+presentation. **Approved Tile save parity — 2026-11-29:** the same form,
+readiness, project loading/retry, pending safeguards, focused error recovery and
+completion rules also apply to Tile. Its back link remains **Back to the layout**.
+Preserve the selected candidate, physical inputs, pricing and stored diagram
+bytes; saved-document presentation and solver behaviour are unchanged.
 
 Equivalent persistence actions use **Save** for the step, **Name and save** for
 entering the save form, **Save this plan** for its heading, and **Save plan**,

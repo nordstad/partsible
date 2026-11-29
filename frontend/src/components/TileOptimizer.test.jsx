@@ -314,9 +314,10 @@ it('renders translated labels on the tile layout save step', async () => {
   expect(screen.queryByLabelText('Save as')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Plan name')).toBeInTheDocument();
   expect(screen.getByLabelText('Project')).toBeInTheDocument();
-  expect(screen.getByText(/A plan is one cutting result/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /More information.*Plan name/i }));
-  expect(screen.getByText(/The name appears on the saved diagram/)).toBeInTheDocument();
+  expect(screen.getByText(i18n.t('boardSaveUi.projectHint'))).toBeInTheDocument();
+  expect(screen.getByText(i18n.t('boardSaveUi.enterName'))).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Save plan' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /More information.*Plan name/i })).not.toBeInTheDocument();
 });
 
 it('passes the configured sliver threshold to candidate warnings', async () => {

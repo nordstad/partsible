@@ -10,17 +10,16 @@
   tradeoff that fits the job — see .plans/tile-layout.md Decision #3.
 */
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { localizeTileImage, tileDiagramLabels } from '../utils/tileLocalization';
 import Modal, { modalTrigger } from './Modal';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   optimizeTileLayout, getProjectGroups,
-  saveTileProject, getUserTileProjects, getUserSettings, movePlanToProject,
+  saveTileProject, getUserTileProjects, getUserSettings,
 } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
-import { useAccountContext } from '../contexts/useAccountContext';
 import { isStaticMode } from '../utils/mode';
 import { isHeavyTileJob } from '../utils/tileLoad';
 import CatalogPage from './CatalogPage';
@@ -28,10 +27,10 @@ import ConfirmDialog from './ConfirmDialog';
 import Disclosure from './Disclosure';
 import FormField, { SectionCard, SectionStatus } from './FormField';
 import SavePlanCard from './SavePlanCard';
-import MovePlanMenu from './MovePlanMenu';
-import { useProjectChoice, rememberProjectChoice } from '../hooks/useProjectChoice';
+import { useProjectChoice } from '../hooks/useProjectChoice';
 import { millimetresError, isWholeMillimetres } from '../utils/measurementInput';
 import { focusSection } from '../utils/focusSection';
+import { focusDestination } from '../utils/focusDestination';
 import Loader from './Loader';
 import PlanSteps from './PlanSteps';
 import PlanningReadiness from './PlanningReadiness';
@@ -117,7 +116,6 @@ const validateTileInputs = (values, t) => ({
 const TileOptimizer = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const accountContext = useAccountContext();
   const location = useLocation();
   const navigate = useNavigate();
   const [step, setStep] = useState(STEP_SURFACE);
@@ -175,6 +173,8 @@ const TileOptimizer = () => {
 
   /* the save step */
   const [projectGroups, setProjectGroups] = useState([]);
+  const [projectsStatus, setProjectsStatus] = useState('loading');
+  const [projectLoadAttempt, setProjectLoadAttempt] = useState(0);
   const [projectName, setProjectName] = useState('');
   const { groupId, setGroupId, newName, setNewName, resolve: resolveProject } = useProjectChoice({
     groups: projectGroups,
@@ -184,6 +184,8 @@ const TileOptimizer = () => {
   const [saveAttempted, setSaveAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(null);
+  const [saveError, setSaveError] = useState(null);
+  const saveRequest = useRef(null), saveHeading = useRef(null), saveErrorHeading = useRef(null);
   const [editingProject, setEditingProject] = useState(null);
   const [saveMode, setSaveMode] = useState('new');
   const [updateConfirmOpen, setUpdateConfirmOpen] = useState(false);
@@ -201,10 +203,22 @@ const TileOptimizer = () => {
 
   useEffect(() => {
     if (user) {
-      getProjectGroups().then(setProjectGroups).catch(() => {});
       getUserTileProjects().then(setUserProjects).catch(() => {});
     }
   }, [user]);
+  useEffect(() => {
+    let current = true;
+    setProjectsStatus('loading');
+    getProjectGroups().then(items => {
+      if (current) { setProjectGroups(items); setProjectsStatus('ready'); }
+    }).catch(() => { if (current) setProjectsStatus('error'); });
+    return () => { current = false; };
+  }, [user?.id, projectLoadAttempt]);
+  useLayoutEffect(() => () => { saveRequest.current = null; inputRevision.current += 1; }, [user?.id]);
+  useLayoutEffect(() => {
+    if (saveError) focusDestination(saveErrorHeading.current);
+    else if (saved) focusDestination(saveHeading.current);
+  }, [saved, saveError]);
 
   /* ── a layout belongs to its inputs ────────────────────────────────────── */
   const retireLayout = () => {
@@ -214,6 +228,7 @@ const TileOptimizer = () => {
     setSelectedIndex(0);
     setApiError('');
     setSaved(null);
+    setSaveError(null);
   };
 
   const setField = (setter) => (value) => { retireLayout(); setter(value); };
@@ -387,12 +402,21 @@ const TileOptimizer = () => {
     : '';
 
   const savePlan = async () => {
+    if (saveRequest.current || saved || projectsStatus !== 'ready' || !selected) return;
+    const request = {};
+    saveRequest.current = request;
+    const isCurrent = () => saveRequest.current === request;
+    let stage = 'project';
     setSaving(true);
+    setSaveError(null);
     try {
+      const projectGroupId = await resolveProject({ isCurrent });
+      if (!isCurrent()) return;
+      stage = 'plan';
       const project = await saveTileProject({
         id: saveMode === 'update' ? editingProject?.id : undefined,
         name: projectName.trim(),
-        projectGroupId: await resolveProject(),
+        projectGroupId,
         surfaceWidth, surfaceHeight, cutouts,
          tile: { width: tileWidth, height: tileHeight, allowRotation, materialType: materialType === 'custom' ? customMaterial.trim() : materialType, thickness: tileThickness },
         joint: { jointWidth, perimeterGap },
@@ -401,21 +425,24 @@ const TileOptimizer = () => {
         candidate: selected,
         pricing: parseFloat(unitPrice) > 0 ? { price_per_unit: parseFloat(unitPrice), currency: pricingDefaults.currency, vat_rate: pricingDefaults.vatRate, prices_include_vat: pricingDefaults.pricesIncludeVat } : null,
       });
+      if (!isCurrent()) return;
       setSaved(project);
       setUserProjects(prev => saveMode === 'update'
         ? prev.map(p => p.id === project.id ? project : p)
         : [project, ...prev]);
     } catch (error) {
-      setApiError(error.message || t('auditUi.saveFailed'));
+      if (isCurrent()) setSaveError({ stage, message: error.message || t('auditUi.saveFailed') });
+    } finally {
+      if (isCurrent()) { saveRequest.current = null; setSaving(false); }
     }
-    setSaving(false);
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (saveRequest.current || saved || projectsStatus !== 'ready') return;
     setSaveAttempted(true);
-    setApiError('');
-    if (!projectName.trim()) return;
+    setSaveError(null);
+    if (!projectName.trim()) { focusSection('tile-save'); return; }
     if (saveMode === 'update') {
       setUpdateConfirmOpen(true);
       return;
@@ -426,18 +453,6 @@ const TileOptimizer = () => {
   const savedGroupName = saved
     ? projectGroups.find(g => g.id === saved.project_group_id)?.name
     : null;
-  const selectedGroupName = projectGroups.find(g => g.id === groupId)?.name;
-  const moveSavedPlan = async (group) => {
-    try {
-      const moved = await movePlanToProject({ ...saved, projectType: 'tile' }, group.id);
-      setSaved(moved);
-      rememberProjectChoice(group.id);
-      return true;
-    } catch (error) {
-      setApiError(t('projectUi.moveFailed', { message: error.message }));
-      return false;
-    }
-  };
 
   /* ── the rail ──────────────────────────────────────────────────────────── */
   const steps = [
@@ -470,7 +485,7 @@ const TileOptimizer = () => {
 
   return (
     <CatalogPage>
-      <PlanSteps steps={steps} current={step} onSelect={setStep} />
+      <PlanSteps steps={steps} current={step} onSelect={setStep} disabled={saving} />
 
       {apiError && (
         <div className="alert-danger" style={{ marginBottom: '20px' }} role="alert" data-testid="api-error">
@@ -755,14 +770,12 @@ const TileOptimizer = () => {
 
       {/* ── 03 · keep it ──────────────────────────────────────────────────── */}
       {step === STEP_KEEP && result && (
-        <form className="step-view is-form" onSubmit={modalTrigger(handleSave)}>
-          <div className="step-head" style={{ marginBottom: '22px' }}>
+        <form className="step-view is-form board-save" onSubmit={modalTrigger(handleSave)} noValidate>
+          <div className="step-head">
              <div>
-                <h1 className="step-h1">{saved ? t('workflow.planSaved') : t('workflow.saveThisPlan')}</h1>
+                <h1 ref={saveHeading} className="step-h1" tabIndex={-1}>{t(saved ? 'boardSaveUi.savedTitle' : 'workflow.saveThisPlan')}</h1>
               <p className="step-lede">
-                {saved
-                    ? t('ui.keptPlan', accountContext)
-                    : t('ui.namePlan')}
+                 {t(saved ? 'boardSaveUi.savedIntro' : 'boardSaveUi.intro')}
               </p>
             </div>
           </div>
@@ -771,24 +784,34 @@ const TileOptimizer = () => {
             <div className="saved-mark">
               <Tick size={16} />
               <div>
-                   <b>{t('workflow.savedAs', { name: saved.name })}</b>
+                   <h2>{saved.name}</h2>
                  <p>
                      {savedGroupName
-                     ? <>{t('ui.filedUnder', { group: savedGroupName })}</>
+                      ? <>{t('boardSaveUi.inProject', { group: savedGroupName })}</>
                        : <>{t('ui.unfiled')}</>}
                  </p>
-                 <MovePlanMenu groups={projectGroups} currentGroupId={saved.project_group_id} onMove={moveSavedPlan} />
-                <p className="synthetic">
-                  {t('ui.addMorePlans')} <Link to="/">{t('ui.startAnotherPlan')}</Link>
-                </p>
               </div>
             </div>
           ) : (
+            <>
+            <p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('boardUi.requiredFields')}</p>
             <SavePlanCard
               id="tile-save"
               nameId="tile-plan-name"
               modeId="tile-save-mode"
-              nameLabel={t('ui.planNamePlaceholder')}
+              nameLabel={t('workflow.planName')}
+              nameTip={false}
+              disabled={saving}
+              projectLoading={projectsStatus === 'loading'}
+              projectError={projectsStatus === 'error'}
+              onProjectRetry={() => setProjectLoadAttempt(value => value + 1)}
+              projectHint={t('boardSaveUi.projectHint')}
+              createOnSaveHint={t('boardSaveUi.createOnSave')}
+              status={<SectionStatus
+                error={nameError ? t('boardSaveUi.enterName') : null}
+                todo={projectsStatus !== 'ready' ? t('boardSaveUi.waitingForProjects') : saving ? t('common.saving') : !projectName.trim() ? t('boardSaveUi.enterName') : null}
+                done={t('boardSaveUi.ready')}
+              />}
               projectName={projectName}
               onProjectName={setProjectName}
               nameError={nameError}
@@ -803,26 +826,35 @@ const TileOptimizer = () => {
               newName={newName}
               onNewName={setNewName}
             />
+            </>
           )}
 
+          {saveError && !saved && (
+            <div className="board-save-error alert-danger" role="alert">
+              <h2 tabIndex={-1} ref={saveErrorHeading}>{t(saveError.stage === 'project' ? 'boardSaveUi.projectFailed' : 'boardSaveUi.saveFailed')}</h2>
+              <p>{saveError.message}</p><p>{t('boardSaveUi.retryHint')}</p>
+            </div>
+          )}
           <div className="step-foot">
-            <button type="button" className="btn-text" onClick={() => setStep(STEP_LAYOUT)}>
+            <button type="button" className="btn-text" onClick={() => setStep(STEP_LAYOUT)} disabled={saving}>
                <ArrowLeft /> {t('workflow.backToLayout')}
             </button>
             {saved ? (
               <div className="step-foot-act">
-                <Link to="/dashboard" className="btn-order">
-                   {t('ui.openDashboard')} <ArrowRight size={15} />
+                <Link to={`/tile-layout/plan/${encodeURIComponent(saved.id)}`} className="btn-order">
+                   {t('projectUi.openPlan')} <ArrowRight size={15} />
                 </Link>
               </div>
             ) : (
               <div className="step-foot-act">
-                <button type="submit" className="btn-order" disabled={saving}>
-                    {saving ? <><Loader /> {t('workflow.saving')}</> : saveMode === 'update' ? t('workflow.updatePlan') : selectedGroupName ? t('ui.saveToProject', { project: selectedGroupName }) : t('workflow.savePlan')}
+                <button type="submit" className="btn-order" disabled={saving || projectsStatus !== 'ready'}>
+                    {saving ? <><Loader /> {t('common.saving')}</> : <>{t(saveError ? 'boardSaveUi.retrySave' : saveMode === 'update' ? 'workflow.updatePlan' : 'workflow.savePlan')} <ArrowRight size={15} /></>}
                 </button>
               </div>
             )}
           </div>
+          <p className={saving ? 'board-save-pending' : 'sr-only'} role="status">{saving ? t('boardSaveUi.pending') : saved ? t('workflow.planSaved') : ''}</p>
+          {saved && <div className="board-save-links"><Link to="/dashboard" className="btn-text">{t('projects.myProjects')}</Link><Link to="/" className="btn-text">{t('ui.startAnotherPlan')}</Link></div>}
         </form>
       )}
 
