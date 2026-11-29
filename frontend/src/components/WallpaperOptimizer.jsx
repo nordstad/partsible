@@ -8,6 +8,7 @@ import ConfirmDialog from './ConfirmDialog';
 import Disclosure from './Disclosure';
 import PlanningReadiness from './PlanningReadiness';
 import WallpaperPlanResult from './WallpaperPlanResult';
+import WallpaperHangingStrategy from './WallpaperHangingStrategy';
 import { modalTrigger } from './Modal';
 import { useProjectChoice } from '../hooks/useProjectChoice';
 import WallOutlineEditor from './WallOutlineEditor';
@@ -105,6 +106,7 @@ export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new M
   const elevation = useRef(null);
   const [selectedStrip, setSelectedStrip] = useState(null);
   const [hoveredStrip, setHoveredStrip] = useState(null);
+  useEffect(() => { setSelectedStrip(null); setHoveredStrip(null); }, [plan]);
   const activeStrip = hoveredStrip ?? selectedStrip;
   const toggleStrip = number => setSelectedStrip(current => current === number ? null : number);
   const selectFromKey = number => {
@@ -116,6 +118,7 @@ export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new M
     if (bounds.left < viewport.left || bounds.right > viewport.right) {
       scroller.scrollLeft += bounds.left + bounds.width / 2 - viewport.left - viewport.width / 2;
     }
+    scroller.scrollIntoView?.({ block: 'center', inline: 'nearest' });
   };
   const stripInteraction = number => interactive ? {
     role: 'button', tabIndex: 0, 'aria-label': t('wallpaperFlow.highlightStrip', { strip: stripLabel(t, number) }),
@@ -266,63 +269,6 @@ export const RollDiagram = ({ roll, rollLength, pieces, wallIndex, labels = new 
 </svg>;
 };
 
-const sameWidth = (widths) => widths.every((width) => width === widths[0]);
-
-/* How the start was chosen, then the starts that were tried. Plans saved before
-   the start style existed have no `start` summary or tags, so every field is optional. */
-const StartOptions = ({ plan, onChoose, t, busy, recommendedWidths }) => {
-  const start = plan.start;
-  const candidates = plan.start_candidates || [];
-  if (!start && candidates.length <= 1) return null;
-  const minimum = plan.corner_quality?.minimum ?? 100;
-  const fullRuns = start?.full_width_runs ?? 0;
-  const summary = !start ? null
-    : start.asked_for ? t('wallpaperUi.startAsked')
-      : start.style === 'even' ? t('wallpaperUi.startEven')
-        : start.style === 'full_left' ? t('wallpaperFlow.startLeftHelp')
-          : start.style === 'full_right' ? t('wallpaperFlow.startRightHelp')
-        : fullRuns === start.runs ? t('wallpaperUi.startAllFull')
-          : fullRuns > 0 ? t('wallpaperUi.startPartly', { full: fullRuns, runs: start.runs })
-            : t('wallpaperUi.startNone');
-  const reasons = start && !start.asked_for && start.style === 'recommended'
-    ? (start.fallback || []).map((item) => ({ key: `${item.wall}-${item.reason}`, text: t(item.reason === 'saves_material' ? 'wallpaperUi.startFallbackSaves' : 'wallpaperUi.startFallbackNarrow', { wall: item.wall, min: minimum }) }))
-    : [];
-  return <div data-testid="start-options" style={{ marginTop: '20px' }}>
-    {summary && <p className="synthetic" data-testid="start-summary">{summary}</p>}
-    {reasons.map((reason) => <p className="synthetic" key={reason.key}>{reason.text}</p>)}
-    {start?.rolls_saved_elsewhere > 0 && <p className="synthetic" data-testid="start-saves-rolls">{t('wallpaperUi.startSavesRolls', { count: start.rolls_saved_elsewhere })}</p>}
-    {start?.full_width_extra_rolls > 0 && <p className="synthetic" data-testid="start-extra-rolls">{t('wallpaperUi.startExtraRolls', { count: start.full_width_extra_rolls })}</p>}
-    {candidates.length > 1 && <>
-      <p className="synthetic">{t('wallpaperUi.startTried', { widths: candidates.length })}</p>
-      <div className="document-table-scroll" role="region" tabIndex={0} aria-label={t('wallpaperFlow.compareStarts')}><table className="cat-table wallpaper-starts-table">
-        <thead><tr><th>{t('wallpaperFlow.start')}</th><th>{t('wallpaperFlow.rollsNeeded')}</th><th>{t('wallpaperFlow.narrowestStrip')}</th><th>{t('wallpaperFlow.lengthwiseCuts')}</th><th><span className="sr-only">{t('common.actions')}</span></th></tr></thead>
-        <tbody>{candidates.slice(0, 5).map((candidate, position) => {
-        const widths = candidate.first_strip_widths;
-        const uniform = sameWidth(widths);
-        const allFull = candidate.runs != null && candidate.full_width_runs === candidate.runs;
-        const label = allFull ? t('wallpaperUi.startFullWidthLabel')
-          : uniform ? t('wallpaperUi.firstStripWidth', { mm: Math.round(widths[0]) })
-            : t('wallpaperUi.startMixedLabel', { full: candidate.full_width_runs, runs: candidate.runs });
-        const mm = Math.round(candidate.narrowest_strip);
-        const detail = candidate.cut_strips == null
-          ? t('wallpaperUi.startDetail', { rolls: candidate.rolls_needed, mm })
-          : t('wallpaperUi.startDetailCuts', { rolls: candidate.rolls_needed, mm, cuts: candidate.cut_strips === 0 ? t('wallpaperUi.startNoCuts') : t('wallpaperUi.startCuts', { count: candidate.cut_strips }) });
-        const tags = (candidate.tags || []).map((tag) => t(`wallpaperUi.tag.${tag}`));
-        return <tr key={widths.join('-')}>
-          <th scope="row">{label}
-            <span className="sr-only">{detail}</span>
-            {widths.join('-') === recommendedWidths && <span className="synthetic" style={{ display: 'block' }}>{t('tileResultUi.recommended')}</span>}
-            {!candidate.feasible && <span className="text-danger synthetic">{t('wallpaperUi.needsAttention')}</span>}
-            {tags.length > 0 && <span className="synthetic" style={{ display: 'block' }}>{tags.join(' · ')}</span>}
-          </th>
-          <td>{candidate.rolls_needed}</td><td>{mm} mm</td><td>{candidate.cut_strips ?? '—'}</td>
-          <td>{position === 0 ? <b>{t('wallpaperUi.chosen')}</b> : uniform && <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => onChoose(candidate)}>{t('wallpaperUi.use')}</button>}</td>
-        </tr>;
-      })}</tbody></table></div>
-    </>}
-  </div>;
-};
-
 const text = (value) => (value == null ? '' : String(value));
 const restoreWalls = (walls) => walls.map((wall) => ({
   ...wall,
@@ -409,6 +355,7 @@ const WallpaperOptimizer = () => {
     setSaveError(null);
     setLibraryWarning(false);
     setStartChoice(null);
+    setRecommendedWidths(null);
     setError('');
     setCalculating(false);
     setStep((current) => Math.min(current, 1));
@@ -551,7 +498,7 @@ const WallpaperOptimizer = () => {
     start_style: startStyle,
   }), [wallpaper, walls, corners, patterned, closed, cornerOverlap, spareMargin, startStyle]);
   const documentWallpaper = { ...payload.wallpaper, currency: pricing.currency, vat_rate: pricing.vatRate, prices_include_vat: pricing.pricesIncludeVat };
-  const requestPlan = async (start = null) => {
+  const requestPlan = async (start = null, { style = startStyle, keepView = false } = {}) => {
     if (calculationRequest.current === inputRevision.current) return;
     const requestRevision = ++inputRevision.current;
     calculationRequest.current = requestRevision;
@@ -559,15 +506,17 @@ const WallpaperOptimizer = () => {
     setSaved(null);
     setError('');
     try {
-      const result = await createWallpaperPlan(start ? { ...payload, start } : payload);
+      const request = { ...payload, start_style: style, ...(start ? { start } : {}) };
+      const result = await createWallpaperPlan(request);
       if (requestRevision !== inputRevision.current) return;
       setStartChoice(start);
+      setStartStyle(style);
       setPlan(result);
-      if (!start) {
+      if (!start && !keepView) {
         setSelectedWall(Math.max(0, walls.findIndex(wall => !wall.skip)));
         setStartsOpen(false);
-        setRecommendedWidths(startStyle === 'recommended' ? result.start_candidates?.[0]?.first_strip_widths.join('-') : null);
       }
+      if (!start && style === 'recommended') setRecommendedWidths(result.start_candidates?.[0]?.first_strip_widths.join('-') ?? null);
       setStep(2);
     } catch (err) {
       if (requestRevision !== inputRevision.current) return;
@@ -965,7 +914,7 @@ const WallpaperOptimizer = () => {
           {rollFitHint(plan.material.fit, numeric(wallpaper.roll_length), patterned ? numeric(wallpaper.repeat) : 0, t) && <p className="synthetic" data-testid="roll-fit-hint">{rollFitHint(plan.material.fit, numeric(wallpaper.roll_length), patterned ? numeric(wallpaper.repeat) : 0, t)}</p>}
           {plan.waste?.trim > 0 && <p className="synthetic" data-testid="opening-trim">{t('wallpaperUi.openingTrim', { mm: Math.round(plan.waste.trim) })}</p>}
         </>}>
-        <Disclosure title={t('wallpaperFlow.compareStarts')} hint={t('wallpaperFlow.beforeSpare')} open={startsOpen} onToggle={() => setStartsOpen(value => !value)}><StartOptions plan={plan} onChoose={chooseStart} t={t} busy={calculating} recommendedWidths={recommendedWidths} /></Disclosure>
+        <WallpaperHangingStrategy plan={plan} style={startStyle} onStyle={style => requestPlan(null, { style, keepView: true })} onChoose={chooseStart} busy={calculating} recommendedWidths={recommendedWidths} open={startsOpen} onToggle={() => setStartsOpen(value => !value)} />
       </WallpaperPlanResult>
       <div className="step-foot"><button className="btn-text" onClick={() => setStep(1)}><ArrowLeft /> {t('wallpaperUi.backToMeasurements')}</button><button className="btn-order step-foot-act" onClick={() => setStep(3)} disabled={planBlocked}>{`${t('wallpaperUi.prepareCutSheets')} →`}</button></div>
       {planInvalid && <p className="synthetic">{t('wallpaperUi.correctRoomMeasurements')}</p>}

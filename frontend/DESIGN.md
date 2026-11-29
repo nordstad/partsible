@@ -829,8 +829,20 @@ percentages, and keep incomplete Create plan actionable with field-linked focus.
 The room editor precedes its context overview in reading and keyboard order.
 On phones the five-step rail scrolls locally and reveals the selected step.
 
-Plan leads with purchase facts, then the selected wall. Room overview, start
-comparison and calculation details are optional disclosures. One purchase table
+Plan leads with purchase facts, a visible Hanging strategy section, then the
+selected wall. Show Recommended, Balanced ends, Full-width left and Full-width
+right as named choices, with the selected layout's rolls, narrowest strip and
+lengthwise cuts. Recalculation keeps the selected wall and comparison state,
+locks conflicting actions and commits the strategy only with a successful result.
+Failure retains the previous strategy and result. Custom first widths are not
+misrepresented as a named strategy.
+
+Room overview, advanced first-strip-width comparison and calculation details
+are optional disclosures. Advanced rows explain roll/cut differences relative to
+the selected layout in sentence case, show all calculated candidates, and flag
+widths below the recommended minimum even when technically feasible. Unsafe
+alternatives say Use with warning; do not disguise them as equivalent safe choices.
+One purchase table
 retains cents and currency. Live Plan and Review offer Enlarge and PNG from the
 original wall geometry; inspection IDs are unique and exports retain the current
 theme and font. Review keeps the shared document facts and piece drawings, while

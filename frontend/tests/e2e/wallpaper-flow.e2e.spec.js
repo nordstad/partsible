@@ -59,7 +59,11 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
     const inspect = async label => {
       for (const width of [1440, 1024, 768, 390, 320]) {
         await page.setViewportSize({ width, height: 1000 });
-        expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), `${label} at ${width}`).toBe(false);
+        const overflow = await page.evaluate(() => [...document.querySelectorAll('body *')].filter(node => {
+          const bounds = node.getBoundingClientRect();
+          return bounds.right > innerWidth;
+        }).slice(0, 12).map(node => ({ tag: node.tagName, class: node.className?.baseVal ?? node.className, right: node.getBoundingClientRect().right })));
+        expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), `${label} at ${width}: ${JSON.stringify(overflow)}`).toBe(false);
         if (language === 'en-GB' && [1440, 390].includes(width)) {
           await page.evaluate(async () => { await document.fonts.ready; window.scrollTo(0, 0); });
           await page.screenshot({ path: testInfo.outputPath(`${label}-${width}.png`), fullPage: true, animations: 'disabled' });
@@ -75,6 +79,8 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
     await page.getByRole('button', { name: `${locale.wallpaperUi.createPlan} →`, exact: true }).click();
     await expect(page.getByRole('heading', { name: locale.wallpaperUi.planTitle, exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: locale.workflow.whatToBuy, exact: true })).toBeVisible();
+    await expect(page.locator('.wallpaper-strategy').getByRole('radio')).toHaveCount(4);
+    expect((await page.locator('.wallpaper-strategy').boundingBox()).y).toBeLessThan((await page.locator('.wallpaper-live-drawing').boundingBox()).y);
     await inspect('result');
     const enlarge = page.getByRole('button', { name: locale.boardResultUi.enlarge, exact: true });
     await enlarge.click();
@@ -90,12 +96,17 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
     const png = await download;
     expect(png.suggestedFilename()).toMatch(/\.png$/);
     await png.saveAs(testInfo.outputPath('wall.png'));
+    const advanced = page.getByRole('button', { name: new RegExp(`^${locale.wallpaperFlow.compareStarts}`) });
+    await advanced.click();
+    await page.locator('.wall-picker [role=radio]').nth(1).click();
     for (const style of ['full_left', 'full_right']) {
-      await page.locator('.plan-step-btn').first().click();
-      await page.locator('#wallpaper-start-style').selectOption(style);
-      await page.getByRole('button', { name: `${locale.wallpaperUi.measureRoom} →`, exact: true }).click();
-      await page.getByRole('button', { name: `${locale.wallpaperUi.createPlan} →`, exact: true }).click();
-      await expect(page.getByRole('heading', { name: locale.wallpaperUi.planTitle, exact: true })).toBeVisible();
+      const radio = page.locator('.wallpaper-strategy').getByRole('radio', { name: new RegExp(`^${locale.wallpaperStrategy[style === 'full_left' ? 'left' : 'right']}`) });
+      await radio.click();
+      await expect(radio).toBeChecked();
+      await expect(page.locator('.wallpaper-strategy')).toHaveAttribute('aria-busy', 'false');
+      await expect(radio).toBeFocused();
+      await expect(page.locator('.wall-picker [role=radio]').nth(1)).toHaveAttribute('aria-checked', 'true');
+      await expect(advanced).toHaveAttribute('aria-expanded', 'true');
       const current = calculations.at(-1);
       expect(current.input.start_style).toBe(style);
       expect(current.result.start.style).toBe(style);
@@ -103,8 +114,8 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       if (style === 'full_left') expect(strips[0].width).toBe(530);
       else expect(strips.at(-1).width + strips.at(-1).return_overlap).toBe(530);
     }
-    await page.getByRole('button', { name: new RegExp(`^${locale.wallpaperFlow.compareStarts}`) }).click();
     await expect(page.locator('.wallpaper-starts-table')).toBeVisible();
+    await inspect('strategies-expanded');
     await page.getByRole('button', { name: `${locale.wallpaperUi.prepareCutSheets} →`, exact: true }).click();
     await expect(page.locator('.wallpaper-review-live')).toBeVisible();
     await inspect('review');

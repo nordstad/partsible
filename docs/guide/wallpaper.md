@@ -118,7 +118,14 @@ Choose **Recommended** or open **Compare starts** for alternatives.
 
 ### What the Plan step tells you
 
-Open **Compare starts** on the Plan step to see how the start was chosen:
+The visible **Hanging strategy** section above the drawing offers Recommended,
+Balanced ends, Full-width left and Full-width right. Changing the choice
+recalculates the plan while retaining the wall you are viewing. Its selected
+layout summary shows rolls needed before spare allowance, the narrowest strip,
+and the number of lengthwise cuts.
+
+Open **Advanced: compare first-strip widths** to see calculated alternatives
+and how the start was chosen:
 
 - how many wall runs start with a full-width strip;
 - for each wall that does not, why: a full-width start would leave a piece under
@@ -128,13 +135,14 @@ Open **Compare starts** on the Plan step to see how the start was chosen:
 - how many fewer rolls another start would need, when you forced a first-strip
   width that costs more.
 
-Below that are the starts that were tried, best first. Each shows its roll
-count, its narrowest piece and how many strips are cut lengthwise. Starts that
-are safe to hang are tagged **Fewest rolls**, **Fewest cuts** and
-**Full-width start** where they earn it. **Use** re-plans with that first-strip
+The calculated starts list the selected start first. Each shows its roll
+count, its narrowest piece and how many strips are cut lengthwise.
+**Use** re-plans with that first-strip
 width on every wall run and overrides the setting until you press **Create
 plan** again or change the setting. A start with a seam problem is marked
-**needs attention**.
+**needs attention**. Alternatives explain extra rolls or cuts compared with
+the selected layout. A strip below the recommended minimum gets an explicit
+warning and a **Use with warning** action rather than an ordinary **Use**.
 
 ## Rooms with steps, alcoves and partitions
 

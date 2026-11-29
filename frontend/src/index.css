@@ -2209,6 +2209,36 @@
 .wallpaper-purchase-table .is-sum th, .wallpaper-purchase-table .is-sum td { font-weight: 700; }
 .wallpaper-review-live .strip-table { min-width: 650px; }
 .wallpaper-starts-table { min-width: 700px; }
+.wallpaper-strategy { margin: 28px 0 32px; padding-block: 24px; border-block: 1px solid var(--rule-hair); }
+.wallpaper-strategy-intro { margin: 8px 0 16px; color: var(--ink-2); }
+.wallpaper-strategy-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; min-width: 0; margin: 0 0 12px; padding: 0; border: 0; }
+.wallpaper-strategy-choice { align-items: start; padding: 14px 12px; font-weight: 400; }
+.wallpaper-strategy-choices:disabled .wallpaper-strategy-choice { cursor: wait; }
+.wallpaper-strategy-choice input { flex: 0 0 auto; margin-top: 3px; }
+.wallpaper-strategy-choice > span { display: grid; gap: 6px; min-width: 0; }
+.wallpaper-strategy-choice b { font-size: 14px; }
+.wallpaper-strategy-choice > span > span { color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+.wallpaper-strategy-selected { margin-top: 24px; }
+.wallpaper-strategy-selected h3 { font-size: 15px; margin: 0 0 12px; }
+.wallpaper-strategy-facts { display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 0 0 8px; }
+.wallpaper-strategy-facts > div { display: flex; gap: 12px; align-items: baseline; }
+.wallpaper-strategy-facts dt { color: var(--ink-2); font-size: 13px; }
+.wallpaper-strategy-facts dd { font-size: 15px; font-weight: 700; margin: 0; }
+.wallpaper-strategy-selected > p:not(.synthetic) { margin-top: 12px; max-width: 75ch; font-size: 14px; line-height: 1.6; }
+.wallpaper-strategy > .fold { margin-top: 20px; }
+.wallpaper-starts-table tbody th { text-transform: none; letter-spacing: normal; font-family: inherit; font-size: 14px; font-weight: 400; }
+.wallpaper-starts-table tbody .is-selected { background: var(--ground-2); }
+.wallpaper-start-note, .wallpaper-start-warning { display: block; margin-top: 6px; font-size: 13px; line-height: 1.5; }
+.wallpaper-start-note { color: var(--ink-2); }
+.wallpaper-start-warning { color: var(--accent); font-weight: 600; }
+@media (max-width: 1023px) {
+  .wallpaper-strategy-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 479px) {
+  .wallpaper-strategy-choices { grid-template-columns: minmax(0, 1fr); }
+  .wallpaper-strategy-facts { display: grid; gap: 8px; }
+  .wallpaper-strategy-facts > div { justify-content: space-between; }
+}
 .wallpaper-review-live .section-rule { margin-top: 28px; }
 .wallpaper-review-live .plan-summary { margin-bottom: 28px; }
 .wallpaper-input [id^="wall-card-"], #wallpaper-input, #room-settings, #wallpaper-pricing { scroll-margin-top: calc(var(--app-nav-height, 80px) + var(--plan-steps-height, 80px) + 16px); }

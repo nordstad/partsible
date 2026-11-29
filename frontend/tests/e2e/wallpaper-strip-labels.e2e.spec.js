@@ -66,6 +66,7 @@ for (const dark of [false, true]) test(`strip IDs remain spatially identifiable 
   await (await download).saveAs(testInfo.outputPath('labelled-wall.png'));
   await page.setViewportSize({ width: 390, height: 1000 });
   const scroller = drawing.locator('.wallpaper-elevation-scroll');
+  await scroller.scrollIntoViewIfNeeded();
   expect(await scroller.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   await scroller.evaluate(node => { node.scrollLeft = node.scrollWidth; });

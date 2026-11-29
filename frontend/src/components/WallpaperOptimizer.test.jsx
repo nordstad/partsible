@@ -31,7 +31,7 @@ const openSettings = () => {
   if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button);
 };
 const openComparison = () => {
-  const button = screen.getByRole('button', { name: /^Compare starts/ });
+  const button = screen.getByRole('button', { name: /^Advanced: compare first-strip widths/ });
   if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button);
 };
 
@@ -719,7 +719,7 @@ describe('WallpaperOptimizer plan step', () => {
     });
     const warning = screen.getByText(/Your chosen edge leaves a 70 mm piece/);
     expect(warning).toHaveAttribute('role', 'status');
-    fireEvent.click(screen.getByRole('button', { name: /^Compare starts/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Advanced: compare first-strip widths/ }));
     expect(warning).toBeVisible();
   });
 
@@ -753,6 +753,28 @@ describe('WallpaperOptimizer plan step', () => {
     expect(createWallpaperPlan).toHaveBeenLastCalledWith(expect.objectContaining({ start: { wall_index: 0, first_strip_width: 331 } }));
   });
 
+  it('recalculates a visible strategy choice and commits it with the new result', async () => {
+    await openPlanStep();
+    createWallpaperPlan.mockResolvedValueOnce({ ...planFixture, start: { style: 'full_right', asked_for: false, runs: 1, full_width_runs: 0 } });
+    screen.getByRole('radio', { name: /^Full-width right/ }).focus();
+    fireEvent.click(screen.getByRole('radio', { name: /^Full-width right/ }));
+    await waitFor(() => expect(screen.getByRole('radio', { name: /^Full-width right/ })).toBeChecked());
+    expect(screen.getByRole('radio', { name: /^Full-width right/ })).toHaveFocus();
+    expect(createWallpaperPlan).toHaveBeenLastCalledWith(expect.objectContaining({ start_style: 'full_right' }));
+    expect(createWallpaperPlan.mock.calls.at(-1)[0]).not.toHaveProperty('start');
+    expect(screen.getByRole('button', { name: /^Advanced: compare first-strip widths/ })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('retains the previous result and strategy if a new strategy fails', async () => {
+    await openPlanStep();
+    createWallpaperPlan.mockRejectedValueOnce(new Error('Synthetic strategy failure'));
+    fireEvent.click(screen.getByRole('radio', { name: /^Full-width right/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Synthetic strategy failure');
+    expect(screen.getByRole('radio', { name: /^Recommended/ })).toBeChecked();
+    expect(screen.getByRole('heading', { name: 'Your wallpaper plan' })).toBeInTheDocument();
+    expect(screen.getByTestId('spare-rolls')).toHaveTextContent('5 rolls needed');
+  });
+
   it('shows how the start was chosen, what each option costs and which one is best at what', async () => {
     await openPlanStep({
       ...planFixture,
@@ -766,9 +788,9 @@ describe('WallpaperOptimizer plan step', () => {
 
     expect(screen.getByTestId('start-summary')).toHaveTextContent('1 of 2 wall runs start with a full-width strip.');
     expect(screen.getByTestId('start-options')).toHaveTextContent('B: a full-width start would leave a piece under 100 mm');
-    expect(screen.getByTestId('start-options')).toHaveTextContent('Full-width start on 1 of 2 wall runs');
-    expect(screen.getByTestId('start-options')).toHaveTextContent('5 rolls · narrowest 160 mm · 3 strips cut lengthwise');
-    expect(screen.getByTestId('start-options')).toHaveTextContent('Fewest rolls · Fewest cuts');
+    expect(screen.getByTestId('start-options')).toHaveTextContent('Recommended');
+    expect(document.querySelector('.wallpaper-strategy-facts')).toHaveTextContent('Rolls needed5Narrowest strip160 mmLengthwise cuts3');
+    expect(screen.getByTestId('start-options')).toHaveTextContent('Same roll count · 1 extra lengthwise cut');
     expect(screen.getAllByRole('button', { name: 'Use' })).toHaveLength(1);
   });
 
@@ -797,7 +819,7 @@ describe('WallpaperOptimizer plan step', () => {
     await openPlanStep();
 
     expect(screen.queryByTestId('start-summary')).not.toBeInTheDocument();
-    expect(screen.getAllByText(/narrowest 405 mm$/).length).toBeGreaterThan(0);
+    expect(document.querySelector('.wallpaper-strategy-facts')).toHaveTextContent('Narrowest strip405 mm');
   });
 
   it('creates the project when the plan is saved, with no separate create step', async () => {

@@ -31,19 +31,18 @@ const WallpaperPlanResult = ({ plan, walls, corners, closed, wallpaper, pricing,
   return <div className="wallpaper-result">
     <div className="board-plan-answer"><dl className="plan-facts">{facts.map(([label, value]) => <div className="plan-fact" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div>
     {plan.closure && !plan.closure.valid && <div className="alert-danger" role="alert">{translateWallpaperMessage(plan.closure.message, t)}</div>}
-    {!plan.start?.asked_for && ['full_left', 'full_right'].includes(plan.start?.style) && <p className="wallpaper-result-note">{t(plan.start.style === 'full_left' ? 'wallpaperFlow.startLeftHelp' : 'wallpaperFlow.startRightHelp')}</p>}
     {!plan.start?.asked_for && ['full_left', 'full_right'].includes(plan.start?.style) && plan.start.narrowest_strip < (plan.corner_quality?.minimum ?? 100) && <p className="alert-note" role="status">{t('wallpaperFlow.narrowEdge', { width: formatMillimetres(plan.start.narrowest_strip), minimum: plan.corner_quality?.minimum ?? 100 })}</p>}
     {plan.corner_quality?.smallest != null && <section data-testid="corner-quality" aria-label={t('wallpaperUi.cornerPiecesAria')}>
       <p className="synthetic">{t('wallpaperUi.smallestCorner')} <b>{mm(plan.corner_quality.smallest)}</b> {t('wallpaperUi.smallestCornerMin', { min: plan.corner_quality.minimum })}</p>
       {!!plan.corner_quality.short_corners?.length && <ul className="text-danger" role="alert">{plan.corner_quality.short_corners.map(corner => <li key={`${corner.strip}-${corner.from_wall}-${corner.to_wall}`}>{t('wallpaperUi.shortCorner', { strip: corner.strip, mm: formatMillimetres(corner.width), from: corner.from_wall, to: corner.to_wall, action: translateWallpaperMessage(corner.action, t) })}</li>)}</ul>}
     </section>}
     {(plan.warnings || []).map((message, index) => <p className="wallpaper-result-note" key={index}>{translateWallpaperMessage(message, t)}</p>)}
+    {children}
     <WallPicker walls={walls} value={wallIndex} onChange={onSelectWall} />
     <WallpaperWallDrawing key={wallIndex} wall={wall} wallIndex={wallIndex} plan={plan} wallNames={walls.map(item => item.name)} labels={labels} />
     {walls.length > 1 && <Disclosure title={t('wallpaperFlow.roomOverview')} hint={closed ? t('wallpaperUi.closedRoom') : t('wallpaperUi.openRun')} open={roomOpen} onToggle={() => setRoomOpen(value => !value)}>
       <RoomOverview walls={walls} corners={corners} closed={closed} plan={plan} activeWallIndex={wallIndex} onSelectWall={onSelectWall} />
     </Disclosure>}
-    {children}
     <Disclosure title={t('wallpaperFlow.calculationDetails')} open={detailsOpen} onToggle={() => setDetailsOpen(value => !value)}>
       <dl className="wallpaper-calculation-facts">
         {[
