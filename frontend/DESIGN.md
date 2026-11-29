@@ -628,8 +628,13 @@ project without another panel, and leads with **Open plan** using the returned I
 Projects and start-another remain quiet secondary links. Do not offer **Move to
 another project** here; moving remains in project management. On phones the
 full-width primary precedes the back link; no sticky footer, repeated result
-summary or extra completion dialog. These layout/copy refinements apply to Board
-only; shared components retain other planners' existing presentation.
+summary or extra completion dialog. **Approved Sheet save parity — 2026-11-29:**
+the same save layout, readiness, pending/error recovery and completion rules
+apply to Sheet's live planner. Its back link says **Back to the plan**, matching
+the middle step. Preserve actual sheet formats, material details, per-format
+prices and existing save/load semantics; this does not redesign saved documents
+or change stored diagrams. Shared components retain other planners' existing
+presentation.
 
 Equivalent persistence actions use **Save** for the step, **Name and save** for
 entering the save form, **Save this plan** for its heading, and **Save plan**,

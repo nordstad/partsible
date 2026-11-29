@@ -11,13 +11,12 @@ import SheetResultDisplay from './SheetResultDisplay';
 import SheetPurchaseTable from './SheetPurchaseTable';
 import PlanningReadiness from './PlanningReadiness';
 import SavePlanCard from './SavePlanCard';
-import MovePlanMenu from './MovePlanMenu';
 import ConfirmDialog from './ConfirmDialog';
 import Modal, { modalTrigger } from './Modal';
 import Loader from './Loader';
 import { ArrowLeft, ArrowRight, Plus, Tick } from './icons';
 import { useAuth } from '../contexts/AuthContext';
-import { useProjectChoice, rememberProjectChoice } from '../hooks/useProjectChoice';
+import { useProjectChoice } from '../hooks/useProjectChoice';
 import { useCatalogue } from './ProductPicker';
 import { emptySelection, selectionFromSnapshot, selectionFromLegacyMaterial } from '../utils/catalogue';
 import { materialLabel } from '../utils/materialLabel';
@@ -28,7 +27,7 @@ import { isValidSheetQuantity, MAX_SHEET_PART_QUANTITY } from '../utils/validato
 import { formatMillimetres as mm } from '../utils/measurements';
 import { focusSection } from '../utils/focusSection';
 import { focusDestination } from '../utils/focusDestination';
-import { getProjectGroups, getUserSheetProjects, getUserSettings, optimizeSheetCutting, saveSheetProject, movePlanToProject } from '../utils/api';
+import { getProjectGroups, getUserSheetProjects, getUserSettings, optimizeSheetCutting, saveSheetProject } from '../utils/api';
 
 const blankPart = id => ({ id, width: '', height: '', quantity: '', name: '' });
 const algorithmKeys = { bottom_left_fill: 'ui.bottomLeft', best_fit_2d: 'ui.bestFit', genetic_2d: 'ui.genetic', guillotine_cut: 'ui.guillotine' };
@@ -236,10 +235,12 @@ const SheetOptimizer = () => {
     if (saveRequest.current || saved || projectsStatus !== 'ready' || !result) return;
     const request = {}; saveRequest.current = request;
     const isCurrent = () => saveRequest.current === request;
+    let stage = 'project';
     setSaving(true); setSaveError(null);
     try {
       const projectGroupId = await resolve({ isCurrent });
       if (!isCurrent()) return;
+      stage = 'plan';
       const project = await saveSheetProject({
         id: saveMode === 'update' ? editingProject?.id : undefined,
         name: planName.trim(), projectGroupId, parts, stockOptions: appliedStock,
@@ -248,7 +249,7 @@ const SheetOptimizer = () => {
       });
       if (!isCurrent()) return;
       setSaved(project); setProjects(previous => saveMode === 'update' ? previous.map(item => item.id === project.id ? project : item) : [project, ...previous]);
-    } catch (error) { if (isCurrent()) setSaveError(error.message || t('auditUi.saveFailed')); }
+    } catch (error) { if (isCurrent()) setSaveError({ stage, message: error.message || t('auditUi.saveFailed') }); }
     finally { if (isCurrent()) { saveRequest.current = null; setSaving(false); } }
   };
   const submitSave = event => {
@@ -259,17 +260,7 @@ const SheetOptimizer = () => {
     if (saveMode === 'update') { setConfirmUpdate(true); return; }
     savePlan();
   };
-  const moveSavedPlan = async group => {
-    try {
-      const moved = await movePlanToProject({ ...saved, projectType: 'sheet' }, group.id);
-      setSaved(moved);
-      rememberProjectChoice(group.id);
-      return true;
-    } catch (error) {
-      setSaveError(t('projectUi.moveFailed', { message: error.message }));
-      return false;
-    }
-  };
+  const savedGroupName = saved ? groups.find(group => group.id === saved.project_group_id)?.name : null;
   const steps = [
     { label: t('workflow.parts'), reachable: true, summary: t('sheetStock.partsSummary', { count, sizes: t('sheetStock.formatCount', { count: formats.length }) }) },
     { label: t('workflow.thePlan'), reachable: !!result, summary: result ? t('workflow.sheetsSummary', { count: result.total_sheets, efficiency: result.overall_efficiency.toFixed(1) }) : '', locked: t('workflow.packsFromParts') },
@@ -342,8 +333,8 @@ const SheetOptimizer = () => {
       <div className="step-foot"><button type="button" className="btn-text" onClick={() => setStep(0)}><ArrowLeft /> {t('ui.changeParts')}</button><button type="button" className="btn-order" onClick={() => setStep(2)}>{t(saved ? 'ui.backToSave' : 'ui.nameAndSave')} <ArrowRight size={15} /></button></div>
     </div>}
     {step === 2 && result && <form className="step-view is-form board-save" onSubmit={modalTrigger(submitSave)} noValidate>
-      <div className="step-head"><div><h1 ref={saveHeading} className="step-h1" tabIndex={-1}>{t(saved ? 'workflow.planSaved' : 'workflow.saveThisPlan')}</h1><p className="step-lede">{t(saved ? 'boardSaveUi.savedIntro' : 'boardSaveUi.intro')}</p></div></div>
-      {saved ? <div className="saved-mark"><Tick /><div><h2>{saved.name}</h2><p>{t('boardSaveUi.inProject', { group: groups.find(group => group.id === saved.project_group_id)?.name || '' })}</p><MovePlanMenu groups={groups} currentGroupId={saved.project_group_id} onMove={moveSavedPlan} /></div></div>
+      <div className="step-head"><div><h1 ref={saveHeading} className="step-h1" tabIndex={-1}>{t(saved ? 'boardSaveUi.savedTitle' : 'workflow.saveThisPlan')}</h1><p className="step-lede">{t(saved ? 'boardSaveUi.savedIntro' : 'boardSaveUi.intro')}</p></div></div>
+      {saved ? <div className="saved-mark"><Tick size={16} /><div><h2>{saved.name}</h2><p>{savedGroupName ? t('boardSaveUi.inProject', { group: savedGroupName }) : t('ui.unfiled')}</p></div></div>
         : <><p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('boardUi.requiredFields')}</p><SavePlanCard id="sheet-save" nameId="plan-name" modeId="sheet-save-mode" nameLabel={t('workflow.planName')} nameTip={false}
           projectName={planName} onProjectName={setPlanName} nameError={nameError} disabled={saving}
           projectLoading={projectsStatus === 'loading'} projectError={projectsStatus === 'error'} onProjectRetry={() => setProjectLoadAttempt(value => value + 1)}
@@ -351,12 +342,12 @@ const SheetOptimizer = () => {
           status={<SectionStatus error={nameError ? t('boardSaveUi.enterName') : null} todo={projectsStatus !== 'ready' ? t('boardSaveUi.waitingForProjects') : saving ? t('common.saving') : !planName.trim() ? t('boardSaveUi.enterName') : null} done={t('boardSaveUi.ready')} />}
           editingProject={editingProject} onEditingProject={setEditingProject} saveMode={saveMode} onSaveMode={setSaveMode} userProjects={projects}
           projectGroups={groups} groupId={groupId} onGroupId={setGroupId} newName={newName} onNewName={setNewName} /></>}
-      {saveError && <div className="board-save-error alert-danger" role="alert"><h2 tabIndex={-1} ref={saveErrorHeading}>{t('boardSaveUi.saveFailed')}</h2><p>{saveError}</p>{!saved && <p>{t('boardSaveUi.retryHint')}</p>}</div>}
-      <div className="step-foot"><button type="button" className="btn-text" onClick={() => setStep(1)} disabled={saving}><ArrowLeft /> {t('workflow.backToLayout')}</button>
-        {saved ? <Link className="btn-order" to={`/sheet-cutting/plan/${encodeURIComponent(saved.id)}`}>{t('projectUi.openPlan')} <ArrowRight size={15} /></Link>
-          : <button type="submit" className="btn-order" disabled={saving || projectsStatus !== 'ready'}>{saving ? <><Loader /> {t('workflow.saving')}</> : t(saveMode === 'update' ? 'workflow.updatePlan' : 'workflow.savePlan')}</button>}</div>
-      <p className="sr-only" role="status">{saving ? t('workflow.saving') : saved ? t('workflow.planSaved') : ''}</p>
-      {saved && <p className="board-save-completion-links"><Link to="/dashboard">{t('ui.openDashboard')}</Link> · <Link to="/">{t('ui.startAnotherPlan')}</Link></p>}
+      {saveError && !saved && <div className="board-save-error alert-danger" role="alert"><h2 tabIndex={-1} ref={saveErrorHeading}>{t(saveError.stage === 'project' ? 'boardSaveUi.projectFailed' : 'boardSaveUi.saveFailed')}</h2><p>{saveError.message}</p><p>{t('boardSaveUi.retryHint')}</p></div>}
+      <div className="step-foot"><button type="button" className="btn-text" onClick={() => setStep(1)} disabled={saving}><ArrowLeft /> {t('workflow.backToPlan')}</button>
+        <div className="step-foot-act">{saved ? <Link className="btn-order" to={`/sheet-cutting/plan/${encodeURIComponent(saved.id)}`}>{t('projectUi.openPlan')} <ArrowRight size={15} /></Link>
+          : <button type="submit" className="btn-order" disabled={saving || projectsStatus !== 'ready'}>{saving ? <><Loader /> {t('common.saving')}</> : <>{t(saveError ? 'boardSaveUi.retrySave' : saveMode === 'update' ? 'workflow.updatePlan' : 'workflow.savePlan')} <ArrowRight size={15} /></>}</button>}</div></div>
+      <p className={saving ? 'board-save-pending' : 'sr-only'} role="status">{saving ? t('boardSaveUi.pending') : saved ? t('workflow.planSaved') : ''}</p>
+      {saved && <div className="board-save-links"><Link to="/dashboard" className="btn-text">{t('projects.myProjects')}</Link><Link to="/" className="btn-text">{t('ui.startAnotherPlan')}</Link></div>}
     </form>}
     <ConfirmDialog open={confirmUpdate} title={t('ui.updatePlanTitle')} message={t('ui.updatePlanConfirm', { name: editingProject?.name || planName })} confirmLabel={t('ui.updateExistingPlan')} danger={false} onConfirm={() => { setConfirmUpdate(false); savePlan(); }} onCancel={() => setConfirmUpdate(false)} />
     {loadOpen && <Modal aria-label={t('workflow.loadSavedPlan')} title={t('ui.savedPlans')} onClose={() => setLoadOpen(false)}><div className="sheet-load-plans">

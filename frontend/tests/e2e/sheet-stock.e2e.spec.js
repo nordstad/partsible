@@ -161,7 +161,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await page.getByRole('button', { name: locale.ui.nameAndSave, exact: true }).click();
       await page.locator('#plan-name').fill('Synthetic plan');
       await page.locator('button.btn-order[type=submit]').click();
-      await expect(page.getByRole('heading', { name: locale.workflow.planSaved })).toBeFocused();
+      await expect(page.getByRole('heading', { name: locale.boardSaveUi.savedTitle })).toBeFocused();
       await page.getByRole('link', { name: locale.projectUi.openPlan }).click();
       await expect(page.getByRole('heading', { name: 'Synthetic plan', exact: true })).toBeVisible();
       await expect(page.locator('.sheet-purchase-total')).toContainText('850');
