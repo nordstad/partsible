@@ -11,7 +11,7 @@ const locale = {
   sheetStock: {
     title: 'Platemateriale', sizes: 'Platestørrelser å kjøpe', addSize: 'Legg til platestørrelse',
     addStandard: 'Legg til standardstørrelse…', standardsAdded: 'Standardstørrelser lagt til', sizeAdded: '{{size}} — lagt til',
-    formatCount_one: '{{count}} tilgjengelig størrelse', formatCount_other: '{{count}} tilgjengelige størrelser',
+    formatCount_one: '{{count}} angitt platestørrelse', formatCount_other: '{{count}} angitte platestørrelser',
     changeMaterial: 'Endre materiale', details: 'Materialdetaljer', unspecified: 'Materiale ikke angitt',
     finish: 'Overflate / behandling', pricesCleared: 'Materialspesifikasjonen ble endret. Platestørrelsene ble beholdt; prisene ble fjernet.',
     thicknessChanged: 'Katalogen foreslo {{nominal}} mm; bruker {{thickness}} mm.',
@@ -934,6 +934,7 @@ Object.assign(locale, {
     fillToPlan: "Fyll ut {{fields}} for å planlegge platekappingen.",
   },
   tileForm: {
+    enterDetails: "Angi opplysninger om flaten og flisene",
     exampleHint: "Fyller inn en eksempelflate på 2400 × 1200 mm og fliser på 300 × 600 mm. Åpninger og andre innstillinger endres ikke.",
     pricesTitle: "Flispris",
     offsetRange: "Radforskyvningen må være større enn 0 % og mindre enn 100 %.",

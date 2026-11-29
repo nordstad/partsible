@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import en from '../../src/i18n/locales/en-GB.js';
+import sv from '../../src/i18n/locales/sv-SE.js';
+import nb from '../../src/i18n/locales/nb-NO.js';
 
 const appearance = locator => locator.evaluate(element => {
   const style = getComputedStyle(element), marker = getComputedStyle(element, '::before');
@@ -45,6 +48,12 @@ for (const language of ['en-GB', 'sv-SE', 'nb-NO']) {
         const sheetCount = page.locator('#sheet-stock .sec-card-status');
         const sheetParts = page.locator('#sheet-parts .sec-card-status');
         await expect(sheetCount).toHaveClass(/is-neutral/);
+        const locale = { 'en-GB': en, 'sv-SE': sv, 'nb-NO': nb }[language];
+        await expect(sheetCount).toHaveText(locale.sheetStock.formatCount_one.replace('{{count}}', '1'));
+        await page.getByRole('button', { name: locale.sheetStock.addSize, exact: true }).click();
+        await page.locator('#sheet-width-sheet_2').fill('1000');
+        await page.locator('#sheet-height-sheet_2').fill('1200');
+        await expect(sheetCount).toHaveText(locale.sheetStock.formatCount_other.replace('{{count}}', '2'));
         expect(await appearance(sheetCount)).toEqual(neutral);
         expect(await appearance(sheetParts)).toEqual(missing);
         await page.evaluate(() => document.fonts.ready);

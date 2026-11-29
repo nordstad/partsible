@@ -11,7 +11,7 @@ const locale = {
   sheetStock: {
     title: 'Sheet stock', sizes: 'Available sizes to buy', addSize: 'Add sheet size',
     addStandard: 'Add standard size…', standardsAdded: 'Standard sizes added', sizeAdded: '{{size}} — added',
-    formatCount_one: '{{count}} available size', formatCount_other: '{{count}} available sizes',
+    formatCount_one: '{{count}} sheet size entered', formatCount_other: '{{count}} sheet sizes entered',
     changeMaterial: 'Change material', details: 'Material details', unspecified: 'Material not specified',
     finish: 'Finish / treatment', pricesCleared: 'Material specification changed. Sheet sizes kept; prices cleared.',
     thicknessChanged: 'Catalogue suggested {{nominal}} mm; using {{thickness}} mm.',
@@ -848,6 +848,7 @@ Object.assign(locale, {
     fillToPlan: "Fill in {{fields}} to plan the sheet cuts.",
   },
   tileForm: {
+    enterDetails: "Enter surface and tile details",
     exampleHint: "Fills a sample 2400 × 1200 mm surface and 300 × 600 mm tiles. Openings and other settings are unchanged.",
     pricesTitle: "Tile price",
     offsetRange: "Row offset must be greater than 0% and less than 100%.",

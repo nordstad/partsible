@@ -11,7 +11,7 @@ const locale = {
   sheetStock: {
     title: 'Skivmaterial', sizes: 'Skivstorlekar att köpa', addSize: 'Lägg till skivstorlek',
     addStandard: 'Lägg till standardstorlek…', standardsAdded: 'Standardstorlekar tillagda', sizeAdded: '{{size}} — tillagd',
-    formatCount_one: '{{count}} tillgänglig storlek', formatCount_other: '{{count}} tillgängliga storlekar',
+    formatCount_one: '{{count}} angiven skivstorlek', formatCount_other: '{{count}} angivna skivstorlekar',
     changeMaterial: 'Ändra material', details: 'Materialdetaljer', unspecified: 'Material ej angivet',
     finish: 'Yta / behandling', pricesCleared: 'Materialspecifikationen ändrades. Skivstorlekar behölls; priser rensades.',
     thicknessChanged: 'Katalogen föreslog {{nominal}} mm; använder {{thickness}} mm.',
@@ -936,6 +936,7 @@ Object.assign(locale, {
     fillToPlan: "Fyll i {{fields}} för att planera skivkapningen.",
   },
   tileForm: {
+    enterDetails: "Ange uppgifter om ytan och plattorna",
     exampleHint: "Fyller i en exempelyta på 2400 × 1200 mm och plattor på 300 × 600 mm. Öppningar och övriga inställningar ändras inte.",
     pricesTitle: "Plattpris",
     offsetRange: "Radförskjutningen måste vara större än 0 % och mindre än 100 %.",

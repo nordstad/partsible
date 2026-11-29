@@ -513,6 +513,8 @@ it('retains optional prices across disclosure toggles without changing the solve
 
 it('starts geometry empty and focuses the first measurement instead of calculating demo inputs', async () => {
   render(<MemoryRouter><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+  expect(document.querySelector('.plan-step-btn')).toHaveTextContent(i18n.t('tileForm.enterDetails'));
+  expect(document.querySelector('.plan-step-btn')).not.toHaveTextContent('—');
   for (const id of ['tile-surface-width', 'tile-surface-height', 'tile-width', 'tile-height']) {
     expect(document.getElementById(id)).toHaveValue(null);
     expect(document.getElementById(id)).not.toHaveAttribute('aria-invalid');

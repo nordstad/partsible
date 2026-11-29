@@ -52,6 +52,8 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
         await expect(page.locator('#language-select')).toHaveValue(language);
         if (dark) await page.getByRole('button', { name: locale.common.nightEdition }).click();
         await page.evaluate(() => document.fonts.ready);
+        await expect(page.locator('.plan-step-btn').first()).toContainText(locale.tileForm.enterDetails);
+        await expect(page.locator('.plan-step-btn').first()).not.toContainText('—');
         for (const id of ['tile-surface-width', 'tile-surface-height', 'tile-width', 'tile-height']) {
           await expect(page.locator(`#${id}`)).toHaveValue('');
           await expect(page.locator(`#${id}`)).not.toHaveAttribute('aria-invalid');
@@ -62,6 +64,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
         await page.getByRole('button', { name: locale.workflow.tryExample, exact: true }).click();
         await expect(page.locator('#tile-surface-width')).toHaveValue('2400');
         await expect(page.locator('#tile-height')).toHaveValue('600');
+        await expect(page.locator('.plan-step-btn').first()).not.toContainText(locale.tileForm.enterDetails);
         const content = await page.locator('.cat-body').evaluate(element => {
           const box = element.getBoundingClientRect(), style = getComputedStyle(element);
           return { left: box.left + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight) };

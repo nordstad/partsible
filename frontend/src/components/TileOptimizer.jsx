@@ -446,7 +446,7 @@ const TileOptimizer = () => {
       reachable: true,
       summary: surfaceWrong || cutoutsWrong || tileWrong || jointWrong || guardWrong
         ? t('workflow.someFieldsNeedFixing')
-        : surfaceSummary,
+        : hasErrors ? t('tileForm.enterDetails') : surfaceSummary,
     },
     {
       label: t('workflow.layout'),

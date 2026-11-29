@@ -452,8 +452,10 @@ Tile Surface/input uses full-width stacked sections, disclosures and planning
 readiness, not Board's parts/stock columns. Group each width/height pair in a
 compact two-column grid; surface, tile and joint/perimeter measurements remain
 paired on phones.
-New Tile surface and tile width/height fields start empty. Sample geometry is
-never an implicit default or placeholder: the quiet **Try an example** action
+New Tile surface and tile width/height fields start empty. The Surface step
+summary prompts for input until complete; never format missing measurements as
+a string of dashes, units or partial geometry. Sample geometry is never an
+implicit default or placeholder: the quiet **Try an example** action
 explicitly fills a 2400 × 1200 mm surface and 300 × 600 mm tiles. Its associated
 information tip explains the sample and that openings, material, prices and
 other settings stay unchanged. Loading the example retires completed/pending
@@ -791,7 +793,9 @@ with route-specific text or badge styling. Use the approved Archivo 600,
 amber-tinted missing-input guidance, green-tinted completion, neutral outlined
 counts without a checkmark, and revision-red errors. Counts describe available
 stock, not verification or completion. `SectionStatus neutral` renders both
-Board's lengths count and Sheet's available-size count. Labels remain localized
+Board's lengths count and Sheet's entered-size count. Sheet says **1 sheet size
+entered** / **2 sheet sizes entered**, not "available": it counts entered rows,
+not supplier availability or the quantity to buy. Labels remain localized
 and task-specific; long labels wrap on phones with no clipped text.
 The shared amber attention tokens are `--planner-attention`, `-bg` and `-line`:
 day `#755015` / `#fff4d9` / `#a5813d`, night
