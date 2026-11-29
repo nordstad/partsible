@@ -9,6 +9,8 @@ import {
   getUserSheetProjects,
   getUserSettings,
   optimizeSheetCutting,
+  saveSheetProject,
+  createProjectGroup,
 } from '../utils/api';
 import { resetCatalogueCache } from '../utils/catalogue';
 
@@ -18,6 +20,9 @@ vi.mock('../utils/api', () => ({
   getUserSheetProjects: vi.fn(),
   getUserSettings: vi.fn(),
   optimizeSheetCutting: vi.fn(),
+  saveSheetProject: vi.fn(),
+  createProjectGroup: vi.fn(),
+  movePlanToProject: vi.fn(),
 }));
 
 vi.mock('../contexts/AuthContext', () => ({
@@ -60,7 +65,7 @@ beforeEach(() => {
     total_waste_area: 100,
     overall_efficiency: 50,
     algorithm_used: 'best_fit_2d',
-    sheets: [],
+    sheets: [{ sheet_width: 1200, sheet_height: 2500, efficiency: 50, parts_count: 1, parts: [] }],
   });
 });
 
@@ -89,6 +94,7 @@ it('restores a saved sheet plan addressed by the edit query', async () => {
   expect(screen.getByDisplayValue('1200')).toBeInTheDocument();
   expect(screen.getByDisplayValue('2400')).toBeInTheDocument();
   expect(screen.getByDisplayValue('3')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Prices & optimisation/ }));
   expect(screen.getByLabelText(/^Price per sheet · NOK/)).toHaveValue(650);
 });
 
@@ -97,7 +103,7 @@ it('starts empty and loads named example parts on request', async () => {
   renderSheetOptimizer({ loadExample: false, initialEntries: ['/sheet-cutting'] });
 
   expect(screen.queryByDisplayValue('800')).not.toBeInTheDocument();
-  expect(screen.getByText(/Add the parts you need/i)).toBeInTheDocument();
+  expect(screen.getByLabelText('Part width in millimetres, item 1')).toHaveValue(null);
   fireEvent.click(screen.getByRole('button', { name: /example|exempel|eksempel/i }));
 
   expect(screen.getByDisplayValue('800')).toBeInTheDocument();
@@ -111,9 +117,9 @@ it('steps sheet and part dimensions in whole millimetres', () => {
 
   const dimensions = [
     ...screen.getAllByLabelText(/Part width in millimetres/i),
-    screen.getByLabelText('Width (mm)'),
+    screen.getByLabelText(/Sheet width in millimetres/),
     ...screen.getAllByLabelText(/Part height in millimetres/i),
-    screen.getByLabelText('Height (mm)'),
+    screen.getByLabelText(/Sheet height in millimetres/),
     document.getElementById('sheet-thickness'),
   ];
 
@@ -124,8 +130,8 @@ it('uses compact controls for sheet dimensions', () => {
   window.history.replaceState({}, '', '/sheet-cutting');
   renderSheetOptimizer();
 
-  expect(screen.getByLabelText('Width (mm)')).toHaveClass('dimension-input');
-  expect(screen.getByLabelText('Height (mm)')).toHaveClass('dimension-input');
+  expect(screen.getByLabelText(/Sheet width in millimetres/)).toHaveClass('dimension-input');
+  expect(screen.getByLabelText(/Sheet height in millimetres/)).toHaveClass('dimension-input');
   expect(document.getElementById('sheet-thickness')).toHaveClass('dimension-input');
 });
 
@@ -161,7 +167,7 @@ it.each(['1.5', '0', '-1', '1001', '', '1e309'])('blocks sheet quantity %j even 
   renderSheetOptimizer();
   const quantity = screen.getByLabelText('Quantity, item 1');
   fireEvent.change(quantity, { target: { value } });
-  await waitFor(() => expect(screen.getByRole('button', { name: /plan the sheet cuts/i })).toBeDisabled());
+  expect(screen.getByRole('button', { name: /plan the sheet cuts/i })).toBeEnabled();
   fireEvent.submit(quantity.closest('form'));
   expect(optimizeSheetCutting).not.toHaveBeenCalled();
   expect(quantity).toHaveValue(value === '' || !Number.isFinite(Number(value)) ? null : Number(value));
@@ -176,7 +182,10 @@ it.each(['1', '1000', '1e2'])('keeps valid sheet quantity %j in the summary and 
   fireEvent.submit(quantity.closest('form'));
   await waitFor(() => expect(optimizeSheetCutting).toHaveBeenCalledWith(
     expect.arrayContaining([expect.objectContaining({ quantity: value })]),
-    '1200', '2500', '3', '', undefined, true,
+    null, null, '3', '', undefined, true, expect.objectContaining({
+      available_sheet_formats: [{ id: 'sheet_1', width: 1200, height: 2500 }],
+      optimization_goal: 'waste',
+    }),
   ));
 });
 
@@ -185,12 +194,14 @@ it('shows the sheet material cost using the configured VAT basis', async () => {
   renderSheetOptimizer();
 
   fireEvent.change(document.getElementById('sheet-thickness'), { target: { value: '18' } });
+  fireEvent.click(screen.getByRole('button', { name: /Prices & optimisation/ }));
   fireEvent.change(screen.getByLabelText(/^Price per sheet · SEK/), { target: { value: '250' } });
   const pack = screen.getByRole('button', { name: /plan the sheet cuts/i });
   await waitFor(() => expect(pack).not.toBeDisabled());
   fireEvent.click(pack);
 
-  expect(await screen.findByText('250.00 SEK · including VAT (25%)')).toBeInTheDocument();
+  expect(await screen.findByText('Total: 250.00 SEK')).toBeInTheDocument();
+  expect(screen.getByText('including VAT (25%)')).toBeInTheDocument();
 });
 
 it('reruns restored rows without collapsing identical names', async () => {
@@ -228,12 +239,13 @@ it('reruns restored rows without collapsing identical names', async () => {
       { id: 'row-a', name: 'Shelf', width: '400', height: '200', quantity: '2' },
       { id: 'row-b', name: 'Shelf', width: '600', height: '300', quantity: '1' },
     ],
-    '1200',
-    '2400',
+    null,
+    null,
     '3',
-    'plywood',
+    expect.stringContaining('18 mm'),
     undefined,
     true,
+    expect.objectContaining({ available_sheet_formats: [{ id: 'sheet_1', width: 1200, height: 2400 }] }),
   ));
 });
 
@@ -247,19 +259,18 @@ it('defaults to 10 mm and treats a cleared sheet thickness as missing', () => {
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Thickness (mm)')).not.toHaveClass('form-input-error');
   expect(screen.getByLabelText('Thickness (mm)')).toHaveAttribute('aria-required', 'true');
-  expect(screen.getByText('1 required field empty: Thickness')).toBeInTheDocument();
-  expect(screen.getByText('Fill in Thickness to plan the sheet cuts.')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Go to Sheet' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /plan the sheet cuts/i })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /Check thickness and cut width/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /plan the sheet cuts/i })).toBeEnabled();
 });
 
-it('explains why sheet planning is disabled when thickness is missing', async () => {
+it('offers an actionable missing-parts recovery rather than a disabled planning button', async () => {
   window.history.replaceState({}, '', '/sheet-cutting');
   renderSheetOptimizer({ loadExample: false, initialEntries: ['/sheet-cutting'] });
 
-  expect(screen.getByRole('button', { name: /plan the sheet cuts/i })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /plan the sheet cuts/i })).toBeEnabled();
   expect(screen.queryByText(/enter the sheet thickness before planning/i)).not.toBeInTheDocument();
-  expect(screen.getByText(/Add the parts you need/i)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Complete the required part measurements/ }));
+  await waitFor(() => expect(screen.getByLabelText('Part width in millimetres, item 1')).toHaveFocus());
 });
 
 it.each([
@@ -273,16 +284,12 @@ it.each([
   try {
     renderSheetOptimizer();
     expect(translate).not.toHaveBeenCalledWith('ui.fixLines', expect.objectContaining({ kind: expect.anything() }));
-    const strategy = screen.getByRole('button', { name: new RegExp(i18n.t('ui.packingStrategy')) });
-    expect(strategy).toHaveTextContent(`${i18n.t('ui.allowRotation')}: ${i18n.t('ui.rotationAllowed')}`);
+    const strategy = screen.getByRole('button', { name: /Prices & optimisation/ });
     fireEvent.click(strategy);
-    fireEvent.change(screen.getByLabelText(i18n.t('ui.algorithm')), { target: { value: algorithm } });
-    expect(strategy).toHaveTextContent(i18n.t(labelKey));
-    expect(screen.queryByText(i18n.t('ui.rotationDescription'))).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: i18n.t('ui.moreInfo', { label: i18n.t('ui.allowRotation') }) }));
-    expect(screen.getByRole('tooltip')).toHaveTextContent(i18n.t('ui.rotationDescription'));
+    fireEvent.change(screen.getByLabelText(i18n.t('ui.packingStrategy')), { target: { value: algorithm } });
+    expect(screen.getByText(i18n.t('ui.rotationDescription'))).toBeVisible();
     fireEvent.click(screen.getByRole('checkbox'));
-    expect(strategy).toHaveTextContent(`${i18n.t('ui.allowRotation')}: ${i18n.t('ui.rotationOff')}`);
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
     optimizeSheetCutting.mockResolvedValue({
       total_sheets: 1,
       total_waste_area: 100,
@@ -295,7 +302,7 @@ it.each([
     await waitFor(() => expect(pack).not.toBeDisabled());
     fireEvent.click(pack);
     await screen.findByRole('heading', { name: i18n.t('workflow.yourSheetLayout') });
-    expect(screen.getByText(i18n.t(labelKey))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(i18n.t(labelKey).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument();
   } finally {
     translate.mockRestore();
   }
@@ -321,12 +328,12 @@ it('fills in a product\'s thickness when it is picked and takes its standard she
   renderSheetOptimizer();
   expect(document.getElementById('sheet-thickness')).toHaveValue(10);
 
-  const box = screen.getByRole('combobox', { name: 'Product' });
+  const box = screen.getByRole('combobox', { name: 'Material' });
   fireEvent.focus(box);
   fireEvent.change(box, { target: { value: 'plywood 15' } });
   fireEvent.mouseDown(await screen.findByRole('option', { name: /^Plywood 15 mm/ }));
   expect(document.getElementById('sheet-thickness')).toHaveValue(15);
-  fireEvent.click(screen.getByRole('button', { name: /1.200 × 2.400 mm/ }));
+  fireEvent.change(screen.getByLabelText('Add standard size…'), { target: { value: '0' } });
 
   expect(document.getElementById('sheet-thickness')).toHaveValue(15);
   expect(screen.getByDisplayValue('2400')).toBeInTheDocument();
@@ -335,7 +342,11 @@ it('fills in a product\'s thickness when it is picked and takes its standard she
   fireEvent.click(pack);
 
   await waitFor(() => expect(optimizeSheetCutting).toHaveBeenCalled());
-  expect(optimizeSheetCutting.mock.calls[0].slice(1, 5)).toEqual(['1200', '2400', '3', 'Plywood 15 mm']);
+  expect(optimizeSheetCutting.mock.calls[0][7].available_sheet_formats).toEqual([
+    { id: 'sheet_1', width: 1200, height: 2500 },
+    { id: 'sheet_2', width: 1200, height: 2400 },
+  ]);
+  expect(optimizeSheetCutting.mock.calls[0][4]).toBe('Plywood · 15 mm');
 });
 
 it('restores the product a sheet plan was saved with', async () => {
@@ -365,5 +376,94 @@ it('restores the product a sheet plan was saved with', async () => {
   );
 
   await screen.findByDisplayValue('400');
-  expect(screen.getByTestId('product-summary')).toHaveTextContent('Plywood 15 mm');
+  expect(screen.getByRole('heading', { name: 'Plywood · 15 mm' })).toBeInTheDocument();
+});
+
+it('uses actual thickness above all formats and disables already-added catalogue sizes', async () => {
+  getCatalogue.mockResolvedValue({ data: catalogue, etag: '"x"' });
+  renderSheetOptimizer();
+  const search = screen.getByRole('combobox', { name: 'Material' });
+  fireEvent.change(search, { target: { value: 'plywood 15' } });
+  fireEvent.mouseDown(await screen.findByRole('option', { name: /^Plywood 15 mm/ }));
+  fireEvent.change(screen.getByLabelText('Add standard size…'), { target: { value: '0' } });
+  expect(screen.getByRole('option', { name: /mm — added$/ })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Thickness (mm)'), { target: { value: '12' } });
+  expect(screen.getByRole('heading', { name: 'Plywood · 12 mm' })).toBeInTheDocument();
+  expect(screen.getByDisplayValue('2500')).toBeInTheDocument();
+  expect(screen.getByDisplayValue('2400')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Material details/ }));
+  expect(screen.queryByText(/why.*material|source\/availability/i)).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText(/^Grade/), { target: { value: 'BB/BB' } });
+  expect(screen.getByText('BB/BB')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /plan the sheet cuts/i }));
+  await waitFor(() => expect(optimizeSheetCutting).toHaveBeenCalled());
+  expect(optimizeSheetCutting.mock.calls[0][4]).toBe('Plywood · 12 mm · BB/BB');
+});
+
+it('keeps lowest cost selected while requiring a positive price for every format', async () => {
+  renderSheetOptimizer();
+  fireEvent.click(screen.getByRole('button', { name: 'Add sheet size' }));
+  fireEvent.change(screen.getByLabelText('Sheet width in millimetres, size 2'), { target: { value: '1000' } });
+  fireEvent.change(screen.getByLabelText('Sheet height in millimetres, size 2'), { target: { value: '1200' } });
+  fireEvent.click(screen.getByRole('button', { name: /Prices & optimisation/ }));
+  fireEvent.click(screen.getByRole('radio', { name: /Lowest cost/ }));
+  fireEvent.click(screen.getByRole('button', { name: /plan the sheet cuts/i }));
+  expect(optimizeSheetCutting).not.toHaveBeenCalled();
+  const prices = screen.getAllByLabelText(/^Price per sheet/);
+  await waitFor(() => expect(prices[0]).toHaveFocus());
+  fireEvent.change(prices[0], { target: { value: '500' } });
+  fireEvent.change(prices[1], { target: { value: '350' } });
+  fireEvent.click(screen.getByRole('button', { name: /plan the sheet cuts/i }));
+  await waitFor(() => expect(optimizeSheetCutting).toHaveBeenCalled());
+  expect(optimizeSheetCutting.mock.calls[0][7]).toMatchObject({ optimization_goal: 'cost', available_sheet_formats: [
+    { width: 1200, height: 2500, price_per_sheet: 500 },
+    { width: 1000, height: 1200, price_per_sheet: 350 },
+  ] });
+});
+
+it('ignores an in-flight result after its physical inputs change', async () => {
+  let finish;
+  optimizeSheetCutting.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+  renderSheetOptimizer();
+  fireEvent.click(screen.getByRole('button', { name: /plan the sheet cuts/i }));
+  fireEvent.change(screen.getByLabelText(/Sheet width in millimetres/), { target: { value: '1300' } });
+  await finish({ total_sheets: 99, overall_efficiency: 50, sheets: [] });
+  expect(screen.queryByRole('heading', { name: /Your sheet layout/ })).not.toBeInTheDocument();
+  expect(screen.getByLabelText(/Sheet width in millimetres/)).toHaveValue(1300);
+});
+
+it('clears inherited prices on a thickness change without changing stock or the cost goal', async () => {
+  renderSheetOptimizer();
+  fireEvent.click(screen.getByRole('button', { name: /Prices & optimisation/ }));
+  fireEvent.click(screen.getByRole('radio', { name: /Lowest cost/ }));
+  fireEvent.change(screen.getByLabelText(/^Price per sheet/), { target: { value: '500' } });
+  fireEvent.change(screen.getByLabelText('Thickness (mm)'), { target: { value: '18' } });
+  expect(screen.getByLabelText(/^Price per sheet/)).toHaveValue(null);
+  expect(screen.getByRole('radio', { name: /Lowest cost/ })).toBeChecked();
+  expect(screen.getByLabelText(/Sheet width in millimetres/)).toHaveValue(1200);
+});
+
+it('guards rapid save submissions before project creation and locks editable fields until completion', async () => {
+  let finishGroup, finishSave;
+  createProjectGroup.mockReturnValue(new Promise(resolve => { finishGroup = resolve; }));
+  saveSheetProject.mockReturnValue(new Promise(resolve => { finishSave = resolve; }));
+  renderSheetOptimizer();
+  fireEvent.click(screen.getByRole('button', { name: /plan the sheet cuts/i }));
+  fireEvent.click(await screen.findByRole('button', { name: /Name & save|Name and save/i }));
+  const name = screen.getByLabelText(/Plan name/);
+  fireEvent.change(name, { target: { value: 'Synthetic plan' } });
+  const form = name.closest('form');
+  fireEvent.submit(form);
+  fireEvent.submit(form);
+  expect(createProjectGroup).toHaveBeenCalledTimes(1);
+  expect(name).toBeDisabled();
+  await finishGroup({ id: 'synthetic-group', name: 'Synthetic plan' });
+  await waitFor(() => expect(saveSheetProject).toHaveBeenCalledTimes(1));
+  fireEvent.submit(form);
+  expect(saveSheetProject).toHaveBeenCalledTimes(1);
+  expect(saveSheetProject.mock.calls[0][0]).toMatchObject({
+    stockOptions: { available_sheet_formats: [{ width: 1200, height: 2500 }] },
+  });
+  await finishSave({ id: 'synthetic-plan', name: 'Synthetic plan', project_group_id: 'synthetic-group' });
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Plan saved' })).toHaveFocus());
 });

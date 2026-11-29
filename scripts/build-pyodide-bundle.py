@@ -52,6 +52,7 @@ MODULES = (
     "partsible/services.py",
     "partsible/sheet_optimization.py",
     "partsible/sheet_services.py",
+    "partsible/sheet_stock.py",
     "partsible/sheet_visualization.py",
     "partsible/step_cutlist.py",
     "partsible/step_policy.py",

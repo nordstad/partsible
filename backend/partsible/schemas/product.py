@@ -36,5 +36,6 @@ class ProductSnapshot(BaseModel):
     formats: list[SheetFormat] = Field(default_factory=list, max_length=30)
     sources: list[str] = Field(default_factory=list, max_length=10)
     details: ProductDetails = Field(default_factory=ProductDetails)
+    detail_labels: dict[str, str] = Field(default_factory=dict, max_length=5)
     suggested: bool = False
     from_model: bool = False

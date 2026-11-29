@@ -163,8 +163,9 @@ class UserSheetProject(SQLModel, table=True):
 
     name: str
     parts_data: str  # JSON array of sheet parts: width, height, quantity, name, id
-    sheet_width: float
-    sheet_height: float
+    sheet_width: float | None = None
+    sheet_height: float | None = None
+    stock_options: str | None = None
     kerf_width: float
     material_type: str = Field(default="plywood")
     sheet_thickness: float = Field(default=0)

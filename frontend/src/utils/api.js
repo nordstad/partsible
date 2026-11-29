@@ -3,6 +3,7 @@ import { normalizeBoardParts } from './boardParts';
 import { isValidSheetQuantity, MAX_SHEET_PART_QUANTITY } from './validators';
 import { resolveCatalogueCountry } from './catalogueChoice';
 import { readMillimetres } from './measurementInput';
+import { serializeStockOptions } from './sheetStock';
 import { createLocalTransport } from '../runtime/localTransport';
 
 /*
@@ -382,15 +383,19 @@ export const getSheetProject = async (id) => {
 };
 
 export const saveSheetProject = async ({
-  id, name, projectGroupId, parts, sheetWidth, sheetHeight, sheetThickness = 0, kerfWidth, materialType, product = null, algorithm, allowRotation, result, pricing,
+  id, name, projectGroupId, parts, sheetWidth, sheetHeight, sheetThickness = 0, kerfWidth, materialType, product = null, algorithm, allowRotation, result, pricing, stockOptions,
 }) => {
   try {
     const payload = {
       name,
       project_group_id: projectGroupId || null,
       parts_data: normalizeSheetParts(parts),
-      sheet_width: readMillimetres(sheetWidth, 100, 10000),
-      sheet_height: readMillimetres(sheetHeight, 100, 10000),
+      ...(stockOptions ? {
+        sheet_width: null, sheet_height: null, stock_options: serializeStockOptions(stockOptions),
+      } : {
+        sheet_width: readMillimetres(sheetWidth, 100, 10000),
+        sheet_height: readMillimetres(sheetHeight, 100, 10000),
+      }),
       sheet_thickness: readMillimetres(sheetThickness),
       kerf_width: readMillimetres(kerfWidth, 1, 50),
       material_type: materialType,
@@ -764,13 +769,15 @@ export const optimizeCutting = async (parts, boards, sawKerf, costData = null) =
   }
 };
 
-export const optimizeSheetCutting = async (parts, sheetWidth, sheetHeight, kerfWidth, materialType, algorithm, allowRotation) => {
+export const optimizeSheetCutting = async (parts, sheetWidth, sheetHeight, kerfWidth, materialType, algorithm, allowRotation, stockOptions) => {
   const payload = {
     parts: serializeSheetParts(parts),
-    sheet_width: readMillimetres(sheetWidth, 100, 10000),
-    sheet_height: readMillimetres(sheetHeight, 100, 10000),
+    ...(stockOptions ? serializeStockOptions(stockOptions) : {
+      sheet_width: readMillimetres(sheetWidth, 100, 10000),
+      sheet_height: readMillimetres(sheetHeight, 100, 10000),
+    }),
     kerf_width: readMillimetres(kerfWidth, 1, 50),
-    material_type: materialType || 'plywood',
+    material_type: stockOptions ? materialType || '' : materialType || 'plywood',
     algorithm: algorithm || undefined,
     allow_rotation: allowRotation !== false
   };

@@ -10,9 +10,11 @@ this module with it blocked.
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationInfo, model_validator
 
+from partsible.measurement_inputs import check_inputs
 from partsible.schemas.product import ProductSnapshot
+from partsible.schemas.sheet import SheetStockOptions
 
 # `auto` follows the language (decided by the client); the rest pick a catalogue.
 CatalogueChoice = Literal["auto", "SE", "NO", "generic"]
@@ -61,8 +63,9 @@ class CreateSheetProjectRequest(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     project_group_id: UUID | None = None
     parts_data: list
-    sheet_width: float
-    sheet_height: float
+    sheet_width: float | None = None
+    sheet_height: float | None = None
+    stock_options: SheetStockOptions | None = None
     kerf_width: float
     material_type: str = "plywood"
     sheet_thickness: float = 0
@@ -72,6 +75,19 @@ class CreateSheetProjectRequest(BaseModel):
     pricing: dict | None = None
     product: ProductSnapshot | None = None
 
+    @model_validator(mode="after")
+    def validate_sheet_stock(self, info: ValidationInfo):
+        if self.stock_options is not None:
+            if "material_type" not in self.model_fields_set:
+                self.material_type = ""
+            if self.sheet_width is not None or self.sheet_height is not None:
+                raise ValueError("Use stock options or a single sheet size, not both")
+            if not (info.context or {}).get("stored_record"):
+                check_inputs(self.stock_options.model_dump())
+        elif self.sheet_width is None or self.sheet_height is None:
+            raise ValueError("Provide stock options or a complete sheet size")
+        return self
+
 
 class UpdateSheetProjectRequest(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
@@ -79,6 +95,7 @@ class UpdateSheetProjectRequest(BaseModel):
     parts_data: list | None = None
     sheet_width: float | None = None
     sheet_height: float | None = None
+    stock_options: SheetStockOptions | None = None
     kerf_width: float | None = None
     material_type: str | None = None
     sheet_thickness: float | None = None
@@ -87,6 +104,27 @@ class UpdateSheetProjectRequest(BaseModel):
     optimization_result: dict | None = None
     pricing: dict | None = None
     product: ProductSnapshot | None = None
+
+    @model_validator(mode="after")
+    def validate_sheet_stock(self, info: ValidationInfo):
+        if self.stock_options is not None:
+            if self.sheet_width is not None or self.sheet_height is not None:
+                raise ValueError("Use stock options or a single sheet size, not both")
+            if not (info.context or {}).get("stored_record"):
+                check_inputs(self.stock_options.model_dump())
+        else:
+            if any(
+                field in self.model_fields_set and getattr(self, field) is None
+                for field in ("sheet_width", "sheet_height")
+            ):
+                raise ValueError("A single sheet size needs both dimensions")
+            if "stock_options" in self.model_fields_set and (
+                self.sheet_width is None or self.sheet_height is None
+            ):
+                raise ValueError(
+                    "Provide a complete sheet size to replace stock options"
+                )
+        return self
 
 
 class CreateTileProjectRequest(BaseModel):

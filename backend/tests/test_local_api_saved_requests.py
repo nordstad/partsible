@@ -122,6 +122,66 @@ def test_a_partial_update_returns_only_what_was_sent():
     assert body == {"values": {"name": "Renamed", "project_group_id": None}}
 
 
+def test_mixed_sheet_save_round_trips_without_a_fictional_universal_size(
+    client, headers
+):
+    payload = {
+        "name": "Mixed cabinet",
+        "parts_data": [],
+        "kerf_width": 3,
+        "sheet_width": None,
+        "sheet_height": None,
+        "material_type": "",
+        "stock_options": {
+            "available_sheet_formats": [
+                {"id": "a", "width": 1200, "height": 2500, "price_per_sheet": 500},
+                {"id": "b", "width": 1000, "height": 1200, "price_per_sheet": 350},
+            ],
+            "optimization_goal": "cost",
+            "pricing": {"currency": "NOK"},
+        },
+    }
+    response = client.post(ENDPOINTS["sheet"], json=payload, headers=headers)
+    assert response.status_code == 200, response.text
+    saved = response.json()
+    status, local = call("sheet", "create", payload)
+    assert status == 200
+    assert saved["stock_options"] == local["values"]["stock_options"]
+    loaded = client.get(f"/api/sheet-projects/{saved['id']}", headers=headers).json()
+    assert loaded["sheet_width"] is loaded["sheet_height"] is None
+    assert loaded["stock_options"] == saved["stock_options"]
+    renamed = client.put(
+        f"/api/sheet-projects/{saved['id']}", json={"name": "Renamed"}, headers=headers
+    ).json()
+    assert renamed["stock_options"] == saved["stock_options"]
+    assert renamed["material_type"] == ""
+    partial = client.put(
+        f"/api/sheet-projects/{saved['id']}",
+        json={"sheet_width": 1500},
+        headers=headers,
+    )
+    assert partial.status_code == 422
+    scalar = client.put(
+        f"/api/sheet-projects/{saved['id']}",
+        json={"sheet_width": 1500, "sheet_height": 3000},
+        headers=headers,
+    )
+    assert scalar.status_code == 200
+    assert scalar.json()["stock_options"] is None
+
+
+def test_converting_a_legacy_sheet_plan_clears_scalar_dimensions(client, headers):
+    saved = client.post(ENDPOINTS["sheet"], json=SHEET, headers=headers).json()
+    options = {"available_sheet_formats": [{"id": "a", "width": 1000, "height": 1200}]}
+    response = client.put(
+        f"/api/sheet-projects/{saved['id']}",
+        json={"stock_options": options},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["sheet_width"] is response.json()["sheet_height"] is None
+
+
 @pytest.mark.parametrize("kind", ["board", "sheet", "tile", "wallpaper"])
 @pytest.mark.parametrize(
     "change",

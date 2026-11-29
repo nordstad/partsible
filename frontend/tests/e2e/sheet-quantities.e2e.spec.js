@@ -40,7 +40,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       const total = page.locator('tr.is-sum td').nth(2);
       for (const value of ['1.5', '0', '-1', '1001', '']) {
         await quantity.fill(value);
-        await expect(plan).toBeDisabled();
+        await expect(plan).toBeEnabled();
         await expect(total).toHaveText('6');
         if (value && value !== '1001') {
           await expect(page.getByRole('alert')).toHaveText(locale.validation.positiveQuantity);
@@ -48,7 +48,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
         await quantity.press('Enter');
         // Also exercise the custom submit guard independently of button eligibility.
         await quantity.evaluate((input) => input.form.requestSubmit());
-        await expect(plan).toBeDisabled();
+        await expect(plan).toBeEnabled();
         expect(requests).toEqual([]);
       }
       for (const value of ['1', '1000', '1e2']) {

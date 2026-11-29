@@ -25,8 +25,9 @@ class SheetProjectResponse(BaseModel):
     project_group_id: UUID | None = None
     name: str
     parts_data: list
-    sheet_width: float
-    sheet_height: float
+    sheet_width: float | None
+    sheet_height: float | None
+    stock_options: dict | None = None
     kerf_width: float
     material_type: str
     sheet_thickness: float
@@ -71,6 +72,12 @@ def sheet_project_to_response(project: UserSheetProject) -> SheetProjectResponse
         parts_data=parts_data,
         sheet_width=project.sheet_width,
         sheet_height=project.sheet_height,
+        stock_options=load_saved_json(
+            project.stock_options,
+            field="sheet stock options",
+            default=None,
+            expected=dict,
+        ),
         kerf_width=project.kerf_width,
         material_type=project.material_type,
         sheet_thickness=project.sheet_thickness,
@@ -139,6 +146,9 @@ async def create_sheet_project(
         parts_data=json.dumps(project_data.parts_data),
         sheet_width=project_data.sheet_width,
         sheet_height=project_data.sheet_height,
+        stock_options=project_data.stock_options.model_dump_json()
+        if project_data.stock_options
+        else None,
         kerf_width=project_data.kerf_width,
         material_type=project_data.material_type,
         sheet_thickness=project_data.sheet_thickness,
@@ -181,6 +191,21 @@ async def update_sheet_project(
 ):
     project = await _get_owned_sheet_project(project_id, current_user, session)
 
+    if (
+        project.stock_options
+        and not project_data.stock_options
+        and (
+            project_data.sheet_width is not None
+            or project_data.sheet_height is not None
+        )
+    ):
+        if project_data.sheet_width is None or project_data.sheet_height is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Provide both dimensions to replace stock options",
+            )
+        project.stock_options = None
+
     if project_data.project_group_id is not None:
         await _get_owned_group(project_data.project_group_id, current_user, session)
 
@@ -190,10 +215,19 @@ async def update_sheet_project(
         project.project_group_id = project_data.project_group_id
     if project_data.parts_data is not None:
         project.parts_data = json.dumps(project_data.parts_data)
-    if project_data.sheet_width is not None:
+    if "sheet_width" in project_data.model_fields_set:
         project.sheet_width = project_data.sheet_width
-    if project_data.sheet_height is not None:
+    if "sheet_height" in project_data.model_fields_set:
         project.sheet_height = project_data.sheet_height
+    if "stock_options" in project_data.model_fields_set:
+        project.stock_options = (
+            project_data.stock_options.model_dump_json()
+            if project_data.stock_options
+            else None
+        )
+        if project_data.stock_options:
+            project.sheet_width = None
+            project.sheet_height = None
     if project_data.kerf_width is not None:
         project.kerf_width = project_data.kerf_width
     if project_data.material_type is not None:

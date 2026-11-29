@@ -27,6 +27,7 @@ import { boardPartCount, restoreBoardParts } from '../utils/boardParts';
 import { boardStockLabel } from '../utils/boardStockLabel';
 import { localizeBoardDiagram } from '../utils/boardDiagram';
 import ProductPicker from './ProductPicker';
+import PlanningReadiness from './PlanningReadiness';
 import CatalogueCountrySelect from './CatalogueCountrySelect';
 import { useCatalogueChoice } from '../hooks/useCatalogueChoice';
 import {
@@ -960,20 +961,17 @@ const CuttingOptimizer = () => {
           </Disclosure></div>
 
           <div className="step-foot">
-            <section className={`board-readiness${hasErrors ? '' : ' is-ready'}`} aria-labelledby="board-readiness-title">
-              <div>
-                <h2 id="board-readiness-title"><span aria-hidden="true">{hasErrors ? '○' : '✓'}</span>{t(hasErrors ? 'boardUi.beforePlanning' : 'boardUi.readyToPlan')}</h2>
-                {hasErrors ? <div className="board-readiness-links">
-                  {requirements.map((requirement) => <button type="button" className="btn-link" key={requirement.name} onClick={requirement.go}>{requirement.name} <span aria-hidden="true">↗</span></button>)}
-                </div> : <p>{t('ui.partsAgainstStock', { parts: partCount, stock: validBoards.length, unit: t(validBoards.length === 1 ? 'ui.stockUnit' : 'ui.stockUnits') })}</p>}
-              </div>
-              <div className="board-readiness-action">
+            <PlanningReadiness id="board-readiness-title" ready={!hasErrors} title={t(hasErrors ? 'boardUi.beforePlanning' : 'boardUi.readyToPlan')}
+              action={<>
                 <button type="submit" className="btn-order" disabled={loading}>
                   {loading ? <><Loader /> {t('workflow.planning')}</> : <>{t('workflow.planTheCuts')} <ArrowRight size={15} /></>}
                 </button>
                 {hasErrors && <p>{t('boardUi.planShowsMissing')}</p>}
-              </div>
-            </section>
+              </>}>
+                {hasErrors ? <div className="board-readiness-links">
+                  {requirements.map((requirement) => <button type="button" className="btn-link" key={requirement.name} onClick={requirement.go}>{requirement.name} <span aria-hidden="true">↗</span></button>)}
+                </div> : <p>{t('ui.partsAgainstStock', { parts: partCount, stock: validBoards.length, unit: t(validBoards.length === 1 ? 'ui.stockUnit' : 'ui.stockUnits') })}</p>}
+            </PlanningReadiness>
             <p className="sr-only" role="status">{t(hasErrors ? 'boardUi.sectionsRemaining' : 'boardUi.readyToPlan', { count: requirements.length })}</p>
           </div>
         </form>

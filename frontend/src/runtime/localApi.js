@@ -105,6 +105,7 @@ const PROJECT_KINDS = {
       parts_data: v.parts_data,
       sheet_width: v.sheet_width,
       sheet_height: v.sheet_height,
+      stock_options: v.stock_options ?? null,
       kerf_width: v.kerf_width,
       material_type: v.material_type,
       sheet_thickness: v.sheet_thickness,
@@ -125,6 +126,13 @@ const PROJECT_KINDS = {
       if (sent(v, "algorithm")) record.algorithm = v.algorithm ?? null;
       if (sent(v, "pricing")) record.pricing = orNull(v.pricing);
       if (sent(v, "product")) record.product = v.product ?? null;
+      if (sent(v, "stock_options")) {
+        record.stock_options = v.stock_options ?? null;
+        if (v.stock_options) {
+          record.sheet_width = null;
+          record.sheet_height = null;
+        }
+      }
     },
     redraws: () => true,
     diagram: (record, v) => ({
@@ -341,6 +349,13 @@ export function createLocalApi({
       if (error) return error;
       const missingGroup = await checkGroup(values.project_group_id);
       if (missingGroup) return missingGroup;
+      if (kind === "sheet" && record.stock_options && !values.stock_options
+        && (given(values, "sheet_width") || given(values, "sheet_height"))) {
+        if (!given(values, "sheet_width") || !given(values, "sheet_height")) {
+          return fail(422, "Provide both dimensions to replace stock options");
+        }
+        record.stock_options = null;
+      }
       spec.edit(record, values);
       if (spec.redraws(values)) {
         record.cutlist_image = await drawn(spec.diagram(record, values));

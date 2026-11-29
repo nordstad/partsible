@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { sheetSummaryRows } from '../components/SheetPlanDocument';
 import { printProjectPlans } from './printProject';
 import { formatMillimetres } from './measurements';
+import SheetPurchaseTable from '../components/SheetPurchaseTable';
 
 const h = createElement;
 const mm = (value) => `${formatMillimetres(value)} mm`;
@@ -24,8 +25,9 @@ const printCss = `
   .sheet-plan-print thead { display: table-header-group; }
 `;
 
-const SheetPrintSection = ({ sheet, diagram, index, t }) => h('section', { className: 'sheet-plan-sheet' }, [
+const SheetPrintSection = ({ sheet, diagram, index, t, showSize }) => h('section', { className: 'sheet-plan-sheet' }, [
   h('h2', { key: 'title' }, t('workflow.sheetNumber', { number: index + 1 })),
+  showSize && h('p', { key: 'size' }, `${mm(sheet.sheet_width)} × ${mm(sheet.sheet_height)}`),
   diagram && h('img', { key: 'diagram', className: 'sheet-plan-diagram', src: diagram, alt: '' }),
   h('h3', { key: 'placements' }, t('workflow.exactPlacements')),
   h('table', { key: 'table' }, [
@@ -47,7 +49,8 @@ const SheetPlanPrint = ({ project, t, language }) => {
       h('h2', { key: 'title' }, t('wallpaperUi.summaryTitle')),
       h('dl', { className: 'plan-summary', key: 'rows' }, sheetSummaryRows(project, t, language).map(([term, value]) => h('div', { key: term }, [h('dt', { key: 'term' }, term), h('dd', { key: 'value' }, value)]))),
     ]),
-    ...(result.sheets || []).map((sheet, index) => h(SheetPrintSection, { key: index, sheet, diagram: result.sheet_visualizations?.[index] || result.visualization, index, t })),
+    project.stock_options && h(SheetPurchaseTable, { key: 'purchases', project, t, language }),
+    ...(result.sheets || []).map((sheet, index) => h(SheetPrintSection, { key: index, sheet, diagram: result.sheet_visualizations?.[index] || result.visualization, index, t, showSize: !!project.stock_options })),
   ]);
 };
 

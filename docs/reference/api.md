@@ -89,17 +89,43 @@ POST /api/cutting-plans
 ```json
 POST /api/sheet-optimization
 {
-  "parts": [
-    {"width": 800, "height": 400, "quantity": 2, "name": "Top"},
-    {"width": 300, "height": 400, "quantity": 4, "name": "Leg"}
+  "parts": {
+    "Top": {"width": 800, "height": 400, "quantity": 2},
+    "Leg": {"width": 300, "height": 400, "quantity": 4}
+  },
+  "available_sheet_formats": [
+    {"id": "large", "width": 1200, "height": 2500, "price_per_sheet": 500},
+    {"id": "small", "width": 1000, "height": 1200, "price_per_sheet": 350}
   ],
-  "sheet_width": 1220,
-  "sheet_height": 2440,
+  "optimization_goal": "cost",
+  "pricing": {"currency": "SEK", "vat_rate": 25, "prices_include_vat": true},
   "kerf_width": 3,
   "allow_rotation": true,
   "project_name": "Dining Table"
 }
 ```
+
+Sheet formats represent unlimited purchasable stock of one material/thickness,
+not inventory or substitutions. Supply 1–10 distinct ordered width/height pairs
+and unique IDs. The legacy `sheet_width`/`sheet_height` pair remains supported;
+do not combine it with `available_sheet_formats`.
+
+`optimization_goal` defaults to `waste`: minimize unused/purchased area, then
+sheet count. `cost` requires positive finite prices for every offered format and
+nonblank currency metadata; it minimizes actual purchase cost, then unused area
+and count. Both use bounded heuristics, not a global-optimality guarantee.
+Kerf, rotation and Guillotine constraints apply to mixed combinations too.
+
+Each response sheet includes its actual dimensions and `stock_format_id`.
+`purchase_summary` groups purchased formats, quantities and prices; `total_cost`
+is null unless all purchased formats are priced and pricing metadata is present.
+`visualization` contains all sheets and `sheet_visualizations` contains each one.
+
+Save mixed plans with `stock_options` holding `available_sheet_formats`,
+`optimization_goal` and `pricing`, and null/absent legacy scalar dimensions.
+Global pricing lives inside `stock_options`; legacy top-level saved `pricing`
+retains its single-format contract. Loading or backing up historical records
+does not round their measurements or replace their diagrams.
 
 ### Async task flow
 

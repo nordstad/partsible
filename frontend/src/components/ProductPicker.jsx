@@ -19,6 +19,8 @@ import { AuthContext } from '../contexts/authState';
 import CatalogueCountrySelect from './CatalogueCountrySelect';
 import { useCatalogueChoice } from '../hooks/useCatalogueChoice';
 import { useLocalDataRevision } from '../hooks/useLocalDataRevision';
+import FormField from './FormField';
+import { sheetSelectionDescription } from '../utils/sheetMaterial';
 import { CATALOGUE_COUNTRIES, REQUEST_COUNTRY_URL, countryName } from '../utils/catalogueChoice';
 import {
   DETAIL_FIELDS, browseTypes, detailLabel, detailOptions, emptySelection, findType,
@@ -27,9 +29,13 @@ import {
 } from '../utils/catalogue';
 
 /* Which catalogue the suggestions come from, with a prompt while it is the generic one. */
-const CatalogueLine = ({ catalogue, idBase, kind }) => {
+const CatalogueLine = ({ catalogue, idBase, kind, topLabel = false }) => {
   const { t } = useTranslation();
   const { choice, setChoice } = useCatalogueChoice();
+  if (topLabel) return <FormField label={t('catalogueCountry.label')}>
+    <CatalogueCountrySelect id={`${idBase}-catalogue`} value={choice || 'auto'}
+      onChange={next => setChoice(next === 'auto' ? null : next)} />
+  </FormField>;
   return (
     <p className="synthetic" style={{ marginTop: '6px', whiteSpace: 'normal', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
       <label htmlFor={`${idBase}-catalogue`}>{t('catalogueCountry.label')}</label>
@@ -154,8 +160,27 @@ export const StockSuggestions = ({ selection, dims, onUseDimensions, onUseLength
   );
 };
 
-const DetailFields = ({ catalogue, value, onChange, idBase, label }) => {
+const DetailFields = ({ catalogue, value, onChange, idBase, label, sheet = false }) => {
   const { t, i18n } = useTranslation();
+  if (sheet) return <div className="sheet-material-details">
+    {['species', 'grade', 'treatment'].map(field => {
+      const options = field === 'grade' ? [] : catalogue ? detailOptions(catalogue, field) : [];
+      const current = value.details?.[field] || '';
+      const display = catalogue ? detailLabel(catalogue, field, current, i18n.language)
+        : value.savedDetails?.[field] === current ? value.detailLabels?.[field] || current : current;
+      return <FormField key={field} label={t(field === 'treatment' ? 'sheetStock.finish' : DETAIL_LABEL_KEYS[field])} optional>
+        <input id={`${idBase}-${field}`} className="form-input" maxLength={100} value={display}
+          list={options.length ? `${idBase}-${field}-options` : undefined}
+          onChange={event => {
+            const option = options.find(option => labelIn(option.labels, i18n.language) === event.target.value);
+            onChange(field, option?.key || event.target.value);
+          }} />
+      </FormField>;
+    })}
+    {['species', 'treatment'].map(field => <datalist id={`${idBase}-${field}-options`} key={field}>
+      {(catalogue ? detailOptions(catalogue, field) : []).map(option => <option key={option.key} value={labelIn(option.labels, i18n.language)} />)}
+    </datalist>)}
+  </div>;
   const type = findType(catalogue, value.type);
   const applies = new Set(type?.details || []);
   const product = value.product;
@@ -219,6 +244,7 @@ const DetailFields = ({ catalogue, value, onChange, idBase, label }) => {
 const ProductPicker = ({
   kind, value, onChange, dims, memoryKey, label,
   onUseDimensions, onUseLengths, onUseFormat, showCatalogue = true, showCataloguePrompt = showCatalogue, hideEmptySummary = false,
+  presentation,
 }) => {
   const { t, i18n } = useTranslation();
   const { catalogue, failed, reload } = useCatalogue();
@@ -231,6 +257,8 @@ const ProductPicker = ({
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [changing, setChanging] = useState(false);
   const wrapper = useRef(null);
+  const changeTrigger = useRef(null);
+  const restoreChangeFocus = useRef(false);
 
   const selection = value || emptySelection();
   const text = query.trim();
@@ -267,7 +295,8 @@ const ProductPicker = ({
     setChanging(false);
   };
 
-  const stopChanging = () => {
+  const stopChanging = (restoreFocus = false) => {
+    restoreChangeFocus.current = restoreFocus;
     setQuery('');
     setOpen(false);
     setChanging(false);
@@ -284,7 +313,7 @@ const ProductPicker = ({
       pick(rows[active]);
     } else if (event.key === 'Escape' && changing) {
       event.preventDefault();
-      stopChanging();
+      stopChanging(sheet);
     } else if (event.key === 'Escape' && open) {
       event.preventDefault();
       setOpen(false);
@@ -311,6 +340,14 @@ const ProductPicker = ({
   const free = hasSelection && !!selection.text;
   const summary = selectionSummary(selection, i18n.language, dims, catalogue);
   const source = selection.product?.sources?.[0];
+  const sheet = presentation === 'sheet';
+  const material = sheet ? sheetSelectionDescription(selection, dims?.thickness, i18n.language, catalogue, t('sheetStock.unspecified')) : null;
+  useEffect(() => {
+    if (!changing && restoreChangeFocus.current) {
+      restoreChangeFocus.current = false;
+      changeTrigger.current?.focus();
+    }
+  }, [changing]);
 
   return (
     <div
@@ -321,6 +358,9 @@ const ProductPicker = ({
         if (changing) stopChanging(); else setOpen(false);
       }}
     >
+      <div className={sheet && showSearch ? 'sheet-material-search' : undefined}>
+      <div style={{ position: 'relative' }}>
+      {sheet && showSearch && <span className="form-label">{label} <span className="opt-mark">{t('formUi.optionalMark')}</span></span>}
       {showSearch && (
       <input
         type="text"
@@ -376,7 +416,14 @@ const ProductPicker = ({
         </ul>
       )}
 
-      {(!hideEmptySummary || hasSelection || failed) && <p className="synthetic" style={{ marginTop: '6px', whiteSpace: 'normal' }} role="status" data-testid="product-summary">
+      </div>
+      {sheet && showSearch && <CatalogueLine catalogue={catalogue} idBase={idBase} kind={kind} topLabel />}
+      </div>
+      {sheet && hasSelection && !showSearch && <div className="sheet-material-selected">
+        <div><span className="form-label">{label}</span><h3>{material.identity}</h3>{material.details && <p>{material.details}</p>}</div>
+        <button type="button" ref={changeTrigger} className="btn-text" onClick={() => setChanging(true)}>{t('sheetStock.changeMaterial')}</button>
+      </div>}
+      {!sheet && (!hideEmptySummary || hasSelection || failed) && <p className="synthetic" style={{ marginTop: '6px', whiteSpace: 'normal' }} role="status" data-testid="product-summary">
         {hasSelection ? (
           <>
             <strong style={{ color: 'var(--ink)' }}>{summary}</strong>
@@ -386,22 +433,22 @@ const ProductPicker = ({
           </>
         ) : failed ? t('productUi.loadFailed') : t('productUi.noneChosen')}
       </p>}
-      {hasSelection && !changing && (
+      {hasSelection && (sheet ? changing : !changing) && (
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>
           {selection.suggested && (
             <button type="button" className="btn btn-sm" onClick={() => commit({ ...selection, suggested: false })}>
               {t('productUi.confirm')}
             </button>
           )}
-          <button type="button" className="btn btn-sm" aria-label={`${t('productUi.change')} — ${label}`} onClick={() => setChanging(true)}>{t('productUi.change')}</button>
+            <button type="button" className={sheet ? 'btn-text' : 'btn btn-sm'} aria-label={sheet ? undefined : `${t('productUi.change')} — ${label}`} onClick={() => sheet ? stopChanging(true) : setChanging(true)}>{t(sheet ? 'common.cancel' : 'productUi.change')}</button>
           <button type="button" className="btn btn-sm" onClick={() => commit(emptySelection())}>{t('productUi.clear')}</button>
         </div>
       )}
 
-      {showSearch && showCatalogue && <CatalogueLine catalogue={catalogue} idBase={idBase} kind={kind} />}
-      {showSearch && showCataloguePrompt && catalogue && !catalogue.country && <GenericPrompt kind={kind} />}
+      {!sheet && showSearch && showCatalogue && <CatalogueLine catalogue={catalogue} idBase={idBase} kind={kind} />}
+      {!sheet && showSearch && showCataloguePrompt && catalogue && !catalogue.country && <GenericPrompt kind={kind} />}
 
-      {isAdmin && free && catalogue && (
+      {!sheet && isAdmin && free && catalogue && (
         <SaveToCatalogue
           catalogue={catalogue}
           kind={kind}
@@ -414,23 +461,23 @@ const ProductPicker = ({
         />
       )}
 
-      <StockSuggestions
+      {!sheet && <StockSuggestions
         selection={selection}
         dims={dims}
         onUseDimensions={onUseDimensions}
         onUseLengths={onUseLengths}
         onUseFormat={onUseFormat}
-      />
+      />}
 
-      {hasSelection && catalogue && !free && (
+      {hasSelection && (sheet || (catalogue && !free)) && (
         <div style={{ marginTop: '8px' }}>
           <Disclosure
-            title={t('productUi.details')}
-            hint={t('productUi.detailsHint')}
+            title={t(sheet ? 'sheetStock.details' : 'productUi.details')}
+            hint={sheet ? t('formUi.optionalMark') : t('productUi.detailsHint')}
             open={detailsOpen}
             onToggle={() => setDetailsOpen((v) => !v)}
           >
-            <DetailFields catalogue={catalogue} value={selection} onChange={setDetail} idBase={idBase} label={label} />
+            <DetailFields catalogue={catalogue} value={selection} onChange={setDetail} idBase={idBase} label={label} sheet={sheet} />
           </Disclosure>
         </div>
       )}

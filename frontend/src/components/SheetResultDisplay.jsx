@@ -16,12 +16,12 @@ import { formatMillimetres as mm } from '../utils/measurements';
 
 const area = (a) => (a >= 1000000 ? `${(a / 1000000).toFixed(2)} m²` : `${mm(Math.round(a))} mm²`);
 
-const SheetResultDisplay = ({ result, projectName }) => {
+const SheetResultDisplay = ({ result, projectName, refined = false, purchase }) => {
   const { t } = useTranslation();
   const [placementsOpen, setPlacementsOpen] = useState(false);
   const [selectedSheetIndex, setSelectedSheetIndex] = useState(0);
   useEffect(() => setSelectedSheetIndex(0), [result]);
-  if (!result) return null;
+  if (!result?.sheets?.length) return purchase || null;
 
   const safeName = (projectName ? projectName : 'sheet_layout').replace(/[^a-zA-Z0-9_-]/g, '_');
   const activeSheetIndex = Math.min(selectedSheetIndex, result.sheets.length - 1);
@@ -60,7 +60,7 @@ const SheetResultDisplay = ({ result, projectName }) => {
               >
                 {result.sheets.map((sheet, sheetIndex) => (
                   <option key={sheetIndex} value={sheetIndex}>
-                    {t('workflow.sheetNumber', { number: sheetIndex + 1 })} · {t('workflow.percentUsed', { percent: sheet.efficiency.toFixed(1) })}
+                    {t('workflow.sheetNumber', { number: sheetIndex + 1 })}{refined ? ` · ${mm(sheet.sheet_width)} × ${mm(sheet.sheet_height)} mm` : ''} · {t('workflow.percentUsed', { percent: sheet.efficiency.toFixed(1) })}
                   </option>
                 ))}
               </select>
@@ -74,7 +74,14 @@ const SheetResultDisplay = ({ result, projectName }) => {
             ><ArrowRight /></button>
           </div>
         )}
-        {hasDiagram && (
+        {refined && hasDiagram && <div className="sheet-diagram-toolbar">
+          <DiagramInspection src={selectedDiagram} alt={t('ui.sheetLayoutDiagram')} dialogLabel={t('ui.sheetLayoutDiagram')} triggerClassName="btn-primary">
+            {t('workflow.viewFullDiagram')}
+          </DiagramInspection>
+          <button type="button" className="btn-primary" onClick={downloadDiagram}><Download />{t('documentUi.downloadAllSheets')}</button>
+        </div>}
+        {refined && hasDiagram && <img src={selectedDiagram} className="sheet-diagram-image cut-list-visualization" alt={t('ui.sheetDiagramAria', { number: activeSheetIndex + 1, width: mm(selectedSheet.sheet_width), height: mm(selectedSheet.sheet_height), parts: selectedSheet.parts_count, percent: selectedSheet.efficiency.toFixed(1) })} />}
+        {!refined && hasDiagram && (
           <DiagramInspection
             src={selectedDiagram}
             className="sheet-diagram-image cut-list-visualization"
@@ -97,9 +104,9 @@ const SheetResultDisplay = ({ result, projectName }) => {
         )}
         <figcaption className="flex flex-wrap items-center justify-between gap-3" style={{ marginTop: '12px' }}>
            <p className="synthetic" style={{ margin: 0 }}>
-              {t('ui.hatchingWaste')}
+              {refined ? `${mm(selectedSheet.sheet_width)} × ${mm(selectedSheet.sheet_height)} mm · ` : ''}{t('ui.hatchingWaste')}
            </p>
-          {hasDiagram && (
+          {!refined && hasDiagram && (
             <button type="button" className="btn btn-primary" onClick={downloadDiagram}>
               <Download /> {t('documentUi.downloadAllSheets')}
             </button>
@@ -107,6 +114,7 @@ const SheetResultDisplay = ({ result, projectName }) => {
         </figcaption>
       </figure>
 
+      {purchase}
       <div style={{ marginTop: '30px' }}>
         <Disclosure
            title={t('workflow.exactPlacements')}

@@ -1,4 +1,6 @@
-from pydantic import BaseModel, field_validator, model_validator
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from partsible.measurement_inputs import MeasurementRequest
 from partsible.sheet_optimization import SheetOptimizationAlgorithm
@@ -27,10 +29,52 @@ class SheetPartSpec(BaseModel):
         return v
 
 
+class SheetStockFormat(BaseModel):
+    id: str = Field(min_length=1, max_length=100)
+    width: float = Field(ge=100, le=10000, allow_inf_nan=False)
+    height: float = Field(ge=100, le=10000, allow_inf_nan=False)
+    price_per_sheet: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+
+
+class SheetPricing(BaseModel):
+    currency: str = Field(min_length=3, max_length=12)
+    vat_rate: float = Field(default=25, ge=0, le=100, allow_inf_nan=False)
+    prices_include_vat: bool = True
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def strip_currency(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class SheetStockOptions(BaseModel):
+    available_sheet_formats: list[SheetStockFormat] = Field(min_length=1, max_length=10)
+    optimization_goal: Literal["waste", "cost"] = "waste"
+    pricing: SheetPricing | None = None
+
+    @model_validator(mode="after")
+    def validate_stock(self):
+        formats = self.available_sheet_formats
+        if len({f.id for f in formats}) != len(formats):
+            raise ValueError("Sheet format identifiers must be unique")
+        if len({(f.width, f.height) for f in formats}) != len(formats):
+            raise ValueError("Sheet dimensions must be distinct")
+        if self.optimization_goal == "cost" and (
+            not self.pricing or any(f.price_per_sheet is None for f in formats)
+        ):
+            raise ValueError(
+                "Every sheet format needs a price and currency for cost optimization"
+            )
+        return self
+
+
 class SheetOptimizationRequest(MeasurementRequest):
     parts: dict[str, SheetPartSpec]
-    sheet_width: float
-    sheet_height: float
+    sheet_width: float | None = None
+    sheet_height: float | None = None
+    available_sheet_formats: list[SheetStockFormat] | None = None
+    optimization_goal: Literal["waste", "cost"] = "waste"
+    pricing: SheetPricing | None = None
     kerf_width: float = 3.0
     material_type: str = "plywood"
     project_name: str | None = None
@@ -40,6 +84,8 @@ class SheetOptimizationRequest(MeasurementRequest):
     @field_validator("sheet_width", "sheet_height")
     @classmethod
     def validate_sheet_dimensions(cls, v):
+        if v is None:
+            return v
         return validate_numeric_input(v, 100.0, 10000.0)
 
     @field_validator("kerf_width")
@@ -70,6 +116,20 @@ class SheetOptimizationRequest(MeasurementRequest):
 
     @model_validator(mode="after")
     def validate_workload(self):
+        if self.available_sheet_formats is not None:
+            if "material_type" not in self.model_fields_set:
+                self.material_type = ""
+            if self.sheet_width is not None or self.sheet_height is not None:
+                raise ValueError("Use sheet formats or a single sheet size, not both")
+            SheetStockOptions(
+                available_sheet_formats=self.available_sheet_formats,
+                optimization_goal=self.optimization_goal,
+                pricing=self.pricing,
+            )
+        elif self.sheet_width is None or self.sheet_height is None:
+            raise ValueError("Provide available sheet formats or a complete sheet size")
+        elif self.optimization_goal == "cost":
+            raise ValueError("Cost optimization requires priced sheet formats")
         validate_sheet_workload(
             {part_id: spec.model_dump() for part_id, spec in self.parts.items()},
             self.algorithm,
@@ -78,6 +138,7 @@ class SheetOptimizationRequest(MeasurementRequest):
 
 
 class SheetLayoutInfo(BaseModel):
+    stock_format_id: str | None = None
     sheet_width: float
     sheet_height: float
     used_area: float
@@ -85,6 +146,15 @@ class SheetLayoutInfo(BaseModel):
     efficiency: float
     parts_count: int
     parts: list[dict]
+
+
+class SheetPurchase(BaseModel):
+    stock_format_id: str
+    width: float
+    height: float
+    quantity: int
+    price_per_sheet: float | None = None
+    total_cost: float | None = None
 
 
 class SheetOptimizationResponse(BaseModel):
@@ -97,3 +167,7 @@ class SheetOptimizationResponse(BaseModel):
     material_type: str
     visualization: str
     sheet_visualizations: list[str]
+    optimization_goal: Literal["waste", "cost"] = "waste"
+    purchase_summary: list[SheetPurchase] = Field(default_factory=list)
+    total_cost: float | None = None
+    pricing: SheetPricing | None = None

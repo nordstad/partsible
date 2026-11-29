@@ -24,6 +24,21 @@ function setup({ image = "data:image/svg+xml;base64,PHN2Zy8+" } = {}) {
 }
 
 describe("local api routing", () => {
+  it("round-trips mixed sheet stock and clears legacy dimensions on conversion", async () => {
+    const { api } = setup();
+    const saved = (await api.handle("POST", "/sheet-projects", {
+      name: "Synthetic", sheet_width: 1200.5, sheet_height: 2500.25, parts_data: [],
+    })).body;
+    const options = { available_sheet_formats: [
+      { id: "a", width: 1200, height: 2500, price_per_sheet: 500 },
+      { id: "b", width: 1000, height: 1200, price_per_sheet: 350 },
+    ], optimization_goal: "cost", pricing: { currency: "NOK" } };
+    await api.handle("PUT", `/sheet-projects/${saved.id}`, { stock_options: options });
+    const loaded = (await api.handle("GET", `/sheet-projects/${saved.id}`)).body;
+    expect(loaded.stock_options).toEqual(options);
+    expect(loaded.sheet_width).toBeNull();
+    expect(loaded.sheet_height).toBeNull();
+  });
   it.each([
     ["GET", "/admin/users"],
     ["GET", "/auth/me"],

@@ -422,8 +422,23 @@ descriptions on the cards carry the detailed capability list, not the hero.
 Planners are **stepped**, not an inputs-and-answer spread: enter requirements,
 read the result, save it. The `.plan-steps` rail renders only the current step.
 Simple upload and save forms retain a 620px measure; diagrams use the full
-1080px content width. Sheet and tile entry retain the `.is-form` 620px measure
-with stacked sections; they have not yet been reviewed for a wider layout.
+1080px content width. Tile entry retains the `.is-form` 620px measure.
+Sheet entry uses the approved full-width, stacked material-and-sizes layout,
+not Board's one-dimensional workbench. One optional material identity and actual
+thickness apply to every offered sheet size. Its optional species, grade and
+finish disclosure contains labelled fields, not explanatory or source prose.
+Width × height rows lead; thickness, kerf and consequential grain/rotation
+guidance stay visible below them. Add standard size sits beside Add sheet size
+below the rows, disables duplicates, and is absent without catalogue formats.
+Prices and optimisation share a disclosure. Lowest cost stays selectable when
+prices are incomplete, with recovery to the first missing positive price.
+Material/specification changes retire results, retain sizes and the chosen goal,
+and clear inherited prices. Unspecified material must never become plywood.
+Sheet part names receive a full labelled row on mobile. Sheet results show
+actual per-sheet sizes, grouped purchases and only complete purchase totals;
+saved summaries, print and shopping retain those distinctions without adopting
+a new saved-document visual design. The shared planning-readiness component
+keeps incomplete attempts actionable and focuses the first correction.
 Board entry uses the approved **Workbench** exception: a full-width material
 strip, then required parts beside a 340px stock column with a 24px gap.
 This uses the shared 1032px inner grid, not results alongside unfinished inputs.
