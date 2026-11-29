@@ -8,6 +8,15 @@ const wall = (name, width) => ({ name, width_top: width, width_middle: width, wi
 const corners = (count, kind = 'inside') => Array.from({ length: count }, () => ({ kind }));
 
 describe('RoomOverview', () => {
+  it.each([[4000, 4000], [6000, 4000], [12000, 1000]])('fits the canvas to a %s × %s room without shrinking its labels into a thumbnail', (width, height) => {
+    const walls = [wall('North', width), wall('East', height), wall('South', width), wall('West', height)];
+    render(<RoomOverview walls={walls} corners={corners(3)} />);
+    const [, , viewWidth, viewHeight] = screen.getByRole('img').getAttribute('viewBox').split(' ').map(Number);
+    expect(Math.max(viewWidth, viewHeight)).toBe(340);
+    expect((viewWidth - 80) / (viewHeight - 80)).toBeCloseTo(width / height);
+    if (width / height > 3) expect(screen.getByLabelText('Wall numbers')).toHaveTextContent(`${width} mm`);
+    else expect(screen.getAllByTestId('wall-length')).toHaveLength(4);
+  });
   it('labels an open run and shows wall names directly', () => {
     render(<RoomOverview walls={[wall('North', 2400), wall('East', 1000), wall('South', 2400)]} corners={corners(2)} plan={{ strips: [] }} />);
 

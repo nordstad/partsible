@@ -836,6 +836,19 @@ original wall geometry; inspection IDs are unique and exports retain the current
 theme and font. Review keeps the shared document facts and piece drawings, while
 its live-only controls do not change saved documents or stored diagrams.
 
+Room overviews fit their SVG canvas to the room's proportions rather than
+letterboxing a square room inside a wide thumbnail. Keep the saved-plan overview
+up to 400px wide and the printable overview 140mm wide, with readable wall names
+and dimensions. Display scaling must not change room measurements or stored data.
+
+Recommended wallpaper starts remain the default: full-width first when suitable,
+with explanations for narrower alternatives. Explicit full-width-left/right
+choices apply to connected runs, as viewed facing the walls; the rightmost full
+strip includes any corner overlap. Explain balanced cut strips in plain language.
+Retain explicit choices and show narrow-edge/corner warnings rather than silently
+substituting a balanced start. Comparisons may override a chosen style, and saved
+plans retain their recorded choice.
+
 **Repeated cards (wallpaper walls).** A list of like things — the walls of a
 room — is one card each, with a letter badge, the name, a one-line summary
 ("2400 × 2400 mm · 1 opening") and the status. Only one is open at a time;

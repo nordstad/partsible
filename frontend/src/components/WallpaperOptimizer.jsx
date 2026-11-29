@@ -217,10 +217,12 @@ const StartOptions = ({ plan, onChoose, t, busy, recommendedWidths }) => {
   const summary = !start ? null
     : start.asked_for ? t('wallpaperUi.startAsked')
       : start.style === 'even' ? t('wallpaperUi.startEven')
+        : start.style === 'full_left' ? t('wallpaperFlow.startLeftHelp')
+          : start.style === 'full_right' ? t('wallpaperFlow.startRightHelp')
         : fullRuns === start.runs ? t('wallpaperUi.startAllFull')
           : fullRuns > 0 ? t('wallpaperUi.startPartly', { full: fullRuns, runs: start.runs })
             : t('wallpaperUi.startNone');
-  const reasons = start && !start.asked_for && start.style !== 'even'
+  const reasons = start && !start.asked_for && start.style === 'recommended'
     ? (start.fallback || []).map((item) => ({ key: `${item.wall}-${item.reason}`, text: t(item.reason === 'saves_material' ? 'wallpaperUi.startFallbackSaves' : 'wallpaperUi.startFallbackNarrow', { wall: item.wall, min: minimum }) }))
     : [];
   return <div data-testid="start-options" style={{ marginTop: '20px' }}>
@@ -776,8 +778,11 @@ const WallpaperOptimizer = () => {
             <select id="wallpaper-start-style" className="form-select" value={startStyle} onChange={(event) => setField(setStartStyle)(event.target.value)}>
               <option value="recommended">{t('wallpaperUi.startStyleRecommended')}</option>
               <option value="even">{t('wallpaperUi.startStyleEven')}</option>
+              <option value="full_left">{t('wallpaperFlow.startLeft')}</option>
+              <option value="full_right">{t('wallpaperFlow.startRight')}</option>
             </select>
           </FormField>
+          <p className="synthetic">{t(startStyle === 'full_left' ? 'wallpaperFlow.startLeftHelp' : startStyle === 'full_right' ? 'wallpaperFlow.startRightHelp' : startStyle === 'even' ? 'wallpaperFlow.startEvenHelp' : 'wallpaperFlow.startRecommendedHelp')}</p>
           </div>
         </div>
       </section>

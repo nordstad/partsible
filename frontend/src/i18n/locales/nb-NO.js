@@ -1,5 +1,11 @@
 const locale = {
   wallpaperFlow: {
+    startLeft: 'Hel bane til venstre', startRight: 'Hel bane til høyre',
+    startRecommendedHelp: 'Begynner med en hel bane når biten i den andre enden blir håndterbar, hjørneproblemer unngås og ingen ekstra ruller trengs. Sammenlign starter etter beregningen for å se alternativene.',
+    startEvenHelp: 'Skjærer første og siste bane til lignende bredder for et balansert uttrykk. Det betyr vanligvis at begge endebanene kuttes på langs.',
+    startLeftHelp: 'Hel bane i venstre ende når du står vendt mot veggen; den smalere banen kommer til høyre. Gjelder hver sammenhengende veggstrekning. Hjørnetillegg gjelder fortsatt.',
+    startRightHelp: 'Hel bane i høyre ende når du står vendt mot veggen; den smalere banen kommer til venstre. Gjelder hver sammenhengende veggstrekning. Den hele bredden inkluderer eventuell hjørneoverlapping.',
+    narrowEdge: 'Valget ditt gir en {{width}} mm bred bit, under anbefalte {{minimum}} mm. Velg Anbefalt eller sammenlign starter for et oppsett som er enklere å henge.',
     patternHanging: 'Mønster og oppsetting', rollPrice: 'Rullpris', noPrice: 'Ingen pris',
     numberRange: 'Skriv inn et fullstendig tall fra {{min}} til {{max}}.',
     manufacturerRequired: 'Skriv inn produsenten.', wallpaperNameRequired: 'Skriv inn navnet på tapeten.', valueRequired: 'Skriv inn en verdi.',
@@ -727,8 +733,8 @@ Object.assign(locale, {
     sectionHanging: "Tapetsering",
     startStyleLabel: "Begynn hver vegg med",
     startStyleHelp: "Anbefalt sammenligner ruller å kjøpe, baner som kuttes på langs og biter som er for smale å henge. Det betyr en hel bane først når det ikke koster noen ekstra rull og ikke gir noen smal bit. Tapetsering begynner vanligvis i et hjørne eller ved en dørkarm, med den tilpassede banen i det minst synlige hjørnet. Velg jevne biter for å balansere begge ender, for eksempel for å sentrere et mønster.",
-    startStyleRecommended: "Anbefalt (færrest ruller og kutt)",
-    startStyleEven: "Jevne biter i begge ender",
+    startStyleRecommended: "Anbefalt (hel bane først når det passer)",
+    startStyleEven: "Like brede kuttede baner i begge ender",
     pricePerRoll: "Pris per rull",
     statusCheck: "Kontroller målene",
     openingCount_one: "{{count}} åpning",

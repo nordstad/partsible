@@ -96,7 +96,7 @@ only 20 mm, which is too narrow to hang. Partsible balances the first and last
 strips instead, for that wall only. Every wall run is decided separately, so
 one awkward wall does not take the others away from a full-width start.
 
-### Even pieces at both ends
+### Equal-width cut strips at both ends
 
 This makes the pieces at the two ends of a wall run as even as possible. On a
 single wall the first and last strips are equally wide, so the layout is
@@ -104,6 +104,17 @@ symmetrical. Choose it when you want that look. It is also how plans saved
 before this setting existed were laid out, so Partsible reopens them with this
 choice and their result does not change. To re-plan an old plan,
 change the setting to **Recommended** and press **Create plan**.
+
+### Full-width strip on the left or right
+
+Use these options to choose the end with a full-width strip, as you stand facing
+the wall. The narrower strip goes at the opposite end. Each option applies to
+a connected run, not separately to walls that share a strip around a corner.
+At the right end the full width includes any required corner overlap.
+
+These are explicit placement choices, not safety recommendations. If the other
+end leaves a piece below the recommended minimum, the result calls it out.
+Choose **Recommended** or open **Compare starts** for alternatives.
 
 ### What the Plan step tells you
 

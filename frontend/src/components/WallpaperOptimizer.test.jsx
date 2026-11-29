@@ -641,12 +641,16 @@ describe('WallpaperOptimizer start style', () => {
     expect(await sentStyle(() => fireEvent.change(screen.getByRole('combobox', { name: /^Start each wall with/ }), { target: { value: 'even' } }))).toBe('even');
   });
 
-  it('names both ways to start', () => {
+  it.each(['full_left', 'full_right'])('sends the explicit edge choice %s', async style => {
+    expect(await sentStyle(() => fireEvent.change(screen.getByRole('combobox', { name: /^Start each wall with/ }), { target: { value: style } }))).toBe(style);
+  });
+
+  it('names the automatic, balanced and full-width edge choices', () => {
     render(<MemoryRouter><WallpaperOptimizer /></MemoryRouter>);
 
     const options = within(screen.getByRole('combobox', { name: /^Start each wall with/ })).getAllByRole('option').map((option) => option.textContent);
 
-    expect(options).toEqual(['Recommended (fewest rolls and cuts)', 'Even pieces at both ends']);
+    expect(options).toEqual(['Recommended (full-width first when suitable)', 'Equal-width cut strips at both ends', 'Full-width strip on the left', 'Full-width strip on the right']);
   });
 });
 
@@ -671,6 +675,10 @@ describe('WallpaperOptimizer reopening a saved plan', () => {
 
   it('keeps the start a plan was saved with', async () => {
     expect(await reopen({ start_style: 'recommended' })).toHaveValue('recommended');
+  });
+
+  it.each(['full_left', 'full_right'])('reopens the saved edge choice %s', async style => {
+    expect(await reopen({ start_style: style })).toHaveValue(style);
   });
 
   it('reopens a plan saved before the start style existed with even pieces, as it was planned', async () => {
@@ -702,6 +710,17 @@ describe('WallpaperOptimizer plan step', () => {
     expect(screen.getByTestId('estimated-cost')).toHaveTextContent('6,000.00 SEK');
     expect(screen.getByTestId('offcut-reuse')).toHaveTextContent('2 pieces (600 mm) cut from leftover roll length');
     expect(screen.getByTestId('opening-trim')).toHaveTextContent('not taken from the rolls');
+  });
+
+  it.each(['full_left', 'full_right'])('warns visibly when %s leaves a narrow edge piece', async style => {
+    await openPlanStep({
+      ...planFixture,
+      start: { style, asked_for: false, narrowest_strip: 70, runs: 1, full_width_runs: style === 'full_left' ? 1 : 0 },
+    });
+    const warning = screen.getByText(/Your chosen edge leaves a 70 mm piece/);
+    expect(warning).toHaveAttribute('role', 'status');
+    fireEvent.click(screen.getByRole('button', { name: /^Compare starts/ }));
+    expect(warning).toBeVisible();
   });
 
   it('says what a longer roll would fit and draws the short piece over the opening', async () => {

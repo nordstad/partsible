@@ -82,6 +82,55 @@ def test_even_keeps_the_balanced_pieces_at_both_ends():
     assert plan["start"]["cut_strips"] == 2
 
 
+@pytest.mark.parametrize(
+    "style,first,last", [("full_left", 530, 160), ("full_right", 160, 530)]
+)
+def test_explicit_full_width_edge(style, first, last):
+    plan = plan_for([4400], style=style)
+    widths = widths_on_wall(plan)
+    assert widths[0] == first
+    assert widths[-1] == last
+    assert sum(widths) == 4400
+    assert plan["start"]["style"] == style
+
+
+def test_full_right_leaves_room_for_the_corner_overlap():
+    plan = plan_for(
+        [4400, 3000],
+        style="full_right",
+        corners=[Corner(kind="inside", confirmed_continuation="overlap")],
+    )
+    last = [strip for strip in plan["strips"] if strip["wall_index"] == 0][-1]
+    assert last["width"] + last["return_overlap"] == ROLL_WIDTH
+    assert last["return_overlap"] == 15
+    assert last["x_end"] == 4400
+
+
+def test_full_right_applies_to_the_connected_run_not_each_wall():
+    plan = plan_for([3000, 1400], style="full_right", corners=[Corner(kind="outside")])
+    assert widths_on_wall(plan, 0)[0] == 160
+    assert widths_on_wall(plan, 1)[-1] == ROLL_WIDTH
+    assert sum(widths_on_wall(plan, 0)) == 3000
+    assert sum(widths_on_wall(plan, 1)) == 1400
+
+
+@pytest.mark.parametrize("style", ["full_left", "full_right"])
+def test_explicit_edge_reports_a_narrow_piece_instead_of_silently_balancing(style):
+    plan = plan_for([5850], style=style)
+    assert plan["start"]["narrowest_strip"] == 20
+    assert plan["warnings"]
+    assert min(widths_on_wall(plan)) == 20
+
+
+@pytest.mark.parametrize("style", ["full_left", "full_right"])
+def test_an_explicit_comparison_overrides_the_full_edge_preference(style):
+    plan = plan_for(
+        [4400], style=style, start=StartPosition(wall_index=0, first_strip_width=265)
+    )
+    assert widths_on_wall(plan)[0] == 265
+    assert plan["start"]["asked_for"]
+
+
 def test_a_wall_that_divides_exactly_needs_no_lengthwise_cut():
     plan = plan_for([ROLL_WIDTH * 6])
 

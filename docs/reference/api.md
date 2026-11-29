@@ -67,9 +67,14 @@ existing saved records and backup imports retain their historical measurements.
 `POST /api/wallpaper-plans` accepts an optional `start_style` that decides where
 each wall run starts: `"recommended"` (the default) favours the fewest rolls and
 lengthwise cuts, which usually means a full-width first strip, and `"even"`
-balances the first and last strip. A `start.first_strip_width` overrides both.
+balances the first and last strip. `"full_left"` and `"full_right"` place a
+full-width strip at the requested end of each connected run, as viewed facing
+the walls. The rightmost strip includes any required corner overlap. These
+explicit choices retain narrow-piece and seam warnings rather than silently
+balancing the layout. A `start.first_strip_width` overrides every style.
 The response adds a `start` summary and, on every entry of `start_candidates`,
-its `cut_strips`, `full_width_runs` and `tags`. See
+its `cut_strips`, `full_width_runs` and `tags`. The `start.narrowest_strip`
+measurement supports warnings about an explicit edge choice. See
 [Wallpaper planning](../guide/wallpaper.md#where-the-first-strip-goes).
 
 ### Example: board cutting

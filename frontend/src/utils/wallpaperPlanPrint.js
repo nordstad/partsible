@@ -19,7 +19,9 @@ const printCss = `
   .wallpaper-plan-print .plan-summary div { break-inside: avoid; }
   .wallpaper-plan-print dt { color: #6b6a60; font-size: 8pt; }
   .wallpaper-plan-print dd { margin: 1mm 0 0; font-size: 10pt; font-weight: 700; }
-  .wallpaper-plan-print .wallpaper-room-overview { max-width: 80mm; margin: 0 auto 5mm; }
+  .wallpaper-plan-print .wallpaper-room-overview { width: 140mm; max-width: 100%; margin: 0 auto 5mm; break-inside: avoid; }
+  .wallpaper-plan-print .wallpaper-room-overview svg text { font-size: 12px; }
+  .wallpaper-plan-print .wallpaper-room-overview figcaption { font-size: 9pt; line-height: 1.4; }
   .wallpaper-plan-print .wallpaper-room-overview svg, .wallpaper-plan-print .wallpaper-measured-sheet svg { display: block; width: 100%; height: auto; }
   .wallpaper-plan-print .wallpaper-measured-sheet { break-inside: avoid; page-break-inside: avoid; }
   .wallpaper-plan-print .strip-table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }

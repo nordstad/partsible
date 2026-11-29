@@ -1,5 +1,11 @@
 const locale = {
   wallpaperFlow: {
+    startLeft: 'Full-width strip on the left', startRight: 'Full-width strip on the right',
+    startRecommendedHelp: 'Starts with a full-width strip when it leaves a usable piece at the other end, avoids corner problems and needs no extra rolls. Compare starts after planning to see the alternatives.',
+    startEvenHelp: 'Cuts the first and last strips to similar widths for a balanced layout. This usually means cutting both end strips lengthwise.',
+    startLeftHelp: 'Full-width strip at the left end, as you face the wall; the narrower strip goes on the right. Applies to each connected wall run. Corner allowances still apply.',
+    startRightHelp: 'Full-width strip at the right end, as you face the wall; the narrower strip goes on the left. Applies to each connected wall run. The full width includes any corner overlap.',
+    narrowEdge: 'Your chosen edge leaves a {{width}} mm piece, below the recommended {{minimum}} mm. Choose Recommended or compare starts for an easier-to-hang layout.',
     patternHanging: 'Pattern & hanging', rollPrice: 'Roll price', noPrice: 'No price',
     numberRange: 'Enter a complete number from {{min}} to {{max}}.',
     manufacturerRequired: 'Enter the manufacturer.', wallpaperNameRequired: 'Enter the wallpaper name.', valueRequired: 'Enter a value.',
@@ -641,8 +647,8 @@ Object.assign(locale, {
     sectionHanging: "Hanging",
     startStyleLabel: "Start each wall with",
     startStyleHelp: "Recommended compares rolls to buy, strips cut lengthwise and pieces too narrow to hang. That means a full-width first strip whenever it costs no extra roll and leaves no narrow piece. Hanging usually begins at a corner or beside a door frame, with the cut strip in the least visible corner. Choose even pieces to balance both ends, for example to centre a pattern.",
-    startStyleRecommended: "Recommended (fewest rolls and cuts)",
-    startStyleEven: "Even pieces at both ends",
+    startStyleRecommended: "Recommended (full-width first when suitable)",
+    startStyleEven: "Equal-width cut strips at both ends",
     pricePerRoll: "Price per roll",
     statusCheck: "Check the measurements",
     openingCount_one: "{{count}} opening",

@@ -1,5 +1,11 @@
 const locale = {
   wallpaperFlow: {
+    startLeft: 'Hel våd till vänster', startRight: 'Hel våd till höger',
+    startRecommendedHelp: 'Börjar med en hel våd när biten i andra änden blir hanterbar, hörnproblem undviks och inga extra rullar behövs. Jämför starter efter beräkningen för att se alternativen.',
+    startEvenHelp: 'Skär första och sista våden till liknande bredder för ett balanserat utseende. Det innebär oftast att båda ändvåderna skärs på längden.',
+    startLeftHelp: 'Hel våd i vänster ände när du står vänd mot väggen; den smalare våden hamnar till höger. Gäller varje sammanhängande väggsträcka. Hörntillägg gäller fortfarande.',
+    startRightHelp: 'Hel våd i höger ände när du står vänd mot väggen; den smalare våden hamnar till vänster. Gäller varje sammanhängande väggsträcka. Den hela bredden inkluderar eventuellt hörnöverlapp.',
+    narrowEdge: 'Ditt val ger en {{width}} mm bred bit, under rekommenderade {{minimum}} mm. Välj Rekommenderat eller jämför starter för en mer lättuppsatt layout.',
     patternHanging: 'Mönster och uppsättning', rollPrice: 'Rullpris', noPrice: 'Inget pris',
     numberRange: 'Ange ett fullständigt tal från {{min}} till {{max}}.',
     manufacturerRequired: 'Ange tillverkare.', wallpaperNameRequired: 'Ange tapetens namn.', valueRequired: 'Ange ett värde.',
@@ -729,8 +735,8 @@ Object.assign(locale, {
     sectionHanging: "Tapetsering",
     startStyleLabel: "Börja varje vägg med",
     startStyleHelp: "Rekommenderat jämför rullar att köpa, vågor som kapas på längden och bitar som är för smala att sätta upp. Det betyder en hel våd först när det inte kostar någon extra rulle och inte ger någon smal bit. Tapetsering börjar oftast i ett hörn eller vid en dörrfoder, med den tillskurna vågen i det minst synliga hörnet. Välj jämna bitar för att balansera båda ändar, till exempel för att centrera ett mönster.",
-    startStyleRecommended: "Rekommenderat (minst rullar och kapningar)",
-    startStyleEven: "Jämna bitar i båda ändar",
+    startStyleRecommended: "Rekommenderat (hel våd först när det passar)",
+    startStyleEven: "Lika breda skurna våder i båda ändar",
     pricePerRoll: "Pris per rulle",
     statusCheck: "Kontrollera måtten",
     openingCount_one: "{{count}} öppning",
