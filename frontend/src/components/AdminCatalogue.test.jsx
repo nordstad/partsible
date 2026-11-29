@@ -135,7 +135,7 @@ describe('AdminCatalogue country identity', () => {
       if (panel === 'add') fireEvent.click(screen.getByRole('button', { name: 'Add product' }));
       else {
         const names = { edit: 'Edit', suggest: 'Suggest to Partsible', delete: 'Delete' };
-        fireEvent.click(within(rowOf('SE Framing timber 48 × 98 mm')).getByRole('button', { name: names[panel] }));
+        fireEvent.click(actionOf('SE Framing timber 48 × 98 mm', names[panel]));
       }
       changeCountry('NO');
       expectCountryPending();
@@ -265,12 +265,12 @@ describe('AdminCatalogue country identity', () => {
         expect(api.updateCatalogueEntry).toHaveBeenCalledWith('local:regel:48x98', expect.any(Object), 'SE');
       } else if (operation === 'hide' || operation === 'restore') {
         const restore = operation === 'restore';
-        fireEvent.click(within(rowOf(`SE Framing timber 45 × ${restore ? 70 : 95} mm`)).getByRole('button', { name: restore ? 'Restore' : 'Hide' }));
+        fireEvent.click(actionOf(`SE Framing timber 45 × ${restore ? 70 : 95} mm`, restore ? 'Restore' : 'Hide'));
         expect(restore ? api.restoreCatalogueEntry : api.hideCatalogueEntry)
           .toHaveBeenCalledWith(`se:regel:45x${restore ? 70 : 95}`, 'SE');
       } else {
         const label = operation === 'revert' ? 'Revert' : 'Delete';
-        fireEvent.click(within(rowOf('SE Framing timber 48 × 98 mm')).getByRole('button', { name: label }));
+        fireEvent.click(actionOf('SE Framing timber 48 × 98 mm', label));
         fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: label }));
         expect(api.resetCatalogueEntry).toHaveBeenCalledWith('local:regel:48x98', 'SE');
       }
@@ -286,10 +286,10 @@ describe('AdminCatalogue country identity', () => {
       api.hideCatalogueEntry.mockReturnValueOnce(oldMutation.promise).mockReturnValueOnce(newMutation.promise);
       const state = countrySetup();
       await state.release(0, 'SE');
-      fireEvent.click(within(rowOf('SE Framing timber 45 × 95 mm')).getByRole('button', { name: 'Hide' }));
+      fireEvent.click(actionOf('SE Framing timber 45 × 95 mm', 'Hide'));
       changeCountry('NO');
       await state.release(1, 'NO');
-      fireEvent.click(within(rowOf('NO Framing timber 45 × 95 mm')).getByRole('button', { name: 'Hide' }));
+      fireEvent.click(actionOf('NO Framing timber 45 × 95 mm', 'Hide'));
       await act(async () => {
         if (failure) oldMutation.reject(new Error('Obsolete mutation failed'));
         else oldMutation.resolve({});
@@ -300,7 +300,7 @@ describe('AdminCatalogue country identity', () => {
       await act(async () => newMutation.resolve({}));
       expect(state.lists).toHaveLength(3);
       await state.release(2, 'NO');
-      expect(within(rowOf('NO Framing timber 45 × 95 mm')).getByRole('button', { name: 'Hide' })).toBeEnabled();
+      expect(within(rowOf('NO Framing timber 45 × 95 mm')).getByRole('button', { name: /^More actions/ })).toHaveAttribute('aria-expanded', 'false');
     });
   }
 
@@ -325,8 +325,57 @@ describe('AdminCatalogue country identity', () => {
 });
 
 const rowOf = (name) => screen.getByText(name).closest('tr');
+const actionsIn = name => {
+  const row = rowOf(name);
+  const more = within(row).getByRole('button', { name: /^More actions/ });
+  if (more.getAttribute('aria-expanded') !== 'true') fireEvent.click(more);
+  return within(row);
+};
+const actionOf = (name, action) => actionsIn(name).getByRole('button', { name: action, exact: true });
 
 describe('AdminCatalogue', () => {
+  it('discloses secondary actions with Escape focus recovery', async () => {
+    render(<AdminCatalogue />);
+    await screen.findByText('Framing timber 48 × 98 mm');
+    const row = rowOf('Framing timber 48 × 98 mm');
+    expect(within(row).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    const trigger = within(row).getByRole('button', { name: /^More actions/ });
+    fireEvent.click(trigger);
+    const action = within(row).getByRole('button', { name: 'Delete' });
+    action.focus();
+    fireEvent.keyDown(action, { key: 'Escape' });
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('focuses an editor and returns to its trigger on cancellation', async () => {
+    render(<AdminCatalogue />);
+    await screen.findByText('Framing timber 45 × 95 mm');
+    const trigger = screen.getByRole('button', { name: 'Add product', exact: true });
+    fireEvent.click(trigger);
+    expect(screen.getByRole('heading', { name: 'Add product' })).toHaveFocus();
+    fireEvent.click(within(screen.getByRole('form')).getByRole('button', { name: 'Cancel' }));
+    expect(trigger).toHaveFocus();
+  });
+
+  it('opens invalid source details and keeps them open while correcting the URL', async () => {
+    render(<AdminCatalogue />);
+    await screen.findByText('Framing timber 45 × 95 mm');
+    fireEvent.click(screen.getByRole('button', { name: 'Add product' }));
+    const form = screen.getByRole('form', { name: 'Add product' });
+    fireEvent.change(within(form).getByLabelText('Product type'), { target: { value: 'regel' } });
+    fireEvent.change(within(form).getByLabelText('Thickness (mm)'), { target: { value: '45' } });
+    fireEvent.change(within(form).getByLabelText('Width (mm)'), { target: { value: '95' } });
+    const source = within(form).getByLabelText(/Source URLs/);
+    fireEvent.change(source, { target: { value: 'http://insecure.invalid' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Add to catalogue' }));
+    expect(source.closest('details')).toHaveAttribute('open');
+    expect(source).toHaveFocus();
+    fireEvent.change(source, { target: { value: 'https://example.invalid' } });
+    expect(source.closest('details')).toHaveAttribute('open');
+    expect(source).not.toHaveAttribute('aria-invalid');
+  });
+
   it('lists built-in, hidden and local products with their state', async () => {
     render(<AdminCatalogue />);
     expect(await screen.findByText('Framing timber 45 × 95 mm')).toBeInTheDocument();
@@ -361,7 +410,7 @@ describe('AdminCatalogue', () => {
     ]);
     render(<AdminCatalogue />);
     await screen.findByText('Framing timber 45 × 95 mm');
-    const suggest = (name) => within(rowOf(name)).queryByRole('button', { name: 'Suggest to Partsible' });
+    const suggest = (name) => actionsIn(name).queryByRole('button', { name: 'Suggest to Partsible' });
     expect(suggest('Framing timber 45 × 95 mm')).not.toBeInTheDocument();
     expect(suggest('Framing timber 45 × 70 mm')).not.toBeInTheDocument();
     expect(suggest('Framing timber 48 × 98 mm')).toBeInTheDocument();
@@ -383,9 +432,10 @@ describe('AdminCatalogue', () => {
   it('hides and restores built-in entries', async () => {
     render(<AdminCatalogue />);
     await screen.findByText('Framing timber 45 × 95 mm');
-    fireEvent.click(within(rowOf('Framing timber 45 × 95 mm')).getByRole('button', { name: 'Hide' }));
+    fireEvent.click(actionOf('Framing timber 45 × 95 mm', 'Hide'));
     await waitFor(() => expect(api.hideCatalogueEntry).toHaveBeenCalledWith('se:regel:45x95', null));
-    fireEvent.click(within(rowOf('Framing timber 45 × 70 mm')).getByRole('button', { name: 'Restore' }));
+    await waitFor(() => expect(within(rowOf('Framing timber 45 × 70 mm')).getByRole('button', { name: /^More actions/ })).toBeEnabled());
+    fireEvent.click(actionOf('Framing timber 45 × 70 mm', 'Restore'));
     await waitFor(() => expect(api.restoreCatalogueEntry).toHaveBeenCalledWith('se:regel:45x70', null));
   });
 
@@ -464,7 +514,7 @@ describe('AdminCatalogue', () => {
     render(<AdminCatalogue />);
     await screen.findByText('Framing timber 45 × 95 mm');
     expect(within(rowOf('Framing timber 45 × 95 mm')).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-    fireEvent.click(within(rowOf('Framing timber 48 × 98 mm')).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(actionOf('Framing timber 48 × 98 mm', 'Delete'));
     expect(api.resetCatalogueEntry).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(api.resetCatalogueEntry).toHaveBeenCalledWith('local:regel:48x98', null));
@@ -473,7 +523,7 @@ describe('AdminCatalogue', () => {
   it('opens the edit and suggest forms directly under the row they belong to', async () => {
     render(<AdminCatalogue />);
     await screen.findByText('Framing timber 45 × 95 mm');
-    fireEvent.click(within(rowOf('Framing timber 48 × 98 mm')).getByRole('button', { name: 'Suggest to Partsible' }));
+    fireEvent.click(actionOf('Framing timber 48 × 98 mm', 'Suggest to Partsible'));
     const suggest = screen.getByRole('form', { name: 'Suggest to Partsible' });
     expect(rowOf('Framing timber 48 × 98 mm').nextElementSibling).toContainElement(suggest);
 
@@ -491,7 +541,7 @@ describe('AdminCatalogue', () => {
     ]);
     render(<AdminCatalogue />);
     await screen.findByText('Framing timber 50 × 150 mm');
-    fireEvent.click(within(rowOf('Framing timber 50 × 150 mm')).getByRole('button', { name: 'Suggest to Partsible' }));
+    fireEvent.click(actionOf('Framing timber 50 × 150 mm', 'Suggest to Partsible'));
     const form = screen.getByRole('form', { name: 'Suggest to Partsible' });
 
     expect(within(form).getByLabelText('Source URL')).toHaveValue('https://www.traguiden.se/');
@@ -508,7 +558,7 @@ describe('AdminCatalogue', () => {
     ]);
     render(<AdminCatalogue />);
     await screen.findByText('Framing timber 50 × 150 mm');
-    fireEvent.click(within(rowOf('Framing timber 50 × 150 mm')).getByRole('button', { name: 'Suggest to Partsible' }));
+    fireEvent.click(actionOf('Framing timber 50 × 150 mm', 'Suggest to Partsible'));
     const form = screen.getByRole('form', { name: 'Suggest to Partsible' });
     const source = within(form).getByLabelText('Source URL');
     const country = within(form).getByLabelText('Country');
@@ -532,7 +582,7 @@ describe('AdminCatalogue', () => {
     api.getCatalogueSuggestion.mockResolvedValue({ snippet: 'type: regel', url: 'https://github.com/nordstad/partsible/issues/new?x' });
     render(<AdminCatalogue />);
     await screen.findByText('Framing timber 50 × 150 mm');
-    fireEvent.click(within(rowOf('Framing timber 50 × 150 mm')).getByRole('button', { name: 'Suggest to Partsible' }));
+    fireEvent.click(actionOf('Framing timber 50 × 150 mm', 'Suggest to Partsible'));
     const form = screen.getByRole('form', { name: 'Suggest to Partsible' });
     const source = within(form).getByLabelText('Source URL');
 
@@ -557,7 +607,7 @@ describe('AdminCatalogue', () => {
     const open = vi.spyOn(window, 'open');
     render(<AdminCatalogue />);
     await screen.findByText('Framing timber 45 × 95 mm');
-    fireEvent.click(within(rowOf('Framing timber 48 × 98 mm')).getByRole('button', { name: 'Suggest to Partsible' }));
+    fireEvent.click(actionOf('Framing timber 48 × 98 mm', 'Suggest to Partsible'));
     const form = screen.getByRole('form', { name: 'Suggest to Partsible' });
     expect(within(form).getByLabelText('Source URL')).toHaveValue('https://www.traguiden.se/');
     expect(within(form).getByLabelText('Country')).toHaveValue('SE');
@@ -575,7 +625,7 @@ describe('AdminCatalogue', () => {
     api.getCatalogueSuggestion.mockResolvedValue({ snippet: 'type: regel', url: 'https://github.com/nordstad/partsible/issues/new?x' });
     render(<AdminCatalogue />);
     await screen.findByText('Framing timber 45 × 95 mm');
-    fireEvent.click(within(rowOf('Framing timber 48 × 98 mm')).getByRole('button', { name: 'Suggest to Partsible' }));
+    fireEvent.click(actionOf('Framing timber 48 × 98 mm', 'Suggest to Partsible'));
     const form = screen.getByRole('form', { name: 'Suggest to Partsible' });
     expect(within(form).queryByText(/reviewed/i)).not.toBeInTheDocument();
     const link = await within(form).findByRole('link', { name: 'Open on GitHub' });
@@ -589,7 +639,7 @@ describe('AdminCatalogue', () => {
     api.getCatalogueSuggestion.mockRejectedValue(new Error('the source must be an https URL'));
     render(<AdminCatalogue />);
     await screen.findByText('Framing timber 45 × 95 mm');
-    fireEvent.click(within(rowOf('Framing timber 48 × 98 mm')).getByRole('button', { name: 'Suggest to Partsible' }));
+    fireEvent.click(actionOf('Framing timber 48 × 98 mm', 'Suggest to Partsible'));
     expect(await screen.findByRole('alert')).toHaveTextContent('the source must be an https URL');
   });
 

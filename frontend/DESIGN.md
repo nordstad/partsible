@@ -1325,6 +1325,31 @@ their country; obsolete load/mutation successes and failures cannot replace
 current data, close a new country's form, or end its pending state. Already-sent
 mutations may finish in their original country; this is not network cancellation.
 
+**Approved Administration refinement — 2026-11-29:** keep administration a small
+full-width task workspace, not an analytics dashboard. One Administration heading
+and short instance-scoped introduction precede Users / Catalogue navigation.
+Single-user instances retain catalogue management without account controls.
+Users has an unboxed, compact user/active/admin summary, not a metric-card grid.
+Keep one **Manage access** action per user; the inline panel owns role, activation,
+password reset and confirmed deletion. Mark the current account **You** and
+explain its protected actions in text. Successful changes announce the affected
+account. Refresh and mutations retain loaded rows and focus rather than replacing
+the workspace with a spinner; pending actions cannot overlap.
+
+Catalogue uses an aligned country/search/filter toolbar, resolved-country text,
+and one primary **Add product** action. Keep Edit visible; Hide/Restore,
+Delete/Revert and Suggest are secondary **More actions** disclosures using ordinary
+buttons, Escape and outside-focus dismissal. Editors are titled inline sections,
+with compact measurement controls, grouped stock fields and disclosed Sources
+and notes. Focus the editor/correction and return to its trigger on cancellation.
+Retain country ownership, original payloads, validation and destructive
+confirmations. Lite copy must say changes stay in this browser, not an instance.
+
+Below 800px, admin tables become stacked, labelled rows with visible actions,
+not horizontally clipped tables. User plan counts and creation date remain
+available inside Manage access on small screens. Preserve all supported themes
+and locales; avoid charts, decorative statistics and an additional sidebar.
+
 A disabled primary action must state the requirement that blocks it at the point
 of action and provide a direct route to fix it. In board cutting, no required
 parts shows a status beside the Required parts heading and a “Go to required

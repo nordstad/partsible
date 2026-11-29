@@ -83,6 +83,7 @@ for (const dark of [false, true]) test(`hidden catalogue state remains legible w
   const state = await setup(page, 'en-GB', en, dark);
   await state.releaseLoad(0);
   const hidden = row(page, 'SE', 70);
+  await hidden.getByRole('button', { name: /^More actions/ }).click();
   await expect(hidden.getByRole('button', { name: en.catalogueAdmin.restore, exact: true })).toBeEnabled();
   const ratio = await hidden.locator('.status-badge-hidden').evaluate((element) => {
     const rgb = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number);
@@ -156,6 +157,8 @@ const startMutation = async (page, locale, country, operation) => {
   } else {
     const width = operation === 'restore' ? 70 : operation === 'revert' ? 120 : 95;
     const label = operation === 'delete' ? locale.ui.delete : locale.catalogueAdmin[operation];
+    const more = row(page, country, width).getByRole('button', { name: new RegExp(`^${locale.adminUi.moreActions}`) });
+    if (await more.getAttribute('aria-expanded') !== 'true') await more.click();
     await row(page, country, width).getByRole('button', { name: label, exact: true }).click();
     if (operation === 'delete' || operation === 'revert') {
       await page.getByRole('alertdialog').getByRole('button', { name: label, exact: true }).click();
@@ -195,7 +198,10 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
         await state.releaseLoad(0);
         await current(page, 'SE');
         if (panel === 'add') await page.getByRole('button', { name: locale.catalogueAdmin.addTitle, exact: true }).click();
-        else await row(page, 'SE').getByRole('button', { name: locale.catalogueAdmin[panel], exact: true }).click();
+        else {
+          if (panel === 'suggest') await row(page, 'SE').getByRole('button', { name: new RegExp(`^${locale.adminUi.moreActions}`) }).click();
+          await row(page, 'SE').getByRole('button', { name: locale.catalogueAdmin[panel], exact: true }).click();
+        }
         await expect(page.getByRole('form')).toBeVisible();
         await switchCountry(page, state, 'NO', 2);
         await pending(page, locale);

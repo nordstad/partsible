@@ -1,4 +1,18 @@
 const locale = {
+  adminUi: {
+    title: 'Administration', intro: 'Manage access and the product catalogue on this instance.',
+    catalogueIntro: 'Manage the products available to your planners.',
+    products: 'Products', catalogueHelp: 'Changes stay on this instance. Built-in products can be restored.',
+    catalogueHelp_lite: 'Changes are saved in this browser only. Built-in products can be restored.',
+    usingCatalogue: 'Currently using {{country}}', manageAccess: 'Manage access', moreActions: 'More actions',
+    you: 'You', selfHelp: 'You cannot remove your own administrator access, deactivate or delete your own account.',
+    refreshing: 'Refreshing…', loadingUsers: 'Loading users…', updating: 'Updating access…',
+    adminGranted: 'Administrator access granted to {{email}}.',
+    adminRemoved: 'Administrator access removed for {{email}}.',
+    activated: '{{email}} is now active.', deactivated: '{{email}} is now inactive.',
+    deleted: '{{email}} was deleted.', passwordUpdated: 'Password reset for {{email}}.',
+    dimensionsStock: 'Dimensions and stock', sourcesNotes: 'Sources and notes',
+  },
   modelFlow: {
     plans: 'Plans', sourceParts: 'Source parts', sourceId: 'Source reference',
     scrollParts: 'Scroll the table to see every reference, measurement and quantity.',

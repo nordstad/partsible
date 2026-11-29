@@ -3,11 +3,12 @@
   existing one keeps both (they make up its identity) and edits the rest.
 */
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FREE_TEXT_TYPE, detailOptions, labelIn, typesOfKind } from '../utils/catalogue';
 import { detailsPayload, emptyForm, formProblem, newEntryPayload } from '../utils/catalogueAdmin';
 import FormField, { FormLegend } from './FormField';
+import { focusDestination } from '../utils/focusDestination';
 
 const OptionChecks = ({ legend, options, value, onChange, language }) => {
   const { t } = useTranslation();
@@ -35,6 +36,13 @@ const CatalogueEntryForm = ({ catalogue, initial, creating, busy, error, onSubmi
   const idBase = useId().replace(/:/g, '');
   const [form, setForm] = useState(initial || emptyForm());
   const [problem, setProblem] = useState(null);
+  const [referencesOpen, setReferencesOpen] = useState(!!initial?.sources || !!initial?.note);
+  const heading = useRef(null);
+  const formRef = useRef(null);
+  useEffect(() => { focusDestination(heading.current, { behavior: 'instant' }); }, []);
+  useEffect(() => {
+    if (problem) focusDestination(formRef.current?.querySelector('[aria-invalid="true"]'));
+  }, [problem]);
   const set = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
     if (problem === field) setProblem(null);
@@ -48,6 +56,7 @@ const CatalogueEntryForm = ({ catalogue, initial, creating, busy, error, onSubmi
     event.preventDefault();
     const found = formProblem(form, { creating });
     setProblem(found);
+    if (found === 'sources') setReferencesOpen(true);
     if (!found) onSubmit(creating ? newEntryPayload(form) : detailsPayload(form));
   };
 
@@ -66,10 +75,12 @@ const CatalogueEntryForm = ({ catalogue, initial, creating, busy, error, onSubmi
   );
 
   return (
-    <form onSubmit={submit} className="synthetic" style={{ display: 'grid', gap: '12px', whiteSpace: 'normal', padding: '14px', border: '1px solid var(--rule)', borderRadius: '10px', margin: '12px 0' }} aria-label={creating ? t('catalogueAdmin.addTitle') : t('catalogueAdmin.editTitle')}>
+    <form ref={formRef} onSubmit={submit} className="admin-product-editor" aria-label={creating ? t('catalogueAdmin.addTitle') : t('catalogueAdmin.editTitle')}>
+      <h3 ref={heading} tabIndex={-1}>{t(creating ? 'catalogueAdmin.addTitle' : 'catalogueAdmin.editTitle')}</h3>
+      <fieldset disabled={busy}>
       <FormLegend />
       {creating && (
-        <div style={{ display: 'grid', gap: '10px', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
+        <div className="admin-product-fields">
           <FormField label={t('catalogueAdmin.kind')} required>
             <select
               id={`${idBase}-kind`}
@@ -99,8 +110,9 @@ const CatalogueEntryForm = ({ catalogue, initial, creating, busy, error, onSubmi
         </div>
       )}
 
+      <h4>{t('adminUi.dimensionsStock')}</h4>
       {board ? (
-        <div style={{ display: 'grid', gap: '10px', gridTemplateColumns: '2fr 1fr' }}>
+        <div className="admin-stock-fields">
           {field('lengths', t('catalogueAdmin.lengths'), { placeholder: '2400, 3000, 3600' })}
           {field('maxLength', t('catalogueAdmin.maxLength'), { inputMode: 'numeric' })}
         </div>
@@ -117,6 +129,8 @@ const CatalogueEntryForm = ({ catalogue, initial, creating, busy, error, onSubmi
         </>
       ) : null}
 
+      <details className="admin-references" open={referencesOpen} onToggle={event => setReferencesOpen(event.currentTarget.open)}>
+      <summary>{t('adminUi.sourcesNotes')}</summary>
       <FormField label={t('catalogueAdmin.sources')} optional>
         <textarea
           id={`${idBase}-sources`}
@@ -130,6 +144,7 @@ const CatalogueEntryForm = ({ catalogue, initial, creating, busy, error, onSubmi
         />
       </FormField>
       {field('note', t('productUi.note'), { maxLength: 200 })}
+      </details>
 
       {(problem || error) && (
         <div id={`${idBase}-error`} className="alert-danger" role="alert">
@@ -138,10 +153,11 @@ const CatalogueEntryForm = ({ catalogue, initial, creating, busy, error, onSubmi
             : t(`catalogueAdmin.problem.${problem}`) : error}
         </div>
       )}
-      <div style={{ display: 'flex', gap: '8px' }}>
+      <div className="admin-access-actions">
         <button type="submit" className="btn btn-primary" disabled={busy}>{creating ? t('catalogueAdmin.add') : t('catalogueAdmin.save')}</button>
-        <button type="button" className="btn" onClick={onCancel}>{t('ui.cancel')}</button>
+        <button type="button" className="btn" disabled={busy} onClick={onCancel}>{t('ui.cancel')}</button>
       </div>
+      </fieldset>
     </form>
   );
 };

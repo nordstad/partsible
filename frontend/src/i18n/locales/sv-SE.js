@@ -1,4 +1,18 @@
 const locale = {
+  adminUi: {
+    title: 'Administration', intro: 'Hantera åtkomst och produktkatalogen på den här instansen.',
+    catalogueIntro: 'Hantera produkterna som är tillgängliga i dina planerare.',
+    products: 'Produkter', catalogueHelp: 'Ändringar sparas bara på den här instansen. Inbyggda produkter kan återställas.',
+    catalogueHelp_lite: 'Ändringar sparas bara i den här webbläsaren. Inbyggda produkter kan återställas.',
+    usingCatalogue: 'Använder för närvarande {{country}}', manageAccess: 'Hantera åtkomst', moreActions: 'Fler åtgärder',
+    you: 'Du', selfHelp: 'Du kan inte ta bort din egen administratörsåtkomst, inaktivera eller ta bort ditt eget konto.',
+    refreshing: 'Uppdaterar…', loadingUsers: 'Läser in användare…', updating: 'Uppdaterar åtkomst…',
+    adminGranted: '{{email}} har fått administratörsåtkomst.',
+    adminRemoved: 'Administratörsåtkomsten har tagits bort för {{email}}.',
+    activated: '{{email}} är nu aktiv.', deactivated: '{{email}} är nu inaktiv.',
+    deleted: '{{email}} har tagits bort.', passwordUpdated: 'Lösenordet har återställts för {{email}}.',
+    dimensionsStock: 'Mått och lager', sourcesNotes: 'Källor och anteckningar',
+  },
   modelFlow: {
     plans: 'Planer', sourceParts: 'Ursprungliga delar', sourceId: 'Källreferens',
     scrollParts: 'Rulla tabellen för att se alla referenser, mått och antal.',

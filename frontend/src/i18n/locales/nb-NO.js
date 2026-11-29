@@ -1,4 +1,18 @@
 const locale = {
+  adminUi: {
+    title: 'Administrasjon', intro: 'Administrer tilgang og produktkatalogen på denne instansen.',
+    catalogueIntro: 'Administrer produktene som er tilgjengelige i planleggerne dine.',
+    products: 'Produkter', catalogueHelp: 'Endringer lagres bare på denne instansen. Innebygde produkter kan gjenopprettes.',
+    catalogueHelp_lite: 'Endringer lagres bare i denne nettleseren. Innebygde produkter kan gjenopprettes.',
+    usingCatalogue: 'Bruker for øyeblikket {{country}}', manageAccess: 'Administrer tilgang', moreActions: 'Flere handlinger',
+    you: 'Du', selfHelp: 'Du kan ikke fjerne din egen administratortilgang, deaktivere eller slette din egen konto.',
+    refreshing: 'Oppdaterer…', loadingUsers: 'Laster inn brukere…', updating: 'Oppdaterer tilgang…',
+    adminGranted: '{{email}} har fått administratortilgang.',
+    adminRemoved: 'Administratortilgangen er fjernet for {{email}}.',
+    activated: '{{email}} er nå aktiv.', deactivated: '{{email}} er nå inaktiv.',
+    deleted: '{{email}} er slettet.', passwordUpdated: 'Passordet er tilbakestilt for {{email}}.',
+    dimensionsStock: 'Mål og lager', sourcesNotes: 'Kilder og merknader',
+  },
   modelFlow: {
     plans: 'Planer', sourceParts: 'Opprinnelige deler', sourceId: 'Kildereferanse',
     scrollParts: 'Rull tabellen for å se alle referanser, mål og antall.',
