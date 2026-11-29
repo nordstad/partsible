@@ -78,6 +78,8 @@ const setup = async (page, language, locale, dark, holdSaves = false) => {
   await page.locator('#wallpaper-name').fill('Willow');
   await page.locator('#wallpaper-manufacturer').fill('Example');
   await page.getByRole('button', { name: `${locale.wallpaperUi.measureRoom} →`, exact: true }).click();
+  await page.getByLabel(locale.wallpaperUi.wallWidthMm, { exact: true }).fill('2400');
+  await page.getByLabel(locale.wallpaperUi.wallHeightMm, { exact: true }).fill('2400');
   return { pending, saves, saveReplies, unexpectedWrites, release };
 };
 
@@ -114,7 +116,7 @@ const assertLocked = async (page) => {
   for (const index of [2, 3, 4]) await expect(page.locator('.plan-step-btn').nth(index)).toBeDisabled();
 };
 const saveCurrent = async (page, locale, state) => {
-  await expect(page.getByTestId('spare-rolls')).toContainText(locale.wallpaperUi.rollsNeeded.replace('{{rolls}}', '8'));
+  await expect(page.getByTestId('spare-rolls')).toContainText(locale.wallpaperFlow.purchaseAllowance.replace('{{needed}}', '8').replace('{{spare}}', '1'));
   await page.getByRole('button', { name: `${locale.wallpaperUi.prepareCutSheets} →`, exact: true }).click();
   await page.getByRole('button', { name: `${locale.ui.nameAndSave} →`, exact: true }).click();
   await page.locator('#wallpaper-plan-name').fill('Current project');
@@ -139,24 +141,24 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await page.locator('#wallpaper-plan-name').fill('Retained wallpaper draft');
       await page.getByRole('button', { name: locale.workflow.savePlan, exact: true }).click();
       await expect.poll(() => state.saveReplies.length).toBe(1);
-      await expect(page.getByRole('status')).toHaveText(locale.workflow.saving);
+      await expect(page.getByRole('status')).toHaveText(locale.boardSaveUi.pending);
       await expect(page.locator('#wallpaper-plan-name')).toBeDisabled();
       await expect(page.locator('#plan-project')).toBeDisabled();
       for (const button of await page.locator('.plan-step-btn').all()) await expect(button).toBeDisabled();
-      const pendingSave = page.getByRole('button', { name: locale.workflow.saving, exact: true });
+      const pendingSave = page.getByRole('button', { name: locale.common.saving, exact: true });
       await expect(pendingSave).toBeDisabled();
       await pendingSave.evaluate((button) => { button.click(); button.click(); });
       expect(state.saves).toHaveLength(1);
       state.saveReplies[0]({ status: 503, json: { detail: 'Synthetic save failure' } });
       await expect(page.getByRole('alert')).toContainText('Synthetic save failure');
-      await expect(page.getByRole('status')).toHaveCount(0);
+      await expect(page.getByRole('status')).toBeEmpty();
       await expect(page.locator('#wallpaper-plan-name')).toHaveValue('Retained wallpaper draft');
       await expect(page.locator('#plan-project')).toBeEnabled();
       await page.getByRole('button', { name: locale.workflow.savePlan, exact: true }).click();
       await expect.poll(() => state.saveReplies.length).toBe(2);
       state.saveReplies[1]({ json: { id: 'synthetic-saved', project_group_id: 'synthetic-group' } });
-      await expect(page.getByRole('heading', { name: locale.workflow.planSaved, exact: true })).toBeVisible();
-      await expect(page.getByRole('status')).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: locale.boardSaveUi.savedTitle, exact: true })).toBeVisible();
+      await expect(page.getByRole('status')).toHaveText(locale.workflow.planSaved);
       expect(state.saves[1]).toEqual(state.saves[0]);
       expect(state.unexpectedWrites).toEqual([]);
     });
@@ -166,7 +168,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await createButton(page, locale).click();
       await expect.poll(() => state.pending.length).toBe(1);
       await state.release(0, { json: plan() });
-      await page.getByRole('button', { name: locale.wallpaperUi.editMeasurements, exact: true }).click();
+      await page.getByRole('button', { name: locale.wallpaperUi.backToMeasurements, exact: true }).click();
       await page.getByLabel(locale.wallpaperUi.wallWidthMm, { exact: true }).fill('4000');
       await assertLocked(page);
       expect(state.pending).toHaveLength(1);
@@ -187,6 +189,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
             let oldIndex = 0;
             if (origin === 'alternative start') {
               await state.release(0, { json: plan() });
+              await page.getByRole('button', { name: new RegExp(`^${locale.wallpaperFlow.compareStarts}`) }).click();
               await page.getByRole('button', { name: locale.wallpaperUi.use, exact: true }).click();
               await expect.poll(() => state.pending.length).toBe(2);
               oldIndex = 1;
@@ -195,7 +198,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
               await expect(page.locator('.plan-step-btn').nth(3)).toBeDisabled();
               await expect(page.locator('.plan-step-btn').nth(4)).toBeDisabled();
               await expect(page.getByText(locale.wallpaperUi.correctRoomMeasurements, { exact: true })).toHaveCount(0);
-              await page.getByRole('button', { name: locale.wallpaperUi.editMeasurements, exact: true }).click();
+              await page.getByRole('button', { name: locale.wallpaperUi.backToMeasurements, exact: true }).click();
             }
             await page.getByLabel(locale.wallpaperUi.wallWidthMm, { exact: true }).fill('4000');
             await assertLocked(page);

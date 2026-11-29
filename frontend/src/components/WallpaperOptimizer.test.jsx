@@ -14,6 +14,26 @@ const { createProjectGroup, createWallpaperPlan, getProjectGroups, getUserSettin
 const openCorners = () => screen.getAllByRole('button', { name: /^Change corner/ }).forEach((button) => fireEvent.click(button));
 
 const fillOpening = (values) => Object.entries(values).forEach(([label, value]) => fireEvent.change(screen.getByLabelText(label), { target: { value } }));
+const measureWall = () => {
+  fireEvent.change(screen.getByLabelText(/^Wall width/), { target: { value: '2400' } });
+  fireEvent.change(screen.getByLabelText(/^Wall height/), { target: { value: '2400' } });
+};
+const addMeasuredWall = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Add wall', exact: true }));
+  measureWall();
+};
+const openPricing = () => {
+  const button = screen.getByRole('button', { name: /^Roll price/ });
+  if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button);
+};
+const openSettings = () => {
+  const button = screen.getByRole('button', { name: /^Room settings/ });
+  if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button);
+};
+const openComparison = () => {
+  const button = screen.getByRole('button', { name: /^Compare starts/ });
+  if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button);
+};
 
 const openRoomStep = async () => {
   const view = render(<MemoryRouter><WallpaperOptimizer /></MemoryRouter>);
@@ -21,10 +41,47 @@ const openRoomStep = async () => {
   fireEvent.change(screen.getByLabelText(/Manufacturer/i), { target: { value: 'Example' } });
   fireEvent.click(screen.getByRole('button', { name: /Measure the room →/ }));
   await screen.findByRole('heading', { name: 'Measure the room' });
+  measureWall();
   return view;
 };
 
 describe('WallpaperOptimizer room step', () => {
+  it('starts with neutral empty wall measurements and focuses the first correction on an actionable attempt', async () => {
+    createWallpaperPlan.mockClear();
+    render(<MemoryRouter><WallpaperOptimizer /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Synthetic paper' } });
+    fireEvent.change(screen.getByLabelText('Manufacturer'), { target: { value: 'Synthetic maker' } });
+    fireEvent.click(screen.getByRole('button', { name: /Measure the room →/ }));
+    expect(screen.getByLabelText('Wall width (mm)')).toHaveValue('');
+    expect(screen.getByLabelText('Wall height (mm)')).toHaveValue('');
+    expect(screen.getByLabelText('Wall width (mm)')).not.toHaveAttribute('aria-invalid');
+    fireEvent.click(screen.getByRole('button', { name: /Create plan/ }));
+    await waitFor(() => expect(screen.getByLabelText('Wall width (mm)')).toHaveFocus());
+    expect(screen.getByLabelText('Wall width (mm)')).toHaveAttribute('aria-invalid', 'true');
+    expect(createWallpaperPlan).not.toHaveBeenCalled();
+  });
+  it('normalizes only a deliberate return from Sloped to Rectangle', async () => {
+    createWallpaperPlan.mockResolvedValueOnce(planFixture);
+    await openRoomStep();
+    fireEvent.click(screen.getByRole('radio', { name: 'Sloped', exact: true }));
+    fireEvent.change(screen.getByLabelText('Upper right (mm)'), { target: { value: '1800' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Rectangle', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: /Create plan/ }));
+    await screen.findByRole('heading', { name: 'Your wallpaper plan' });
+    expect(createWallpaperPlan.mock.calls.at(-1)[0].room.walls[0]).toMatchObject({ profile: 'rectangle', height_left: 2400, height_middle: 2400, height_right: 2400 });
+  });
+  it.each([['wallpaper-spare-margin', 'not-a-percent'], ['wallpaper-price', 'not-a-price']])('blocks malformed %s without coercing it into a plan', (id, value) => {
+    createWallpaperPlan.mockClear();
+    render(<MemoryRouter><WallpaperOptimizer /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Synthetic paper' } });
+    fireEvent.change(screen.getByLabelText('Manufacturer'), { target: { value: 'Synthetic maker' } });
+    if (id === 'wallpaper-price') openPricing();
+    fireEvent.change(document.getElementById(id), { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: /Measure the room →/ }));
+    expect(document.getElementById(id)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('heading', { name: 'Measure the room' })).not.toBeInTheDocument();
+    expect(createWallpaperPlan).not.toHaveBeenCalled();
+  });
   it('explains an opening that does not fit and blocks the plan', async () => {
     await openRoomStep();
     fireEvent.click(screen.getByRole('button', { name: 'Add opening or obstacle' }));
@@ -34,7 +91,7 @@ describe('WallpaperOptimizer room step', () => {
     fireEvent.change(screen.getByLabelText(/^Wall height/), { target: { value: '1200' } });
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/too tall/);
-    expect(screen.getByRole('button', { name: /Create plan/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Create plan/ })).toBeEnabled();
   });
 
   it('pre-fills only standard opening sizes and leaves guesses empty', async () => {
@@ -45,7 +102,7 @@ describe('WallpaperOptimizer room step', () => {
     ['From left edge (mm)', 'From floor (mm)', 'Width (mm)', 'Height (mm)'].forEach((label) => expect(screen.getByLabelText(label)).toHaveValue(''));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getAllByText(/4 required fields empty: Window: From left edge/).length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: /Create plan/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Create plan/ })).toBeEnabled();
 
     fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'outlet' } });
     expect(screen.getByLabelText('From left edge (mm)')).toHaveValue('');
@@ -68,19 +125,20 @@ describe('WallpaperOptimizer room step', () => {
 
   it('blocks a fifth wall that lands on the first one and says the room already closed', async () => {
     await openRoomStep();
-    for (let wall = 0; wall < 4; wall += 1) fireEvent.click(screen.getByRole('button', { name: 'Add wall' }));
+    for (let wall = 0; wall < 4; wall += 1) addMeasuredWall();
 
     expect(screen.getByRole('alert')).toHaveTextContent('Wall E runs into Wall A');
     expect(screen.getByRole('alert')).toHaveTextContent('The room already closes after Wall D');
-    expect(screen.getByRole('button', { name: /Create plan/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Create plan/ })).toBeEnabled();
     expect(screen.getByTestId('clashing-wall')).toBeInTheDocument();
   });
 
   it('adds a closing corner when the room is marked closed and offers wall-run breaks only while open', async () => {
     await openRoomStep();
-    fireEvent.click(screen.getByRole('button', { name: 'Add wall' }));
+    addMeasuredWall();
     expect(screen.queryByLabelText(/closed room/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Add wall' }));
+    addMeasuredWall();
+    openSettings();
     expect(screen.getAllByText(/Wall [A-Z] → Wall [A-Z]/)).toHaveLength(2);
     openCorners();
     expect(screen.getAllByRole('option', { name: /start a new wall run/ })).toHaveLength(2);
@@ -94,16 +152,16 @@ describe('WallpaperOptimizer room step', () => {
 
   it('keeps Add wall before the room settings', async () => {
     await openRoomStep();
-    fireEvent.click(screen.getByRole('button', { name: 'Add wall' }));
+    addMeasuredWall();
 
     const addWall = screen.getByRole('button', { name: 'Add wall' });
-    const settings = screen.getByRole('heading', { name: 'Room settings' });
+    const settings = screen.getByRole('button', { name: /^Room settings/ });
     expect(addWall.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('keeps one wall open at a time and summarises the closed ones', async () => {
     await openRoomStep();
-    fireEvent.click(screen.getByRole('button', { name: 'Add wall' }));
+    addMeasuredWall();
 
     const [wallA, wallB] = screen.getAllByRole('button', { name: /^Wall [AB],/ });
     expect(wallA).toHaveAttribute('aria-expanded', 'false');
@@ -122,7 +180,7 @@ describe('WallpaperOptimizer room step', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getAllByText('1 required field empty: Wall width').length).toBeGreaterThan(0);
     expect(screen.getByText('Fill in Wall width on Wall A to create the plan.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Create plan/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Create plan/ })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Go to Wall A' })).toBeInTheDocument();
   });
 
@@ -134,7 +192,7 @@ describe('WallpaperOptimizer room step', () => {
 
   it('defaults every inside corner to a 15 mm overlap so a plan can be created at once', async () => {
     await openRoomStep();
-    fireEvent.click(screen.getByRole('button', { name: 'Add wall' }));
+    addMeasuredWall();
     expect(screen.getByText(/Inside corner · overlap 15 mm/)).toBeInTheDocument();
     openCorners();
 
@@ -145,7 +203,7 @@ describe('WallpaperOptimizer room step', () => {
 
   it('defaults an outside corner to wrapping and returns to the overlap when switched back to inside', async () => {
     await openRoomStep();
-    fireEvent.click(screen.getByRole('button', { name: 'Add wall' }));
+    addMeasuredWall();
     openCorners();
 
     fireEvent.change(screen.getByLabelText('Corner type'), { target: { value: 'outside' } });
@@ -158,13 +216,14 @@ describe('WallpaperOptimizer room step', () => {
 
   it('names walls with letters clockwise', async () => {
     await openRoomStep();
-    fireEvent.click(screen.getByRole('button', { name: 'Add wall' }));
+    addMeasuredWall();
 
     expect(screen.getByText('Wall A → Wall B')).toBeInTheDocument();
   });
 
   it('offers an optional price per roll on the wallpaper step', () => {
     render(<MemoryRouter><WallpaperOptimizer /></MemoryRouter>);
+    openPricing();
 
     expect(screen.getByLabelText(/^Price per roll/)).toHaveValue('');
     expect(screen.getByLabelText(/^Price per roll/)).not.toHaveAttribute('aria-required');
@@ -179,7 +238,7 @@ describe('WallpaperOptimizer room step', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Measure the room →/ }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Fill in Name, Manufacturer to continue.');
+    expect(screen.getByText('Enter the wallpaper name.')).toBeInTheDocument();
     expect(screen.getByLabelText('Name')).toHaveClass('form-input-error');
     expect(screen.queryByRole('heading', { name: 'Measure the room' })).not.toBeInTheDocument();
   });
@@ -201,14 +260,15 @@ describe('WallpaperOptimizer room step', () => {
 
   it('uses the chosen corner overlap in the hanging options and blocks an invalid value', async () => {
     await openRoomStep();
-    fireEvent.click(screen.getByRole('button', { name: 'Add wall' }));
+    addMeasuredWall();
+    openSettings();
 
     fireEvent.change(screen.getByLabelText('Corner overlap (mm)'), { target: { value: '25' } });
     openCorners();
     expect(screen.getByRole('option', { name: /Overlap 25 mm at the corner/ })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Corner overlap (mm)'), { target: { value: '-3' } });
-    expect(screen.getByRole('alert')).toHaveTextContent(/between 0 and 50/);
+    expect(screen.getByText(/between 0 and 50/)).toBeInTheDocument();
   });
 });
 
@@ -243,6 +303,7 @@ describe('WallpaperOptimizer input/result identity', () => {
     prepare?.();
     fireEvent.click(screen.getByRole('button', { name: /Create plan/ }));
     await screen.findByRole('heading', { name: 'Your wallpaper plan' });
+    openComparison();
     return view;
   };
   const saveCurrent = async () => {
@@ -253,7 +314,7 @@ describe('WallpaperOptimizer input/result identity', () => {
     await waitFor(() => expect(saveWallpaperProject).toHaveBeenCalledTimes(1));
     return saveWallpaperProject.mock.calls[0][0];
   };
-  const addSecondWall = () => fireEvent.click(screen.getByRole('button', { name: 'Add wall', exact: true }));
+  const addSecondWall = () => { addMeasuredWall(); openSettings(); };
   const prepareOpening = () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add opening or obstacle', exact: true }));
     fillOpening({ 'From left edge (mm)': '0', 'From floor (mm)': '0', 'Width (mm)': '100', 'Height (mm)': '100' });
@@ -279,7 +340,7 @@ describe('WallpaperOptimizer input/result identity', () => {
     await openRoomStep();
     fireEvent.click(screen.getByRole('button', { name: /Create plan/ }));
     await screen.findByRole('heading', { name: 'Your wallpaper plan' });
-    fireEvent.click(screen.getByRole('button', { name: 'Edit measurements' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to measurements' }));
     fireEvent.change(screen.getByLabelText('Wall width (mm)'), { target: { value: '4000' } });
     const steps = document.querySelectorAll('.plan-step-btn');
     [2, 3, 4].forEach((index) => expect(steps[index]).toBeDisabled());
@@ -310,6 +371,7 @@ describe('WallpaperOptimizer input/result identity', () => {
   ])('retires a completed plan after changing wallpaper %s', async (name, selector, value) => {
     await completePlan(preparePattern);
     fireEvent.click(document.querySelectorAll('.plan-step-btn')[0]);
+    if (name === 'price') openPricing();
     const input = name === 'price' ? screen.getByLabelText(/^Price per roll/) : document.querySelector(selector);
     fireEvent.change(input, { target: { value } });
     assertLocked();
@@ -341,7 +403,7 @@ describe('WallpaperOptimizer input/result identity', () => {
     ['sloped edge', () => fireEvent.click(screen.getByRole('radio', { name: 'Sloped', exact: true })), () => fireEvent.change(screen.getByLabelText('Lower left (mm)'), { target: { value: '50' } })],
   ])('retires a completed plan after changing %s', async (_name, prepare, change) => {
     await completePlan(prepare);
-    fireEvent.click(screen.getByRole('button', { name: 'Edit measurements' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to measurements' }));
     change();
     assertLocked();
   });
@@ -371,7 +433,7 @@ describe('WallpaperOptimizer input/result identity', () => {
         await screen.findByRole('heading', { name: 'Your wallpaper plan' });
         await finishOld();
       }
-      expect(screen.getByTestId('spare-rolls')).toHaveTextContent('8 needed');
+      expect(screen.getByTestId('spare-rolls')).toHaveTextContent('8 rolls needed');
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       const body = await saveCurrent();
       expect(body.room_data.walls[0].width_top).toBe(4000);
@@ -389,7 +451,7 @@ describe('WallpaperOptimizer input/result identity', () => {
     expect(document.querySelectorAll('.plan-step-btn')[3]).toBeDisabled();
     expect(document.querySelectorAll('.plan-step-btn')[4]).toBeDisabled();
     expect(screen.queryByText(i18n.t('wallpaperUi.correctRoomMeasurements'))).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit measurements' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to measurements' }));
     fireEvent.change(screen.getByLabelText('Wall width (mm)'), { target: { value: '4000' } });
     fireEvent.click(screen.getByRole('button', { name: /Create plan/ }));
     await screen.findByRole('heading', { name: 'Your wallpaper plan' });
@@ -397,7 +459,7 @@ describe('WallpaperOptimizer input/result identity', () => {
       if (outcome === 'success') old.resolve(planFixture);
       else old.reject(new Error('Obsolete start failure'));
     });
-    expect(screen.getByTestId('spare-rolls')).toHaveTextContent('8 needed');
+    expect(screen.getByTestId('spare-rolls')).toHaveTextContent('8 rolls needed');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     const body = await saveCurrent();
     expect(body.room_data.walls[0].width_top).toBe(4000);
@@ -425,10 +487,10 @@ describe('WallpaperOptimizer input/result identity', () => {
     createWallpaperPlan.mockRejectedValueOnce(new Error('Current start failed')).mockResolvedValueOnce(currentPlan);
     fireEvent.click(screen.getByRole('button', { name: 'Use', exact: true }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Current start failed');
-    expect(screen.getByTestId('spare-rolls')).toHaveTextContent('5 needed');
+    expect(screen.getByTestId('spare-rolls')).toHaveTextContent('5 rolls needed');
     expect(screen.getByRole('button', { name: /^Prepare cut sheets/ })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Use', exact: true }));
-    await waitFor(() => expect(screen.getByTestId('spare-rolls')).toHaveTextContent('8 needed'));
+    await waitFor(() => expect(screen.getByTestId('spare-rolls')).toHaveTextContent('8 rolls needed'));
     const body = await saveCurrent();
     expect(body.options_data.start).toEqual({ wall_index: 0, first_strip_width: 331 });
   });
@@ -458,7 +520,7 @@ describe('WallpaperOptimizer input/result identity', () => {
     expect(saveWallpaperProject).toHaveBeenCalledTimes(1);
     await act(async () => { pending.resolve({ id: 'saved-once' }); });
     expect(screen.getByRole('heading', { name: 'Plan saved' })).toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Plan saved');
   });
 
   it('announces an alternative calculation and does not enqueue repeated starts', async () => {
@@ -495,6 +557,7 @@ describe('WallpaperOptimizer input/result identity', () => {
     const view = await completePlan();
     fireEvent.click(screen.getByRole('button', { name: /^Prepare cut sheets/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Name and save/ }));
+    fireEvent.change(screen.getByLabelText('Plan name'), { target: { value: 'New room' } });
     fireEvent.click(screen.getByRole('button', { name: /^Save plan/ }));
     await waitFor(() => expect(createProjectGroup).toHaveBeenCalled());
     // Unmounting models navigation away through the global navigation.
@@ -549,8 +612,8 @@ describe('WallpaperOptimizer input/result identity', () => {
     await completePlan();
     await saveCurrent();
     expect(await screen.findByRole('heading', { name: 'Plan saved' })).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(i18n.t('wallpaperUi.savedWallpaperFailed'));
-    expect(screen.getByRole('alert')).not.toHaveTextContent('Synthetic wallpaper-library failure');
+    expect(screen.getByText(i18n.t('wallpaperUi.savedWallpaperFailed'))).toHaveAttribute('role', 'status');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(saveWallpaperProject).toHaveBeenCalledTimes(1);
   });
 });
@@ -564,6 +627,7 @@ describe('WallpaperOptimizer start style', () => {
     choose?.();
     fireEvent.click(screen.getByRole('button', { name: /Measure the room →/ }));
     await screen.findByRole('heading', { name: 'Measure the room' });
+    measureWall();
     fireEvent.click(screen.getByRole('button', { name: /Create plan/ }));
     await screen.findByRole('heading', { name: 'Your wallpaper plan' });
     return createWallpaperPlan.mock.calls.at(-1)[0].start_style;
@@ -620,18 +684,22 @@ describe('WallpaperOptimizer plan step', () => {
     render(<MemoryRouter><WallpaperOptimizer /></MemoryRouter>);
     fireEvent.change(screen.getByLabelText(/^Name/i), { target: { value: 'Willow' } });
     fireEvent.change(screen.getByLabelText(/Manufacturer/i), { target: { value: 'Example' } });
+    openPricing();
     fireEvent.change(screen.getByLabelText(/^Price per roll/), { target: { value: '1000' } });
     fireEvent.click(screen.getByRole('button', { name: /Measure the room →/ }));
     await screen.findByRole('heading', { name: 'Measure the room' });
+    measureWall();
     fireEvent.click(screen.getByRole('button', { name: /Create plan/ }));
     await screen.findByRole('heading', { name: 'Your wallpaper plan' });
+    openComparison();
+    fireEvent.click(screen.getByRole('button', { name: 'Calculation details' }));
   };
 
   it('explains spare rolls, the cost with its currency and the short pieces cut from leftovers', async () => {
     await openPlanStep();
 
-    expect(screen.getByTestId('spare-rolls')).toHaveTextContent('5 needed + 1 spare (10% margin)');
-    expect(screen.getByTestId('estimated-cost')).toHaveTextContent(/6.000 SEK/);
+    expect(screen.getByTestId('spare-rolls')).toHaveTextContent('5 rolls needed + 1 spare');
+    expect(screen.getByTestId('estimated-cost')).toHaveTextContent('6,000.00 SEK');
     expect(screen.getByTestId('offcut-reuse')).toHaveTextContent('2 pieces (600 mm) cut from leftover roll length');
     expect(screen.getByTestId('opening-trim')).toHaveTextContent('not taken from the rolls');
   });
@@ -721,6 +789,7 @@ describe('WallpaperOptimizer plan step', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Name and save/ }));
 
     expect(await screen.findByLabelText('Plan name')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Plan name'), { target: { value: 'Living room' } });
     expect(screen.queryByRole('button', { name: 'Create project' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole('textbox', { name: 'New project name (optional)' }), { target: { value: 'Living room' } });
     fireEvent.click(screen.getAllByRole('button', { name: /^Save plan/ }).at(-1));
@@ -779,6 +848,7 @@ describe('WallpaperOptimizer translations', () => {
       fireEvent.change(screen.getByLabelText('Tillverkare'), { target: { value: 'Example' } });
       fireEvent.click(screen.getByRole('button', { name: 'Mät rummet →' }));
       await screen.findByRole('heading', { name: 'Mät rummet' });
+      fireEvent.change(screen.getByLabelText(/^Väggbredd/), { target: { value: '2400' } });
       fireEvent.click(screen.getByRole('button', { name: 'Lägg till öppning eller hinder' }));
       fillOpening({ 'Från vänster kant (mm)': '1000', 'Från golv (mm)': '900', 'Bredd (mm)': '1200', 'Höjd (mm)': '1200' });
       fireEvent.change(screen.getByLabelText(/^Väggshöjd|^Vägghöjd/), { target: { value: '1200' } });

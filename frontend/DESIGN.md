@@ -637,7 +637,7 @@ its secondary actions are solid ink (`.btn-primary`), and anything lesser is a
 hollow and recessed. Every step of every planner follows this rule. The
 back button at the foot of a step is a `.btn-text` link with an arrow, so the
 amber primary is the only strong thing in the foot. The save step is a "Plan
-details" `SectionCard` (`SavePlanCard`, wallpaper inline): plan name and project
+details" `SectionCard` (`SavePlanCard`): plan name and project
 use shared `FormField`s with no placeholder. Plan name and project choice are
 required. New-project name is optional: its associated visible hint names the
 blank/whitespace fallback (plan/model name, otherwise localized "My plans").
@@ -818,6 +818,24 @@ A page-wide setting is shown once, not inside each card: the 3D model page's
 catalogue choice sits above the cutlist cards (`CatalogueChoice`, with
 `showCatalogue={false}` on each `ProductPicker`).
 
+**Approved Wallpaper flow — 2026-11-29.** Keep the five-step workflow and use
+the full shared workspace for Wallpaper, Room, Plan and Review. Save retains
+the shared 620px form, readiness, project-load retry, pending guards, overwrite
+confirmation and Open plan completion. Start new walls with empty dimensions;
+offer the four-wall example explicitly without changing roll settings or saving.
+Returning from Sloped to Rectangle normalizes hidden heights and lower edges;
+loading historical records does not. Validate complete numeric prices and reserve
+percentages, and keep incomplete Create plan actionable with field-linked focus.
+The room editor precedes its context overview in reading and keyboard order.
+On phones the five-step rail scrolls locally and reveals the selected step.
+
+Plan leads with purchase facts, then the selected wall. Room overview, start
+comparison and calculation details are optional disclosures. One purchase table
+retains cents and currency. Live Plan and Review offer Enlarge and PNG from the
+original wall geometry; inspection IDs are unique and exports retain the current
+theme and font. Review keeps the shared document facts and piece drawings, while
+its live-only controls do not change saved documents or stored diagrams.
+
 **Repeated cards (wallpaper walls).** A list of like things — the walls of a
 room — is one card each, with a letter badge, the name, a one-line summary
 ("2400 × 2400 mm · 1 opening") and the status. Only one is open at a time;
@@ -826,7 +844,7 @@ The open card gets the amber outline as the active state. A relation between
 two neighbours (a corner) sits between their cards as a one-line
 `.corner-link` that opens on "Change", and opens itself when it needs a
 decision. Settings that belong to the whole list (closed room, corner overlap)
-get their own card after the list. On wide screens a `.room-nav` panel beside
+get a disclosure after the list. On wide screens a `.room-nav` panel beside
 the cards lists every card's status and jumps to it; on a phone it is not
 shown, because the closed cards are already the overview.
 

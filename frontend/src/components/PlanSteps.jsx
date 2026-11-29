@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useLayoutEffect, useRef } from 'react';
 import { focusDestination } from '../utils/focusDestination';
 
-const PlanSteps = ({ steps, current, onSelect, disabled = false }) => {
+const PlanSteps = ({ steps, current, onSelect, disabled = false, compact = false }) => {
   const { t } = useTranslation();
   const rail = useRef(null);
   const previous = useRef(current);
@@ -34,8 +34,23 @@ const PlanSteps = ({ steps, current, onSelect, disabled = false }) => {
       previous.current = current;
     }
   }, [current]);
+  useLayoutEffect(() => {
+    if (!compact) return;
+    const element = rail.current;
+    const reveal = () => {
+      const selected = element?.querySelector('[aria-current="step"]')?.parentElement;
+      if (!selected) return;
+      const left = selected.offsetLeft, right = left + selected.offsetWidth;
+      if (left < element.scrollLeft) element.scrollLeft = left;
+      else if (right > element.scrollLeft + element.clientWidth) element.scrollLeft = right - element.clientWidth;
+    };
+    reveal();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(reveal) : null;
+    observer?.observe(element);
+    return () => observer?.disconnect();
+  }, [compact, current, t]);
   return (
-  <ol ref={rail} className="plan-steps" aria-label={t('ui.planProgress')}>
+  <ol ref={rail} className={`plan-steps${compact ? ' is-compact' : ''}`} aria-label={t('ui.planProgress')}>
     {steps.map((step, index) => {
       const number = String(index + 1).padStart(2, '0');
       const isCurrent = index === current;

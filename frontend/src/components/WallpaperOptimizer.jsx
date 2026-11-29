@@ -1,28 +1,34 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import CatalogPage from './CatalogPage';
 import PlanSteps from './PlanSteps';
-import ProjectPicker from './ProjectPicker';
-import MovePlanMenu from './MovePlanMenu';
-import { useProjectChoice, rememberProjectChoice } from '../hooks/useProjectChoice';
+import SavePlanCard from './SavePlanCard';
+import ConfirmDialog from './ConfirmDialog';
+import Disclosure from './Disclosure';
+import PlanningReadiness from './PlanningReadiness';
+import WallpaperPlanResult from './WallpaperPlanResult';
+import { modalTrigger } from './Modal';
+import { useProjectChoice } from '../hooks/useProjectChoice';
 import WallOutlineEditor from './WallOutlineEditor';
-import { ArrowLeft, Tick } from './icons';
-import FormField, { SectionCard, SectionStatus, splitUnit } from './FormField';
+import { ArrowLeft, ArrowRight, Tick } from './icons';
+import FormField, { SectionStatus, splitUnit } from './FormField';
 import InfoTip from './InfoTip';
 import WallpaperPlanDocument from './WallpaperPlanDocument';
 import { printWallpaperPlan } from '../utils/wallpaperPlanPrint';
 import { KIND_KEYS } from './WallpaperPieceDiagram';
 import OpeningEditor from './OpeningEditor';
 import { cutoutFieldIssues } from '../utils/wallpaperValidation';
-import { wallIssues, overlapIssue, wallCrossings } from '../utils/wallpaperValidation';
+import { wallIssues, wallFieldIssues, wallpaperNumberError, overlapIssue, wallCrossings } from '../utils/wallpaperValidation';
 import { translateWallpaperMessage } from '../utils/wallpaperMessages';
 import RoomOverview, { linkColour } from './RoomOverview';
-import { createWallpaperPlan, getProjectGroups, getUserSettings, getWallpaperProjects, saveWallpaper, saveWallpaperProject, updateWallpaperProject, movePlanToProject } from '../utils/api';
+import { createWallpaperPlan, getProjectGroups, getUserSettings, getWallpaperProjects, saveWallpaper, saveWallpaperProject, updateWallpaperProject } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useAccountContext } from '../contexts/useAccountContext';
 import { isStaticMode } from '../utils/mode';
 import { millimetresError } from '../utils/measurementInput';
+import { focusSection } from '../utils/focusSection';
+import { focusDestination } from '../utils/focusDestination';
 import { isOnWall, letterOf, pieceLabels, segmentsOf, stripLabel } from '../utils/wallpaperPlan';
 
 const numeric = (value) => Number(value) || 0;
@@ -31,8 +37,8 @@ const isBlank = (value) => value == null || String(value).trim() === '';
 const isDesktop = () => window.matchMedia?.('(min-width: 1024px)').matches ?? true;
 
 const initialWall = (t) => ({
-  name: wallLetter(0, t), profile: 'rectangle', width_top: '2400', width_middle: '2400', width_bottom: '2400',
-  height_left: '2400', height_middle: '2400', height_right: '2400', confirmed: true,
+  name: wallLetter(0, t), profile: 'rectangle', width_top: '', width_middle: '', width_bottom: '',
+  height_left: '', height_middle: '', height_right: '', confirmed: true,
 });
 
 const SHAPE_PATHS = {
@@ -47,7 +53,7 @@ const wallShapes = [['rectangle', 'wallpaperUi.shapeRectangle'], ['sloped', 'wal
 const withDerivedMiddle = (wall) => {
   const left = numeric(wall.height_left);
   const right = numeric(wall.height_right);
-  if (wall.profile === 'sloped') return { ...wall, height_middle: String(Math.max(left, right)) };
+  if (wall.profile === 'sloped') return { ...wall, height_middle: isBlank(wall.height_left) || isBlank(wall.height_right) ? '' : String(Math.max(left, right)) };
   return wall;
 };
 
@@ -80,26 +86,6 @@ const changeCutoutKind = (cutout, kind) => {
   return { ...cutout, kind, ...Object.fromEntries(CUTOUT_FIELDS.filter(untouched).map((field) => [field, after[field] ?? ''])) };
 };
 
-const CornerConnection = ({ from, to, corner, link, overlap }) => {
-  const { t } = useTranslation();
-  if (!corner) return null;
-  if (corner.kind === 'none') return <div aria-label={t('wallpaperUi.separateRunsAria', { from, to })} className="synthetic" style={{ margin: '4px 0 28px', padding: '0 0 0 18px' }}>{t('wallpaperUi.noCornerBetween', { from, to })}</div>;
-  const wraps = corner.confirmed_continuation === 'continue';
-  const cornerName = corner.kind === 'outside' ? t('wallpaperUi.cornerOutside') : t('wallpaperUi.cornerInside');
-  const action = wraps
-    ? t('wallpaperUi.actionWraps', { to })
-    : overlap
-      ? t('wallpaperUi.actionOverlap', { mm: Math.round(overlap), to })
-      : t('wallpaperUi.actionFresh', { to });
-  return <div aria-label={t('wallpaperUi.cornerAria', { from, to, corner: cornerName, action })} style={{ display: 'flex', alignItems: 'stretch', gap: '12px', margin: '4px 0 28px', padding: '0 0 0 18px' }}>
-    <div aria-hidden="true" style={{ width: link ? '5px' : '2px', minHeight: '46px', background: link ? linkColour(link) : 'var(--accent)' }} />
-    <div style={{ padding: '5px 0' }}>
-      <b style={{ display: 'block', fontSize: '13px' }}>{from} → {to}</b>
-      <span className="synthetic">{cornerName} · {action}{link ? <b style={{ color: linkColour(link) }}> · {t('wallpaperUi.linkedStrip', { strip: stripLabel(t, link) })}</b> : null}</span>
-    </div>
-  </div>;
-};
-
 const pieceCount = (count, t) => t('wallpaperUi.pieceCount', { count });
 const rollFitHint = (fit, rollLength, repeat, t) => {
   // Only worth saying when a slightly longer roll would fit one more piece on every roll.
@@ -114,7 +100,7 @@ const leftoverSentence = (material, t) => {
   return material.largest_leftover > 0 ? t('wallpaperUi.largestLeftover', { reuse, length: Math.round(material.largest_leftover) }) : reuse;
 };
 
-export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new Map() }) => {
+export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new Map(), idPrefix = '' }) => {
   const { t } = useTranslation();
   const displayLabels = labels.size ? labels : pieceLabels(plan, t);
   const widthTop = numeric(wall.width_top);
@@ -148,9 +134,10 @@ export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new M
   const outlinePath = isSloped
     ? `M ${scaleX(0)} ${scaleY(lowerLeft)} L ${scaleX(widthTop)} ${scaleY(lowerRight)} L ${scaleX(widthTop)} ${scaleY(heightRight)} L ${scaleX(0)} ${scaleY(heightLeft)} Z`
     : `M ${scaleX(0)} ${scaleY(0)} L ${scaleX(widthBottom)} ${scaleY(0)} L ${scaleX(widthMiddle)} ${scaleY(heightMiddle / 2)} L ${scaleX(widthTop)} ${scaleY(heightRight)} L ${scaleX(0)} ${scaleY(heightLeft)} Z`;
-  const clipId = `wall-outline-${wallIndex}`;
+  const clipId = `${idPrefix}wall-outline-${wallIndex}`;
+  const arrowId = `${idPrefix}wall-arrow-${wallIndex}`;
   return <div className="wallpaper-elevation"><svg viewBox="0 0 720 390" className="wallpaper-wall-drawing" role="img" aria-label={t('wallpaperUi.elevationAria', { name: wall.name })}>
-    <defs><marker id={`wall-arrow-${wallIndex}`} markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M6 0L0 3L6 6" fill="none" stroke="var(--ink-3)" /></marker><clipPath id={clipId}><path d={outlinePath} /></clipPath></defs>
+    <defs><marker id={arrowId} markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M6 0L0 3L6 6" fill="none" stroke="var(--ink-3)" /></marker><clipPath id={clipId}><path d={outlinePath} /></clipPath></defs>
     <path d={outlinePath} fill="var(--ground-2)" stroke="var(--ink)" strokeWidth="2" />
     {segments.map((segment) => {
       const { link } = segment;
@@ -195,8 +182,8 @@ export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new M
       const textY = y + cutoutHeight / 2 - 10;
       return <g key={index}><rect x={x} y={y} width={cutoutWidth} height={cutoutHeight} fill="var(--card)" stroke="var(--ink)" />{lines.map((line, row) => <text key={row} x={textX} y={textY + row * 15} textAnchor={anchor} className="wallpaper-svg-small" style={small ? { paintOrder: 'stroke', stroke: 'var(--ground-2)', strokeWidth: 4 } : undefined}>{line}</text>)}</g>;
     })}
-    <line x1="60" y1="316" x2={scaleX(widthBottom)} y2="316" stroke="var(--ink-3)" markerStart={`url(#wall-arrow-${wallIndex})`} markerEnd={`url(#wall-arrow-${wallIndex})`} /><text x={(60 + scaleX(widthBottom)) / 2} y="311" textAnchor="middle" className="wallpaper-svg-small">{isDetailed ? t('wallpaperUi.widthNearFloor', { mm: Math.round(widthBottom) }) : t('wallpaperUi.wallWidthDim', { mm: Math.round(width) })}</text>
-    <line x1="35" y1={scaleY(0)} x2="35" y2={scaleY(heightLeft)} stroke="var(--ink-3)" markerStart={`url(#wall-arrow-${wallIndex})`} markerEnd={`url(#wall-arrow-${wallIndex})`} /><text x="25" y={(scaleY(0) + scaleY(heightLeft)) / 2} textAnchor="middle" transform={`rotate(-90 25 ${(scaleY(0) + scaleY(heightLeft)) / 2})`} className="wallpaper-svg-small">{isDetailed ? t('wallpaperUi.heightAtLeft', { mm: Math.round(heightLeft) }) : t('wallpaperUi.wallHeightDim', { mm: Math.round(height) })}</text>
+    <line x1="60" y1="316" x2={scaleX(widthBottom)} y2="316" stroke="var(--ink-3)" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} /><text x={(60 + scaleX(widthBottom)) / 2} y="311" textAnchor="middle" className="wallpaper-svg-small">{isDetailed ? t('wallpaperUi.widthNearFloor', { mm: Math.round(widthBottom) }) : t('wallpaperUi.wallWidthDim', { mm: Math.round(width) })}</text>
+    <line x1="35" y1={scaleY(0)} x2="35" y2={scaleY(heightLeft)} stroke="var(--ink-3)" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} /><text x="25" y={(scaleY(0) + scaleY(heightLeft)) / 2} textAnchor="middle" transform={`rotate(-90 25 ${(scaleY(0) + scaleY(heightLeft)) / 2})`} className="wallpaper-svg-small">{isDetailed ? t('wallpaperUi.heightAtLeft', { mm: Math.round(heightLeft) }) : t('wallpaperUi.wallHeightDim', { mm: Math.round(height) })}</text>
     <text x="60" y="375" className="wallpaper-svg-small">{t('wallpaperUi.allOpeningsMeasured', { origin: isSloped ? t('wallpaperUi.originLocalLower') : t('wallpaperUi.originBottomLeft') })}</text>
   </svg>{useStripKey && <ol className="wallpaper-strip-key" data-testid="wallpaper-strip-key" aria-label={t('wallpaperUi.stripKey')}>
     {segments.map((segment) => {
@@ -221,7 +208,7 @@ const sameWidth = (widths) => widths.every((width) => width === widths[0]);
 
 /* How the start was chosen, then the starts that were tried. Plans saved before
    the start style existed have no `start` summary or tags, so every field is optional. */
-const StartOptions = ({ plan, onChoose, t }) => {
+const StartOptions = ({ plan, onChoose, t, busy, recommendedWidths }) => {
   const start = plan.start;
   const candidates = plan.start_candidates || [];
   if (!start && candidates.length <= 1) return null;
@@ -237,14 +224,15 @@ const StartOptions = ({ plan, onChoose, t }) => {
     ? (start.fallback || []).map((item) => ({ key: `${item.wall}-${item.reason}`, text: t(item.reason === 'saves_material' ? 'wallpaperUi.startFallbackSaves' : 'wallpaperUi.startFallbackNarrow', { wall: item.wall, min: minimum }) }))
     : [];
   return <div data-testid="start-options" style={{ marginTop: '20px' }}>
-    <h3 className="section-title">{t('wallpaperUi.whereToStart')}</h3>
     {summary && <p className="synthetic" data-testid="start-summary">{summary}</p>}
     {reasons.map((reason) => <p className="synthetic" key={reason.key}>{reason.text}</p>)}
     {start?.rolls_saved_elsewhere > 0 && <p className="synthetic" data-testid="start-saves-rolls">{t('wallpaperUi.startSavesRolls', { count: start.rolls_saved_elsewhere })}</p>}
     {start?.full_width_extra_rolls > 0 && <p className="synthetic" data-testid="start-extra-rolls">{t('wallpaperUi.startExtraRolls', { count: start.full_width_extra_rolls })}</p>}
     {candidates.length > 1 && <>
       <p className="synthetic">{t('wallpaperUi.startTried', { widths: candidates.length })}</p>
-      <dl className="cat-table">{candidates.slice(0, 5).map((candidate, position) => {
+      <div className="document-table-scroll" role="region" tabIndex={0} aria-label={t('wallpaperFlow.compareStarts')}><table className="cat-table wallpaper-starts-table">
+        <thead><tr><th>{t('wallpaperFlow.start')}</th><th>{t('wallpaperFlow.rollsNeeded')}</th><th>{t('wallpaperFlow.narrowestStrip')}</th><th>{t('wallpaperFlow.lengthwiseCuts')}</th><th><span className="sr-only">{t('common.actions')}</span></th></tr></thead>
+        <tbody>{candidates.slice(0, 5).map((candidate, position) => {
         const widths = candidate.first_strip_widths;
         const uniform = sameWidth(widths);
         const allFull = candidate.runs != null && candidate.full_width_runs === candidate.runs;
@@ -256,14 +244,17 @@ const StartOptions = ({ plan, onChoose, t }) => {
           ? t('wallpaperUi.startDetail', { rolls: candidate.rolls_needed, mm })
           : t('wallpaperUi.startDetailCuts', { rolls: candidate.rolls_needed, mm, cuts: candidate.cut_strips === 0 ? t('wallpaperUi.startNoCuts') : t('wallpaperUi.startCuts', { count: candidate.cut_strips }) });
         const tags = (candidate.tags || []).map((tag) => t(`wallpaperUi.tag.${tag}`));
-        return <div className="flex items-center justify-between gap-2 border-b border-[var(--rule-hair)] py-2" key={widths.join('-')}>
-          <dt>{label}
-            <span className="synthetic" style={{ display: 'block' }}>{detail}{candidate.feasible ? '' : ` · ${t('wallpaperUi.needsAttention')}`}</span>
+        return <tr key={widths.join('-')}>
+          <th scope="row">{label}
+            <span className="sr-only">{detail}</span>
+            {widths.join('-') === recommendedWidths && <span className="synthetic" style={{ display: 'block' }}>{t('tileResultUi.recommended')}</span>}
+            {!candidate.feasible && <span className="text-danger synthetic">{t('wallpaperUi.needsAttention')}</span>}
             {tags.length > 0 && <span className="synthetic" style={{ display: 'block' }}>{tags.join(' · ')}</span>}
-          </dt>
-          <dd>{position === 0 ? <b>{t('wallpaperUi.chosen')}</b> : uniform && <button type="button" className="btn btn-primary btn-sm" onClick={() => onChoose(candidate)}>{t('wallpaperUi.use')}</button>}</dd>
-        </div>;
-      })}</dl>
+          </th>
+          <td>{candidate.rolls_needed}</td><td>{mm} mm</td><td>{candidate.cut_strips ?? '—'}</td>
+          <td>{position === 0 ? <b>{t('wallpaperUi.chosen')}</b> : uniform && <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => onChoose(candidate)}>{t('wallpaperUi.use')}</button>}</td>
+        </tr>;
+      })}</tbody></table></div>
     </>}
   </div>;
 };
@@ -294,18 +285,30 @@ const WallpaperOptimizer = () => {
   const inputRevision = useRef(0);
   const calculationRequest = useRef(null);
   const [error, setError] = useState('');
-  const [projectName, setProjectName] = useState(() => t('wallpaperUi.defaultProjectName'));
+  const [projectName, setProjectName] = useState('');
   const [saved, setSaved] = useState(null);
   const [saving, setSaving] = useState(false);
   const saveRequest = useRef(null);
+  const [projectsStatus, setProjectsStatus] = useState('loading');
+  const [projectLoadAttempt, setProjectLoadAttempt] = useState(0);
+  const [saveAttempted, setSaveAttempted] = useState(false);
+  const [saveError, setSaveError] = useState(null);
+  const [libraryWarning, setLibraryWarning] = useState(false);
+  const [updateConfirmOpen, setUpdateConfirmOpen] = useState(false);
+  const saveHeading = useRef(null), saveErrorHeading = useRef(null), calculationErrorHeading = useRef(null);
   const owner = user?.id ?? user?.email ?? null;
   const currentOwner = useRef(owner);
   currentOwner.current = owner;
-  useEffect(() => {
+  useLayoutEffect(() => {
     saveRequest.current = null;
     setSaving(false);
-    return () => { saveRequest.current = null; };
+    return () => { saveRequest.current = null; inputRevision.current += 1; };
   }, [owner]);
+  useLayoutEffect(() => {
+    if (saveError) focusDestination(saveErrorHeading.current);
+    else if (saved) focusDestination(saveHeading.current);
+  }, [saveError, saved]);
+  useEffect(() => { if (error) focusDestination(calculationErrorHeading.current); }, [error]);
   const [projectGroups, setProjectGroups] = useState([]);
   const { groupId: projectGroupId, setGroupId: setProjectGroupId, newName: newProjectName, setNewName: setNewProjectName, resolve: resolveProject } = useProjectChoice({
     groups: projectGroups,
@@ -317,6 +320,12 @@ const WallpaperOptimizer = () => {
   const [openWall, setOpenWall] = useState(0);
   const [openCorners, setOpenCorners] = useState(() => new Set());
   const [detailsTried, setDetailsTried] = useState(false);
+  const [roomTried, setRoomTried] = useState(false);
+  const [pricingOpen, setPricingOpen] = useState(false);
+  const [startsOpen, setStartsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [selectedWall, setSelectedWall] = useState(0);
+  const [recommendedWidths, setRecommendedWidths] = useState(null);
   const [previewOpen, setPreviewOpen] = useState(isDesktop);
   // Account defaults (Defaults tab): spare margin, currency and VAT basis.
   const [spareMargin, setSpareMargin] = useState('10');
@@ -333,13 +342,23 @@ const WallpaperOptimizer = () => {
     setSaving(false);
     setPlan(null);
     setSaved(null);
+    setSaveError(null);
+    setLibraryWarning(false);
     setStartChoice(null);
     setError('');
     setCalculating(false);
     setStep((current) => Math.min(current, 1));
   };
   const setField = (setter) => (value) => { retirePlan(); setter(value); };
-  useEffect(() => { if (user) getProjectGroups().then(setProjectGroups).catch(() => {}); }, [user]);
+  useEffect(() => {
+    let current = true;
+    if (!user) { setProjectsStatus('ready'); return; }
+    setProjectsStatus('loading');
+    getProjectGroups().then(groups => {
+      if (current) { setProjectGroups(groups); setProjectsStatus('ready'); }
+    }).catch(() => { if (current) setProjectsStatus('error'); });
+    return () => { current = false; };
+  }, [owner, projectLoadAttempt]);
   useEffect(() => {
     if (!user) return;
     getUserSettings().then((settings) => {
@@ -374,6 +393,7 @@ const WallpaperOptimizer = () => {
       setStartStyle(options.start_style || 'even');
       setPricing({ currency: currency || 'SEK', vatRate: vatRate ?? 25, pricesIncludeVat: includesVat ?? true });
       setPlan(project.plan_result);
+      setSelectedWall(Math.max(0, project.room_data.walls.findIndex(wall => !wall.skip)));
       setProjectName(project.name);
       setProjectGroupId(project.project_group_id ? String(project.project_group_id) : '');
       setEditingId(project.id);
@@ -401,6 +421,26 @@ const WallpaperOptimizer = () => {
     setOpenWall(walls.length);
     setCorners(closed ? [...corners.slice(0, -1), initialCorner(), corners[corners.length - 1]] : [...corners, initialCorner()]);
   };
+  const loadExample = () => {
+    retirePlan();
+    const widths = [3000, 2400, 3000, 2400];
+    setWalls(widths.map((width, index) => ({
+      ...initialWall(t), name: wallLetter(index, t),
+      width_top: String(width), width_middle: String(width), width_bottom: String(width),
+      height_left: '2400', height_middle: '2400', height_right: '2400', cutouts: [],
+    })));
+    setCorners(widths.map(initialCorner));
+    setClosed(true);
+    setOpenWall(0);
+    setOpenCorners(new Set());
+    setRoomTried(false);
+  };
+  const changeShape = (index, profile) => setField(setWalls)(walls.map((wall, current) => {
+    if (current !== index) return wall;
+    return profile === 'rectangle'
+      ? { ...wall, profile, height_middle: wall.height_left, height_right: wall.height_left, lower_left: '0', lower_right: '0' }
+      : withDerivedMiddle({ ...wall, profile, lower_left: wall.lower_left ?? '0', lower_right: wall.lower_right ?? '0' });
+  }));
   const toggleClosed = (value) => {
     retirePlan();
     setClosed(value);
@@ -440,10 +480,10 @@ const WallpaperOptimizer = () => {
     return corner.kind !== 'none' && !corner.confirmed_continuation && !walls[index].skip && !walls[(index + 1) % walls.length].skip;
   };
   const payload = useMemo(() => ({
-    wallpaper: { ...wallpaper, roll_width: numeric(wallpaper.roll_width), roll_length: numeric(wallpaper.roll_length), repeat: patterned ? numeric(wallpaper.repeat) : 0, match: patterned ? wallpaper.match : null, price_per_roll: wallpaper.price_per_roll === '' ? null : numeric(wallpaper.price_per_roll) },
+    wallpaper: { ...wallpaper, roll_width: numeric(wallpaper.roll_width), roll_length: numeric(wallpaper.roll_length), repeat: patterned ? numeric(wallpaper.repeat) : 0, match: patterned ? wallpaper.match : null, price_per_roll: isBlank(wallpaper.price_per_roll) ? null : Number(wallpaper.price_per_roll) },
     room: { walls: walls.map(({ cutouts = [], detailedMeasurements: _detailedMeasurements, lower_left: lowerLeft, lower_right: lowerRight, ...wall }) => ({ ...wall, ...(wall.profile === 'sloped' ? { lower_left: numeric(lowerLeft), lower_right: numeric(lowerRight) } : {}), ...Object.fromEntries(Object.entries(wall).map(([key, value]) => [key, key.startsWith('width_') || key.startsWith('height_') ? numeric(value) : value])), cutouts: cutouts.map((cutout) => ({ ...cutout, x: numeric(cutout.x), y: numeric(cutout.y), width: numeric(cutout.width), height: numeric(cutout.height) })) })), corners: corners.map((corner) => ({ ...corner, confirmed_continuation: corner.confirmed_continuation || null })), closed },
     allowances: { corner: numeric(cornerOverlap) },
-    safety_margin_percent: numeric(spareMargin),
+    safety_margin_percent: Number(spareMargin),
     start_style: startStyle,
   }), [wallpaper, walls, corners, patterned, closed, cornerOverlap, spareMargin, startStyle]);
   const documentWallpaper = { ...payload.wallpaper, currency: pricing.currency, vat_rate: pricing.vatRate, prices_include_vat: pricing.pricesIncludeVat };
@@ -459,6 +499,11 @@ const WallpaperOptimizer = () => {
       if (requestRevision !== inputRevision.current) return;
       setStartChoice(start);
       setPlan(result);
+      if (!start) {
+        setSelectedWall(Math.max(0, walls.findIndex(wall => !wall.skip)));
+        setStartsOpen(false);
+        setRecommendedWidths(startStyle === 'recommended' ? result.start_candidates?.[0]?.first_strip_widths.join('-') : null);
+      }
       setStep(2);
     } catch (err) {
       if (requestRevision !== inputRevision.current) return;
@@ -471,6 +516,16 @@ const WallpaperOptimizer = () => {
     }
   };
   const makePlan = async () => {
+    if (calculating) return;
+    setRoomTried(true);
+    if (detailsMissing.length || Object.values(detailsErrors).some(Boolean)) {
+      setStep(0);
+      setDetailsTried(true);
+      if (detailsErrors['wallpaper-price']) setPricingOpen(true);
+      focusSection('wallpaper-input');
+      return;
+    }
+    if (blocker) { goTo(blocker); return; }
     const invalidMeasurements = issues.find((issue) => issue.hasErrors || issue.missing.length || issue.cutoutsMissing?.some((fields) => fields.length));
     if (detailsMeasurementError || invalidMeasurements) {
       setError(detailsMeasurementError || t('measurementUi.range', { min: 0, max: 100000 }));
@@ -507,47 +562,46 @@ const WallpaperOptimizer = () => {
   };
   const continueToRoom = () => {
     setError('');
-    if (detailsMeasurementError) {
-      setError(detailsMeasurementError);
+    if (detailsMissing.length || Object.values(detailsErrors).some(Boolean)) {
       setDetailsTried(true);
-      return;
-    }
-    if (detailsMissing.length) {
-      setDetailsTried(true);
+      if (detailsErrors['wallpaper-price']) setPricingOpen(true);
+      focusSection('wallpaper-input');
       return;
     }
     setDetailsTried(false);
     setStep(1);
   };
-  const rollPrice = payload.wallpaper.price_per_roll != null && Number.isFinite(payload.wallpaper.price_per_roll) ? payload.wallpaper.price_per_roll : null;
-  const formatMoney = (value) => `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${pricing.currency}`;
   const save = async () => {
-    if (!plan || planBlocked || saveRequest.current) return;
-    if (detailsMeasurementError || issues.some((issue) => issue.hasErrors)) {
-      setError(detailsMeasurementError || t('measurementUi.range', { min: 0, max: 100000 }));
+    if (!plan || planBlocked || saveRequest.current || saved || projectsStatus !== 'ready') return;
+    if (detailsMissing.length || Object.values(detailsErrors).some(Boolean) || blocker) {
+      setStep(1);
+      setRoomTried(true);
+      if (blocker) goTo(blocker);
       return;
     }
-    if (!projectName.trim()) { setError(t('auditUi.nameRequired')); return; }
+    if (!projectName.trim()) { setSaveAttempted(true); focusSection('wallpaper-save'); return; }
     const request = { revision: inputRevision.current, owner };
     saveRequest.current = request;
     setSaving(true);
+    setSaveError(null);
     const isCurrent = () => saveRequest.current === request
       && request.revision === inputRevision.current && request.owner === currentOwner.current;
+    let stage = 'project';
     try {
-      setError('');
-      const projectGroup = await resolveProject();
+      const projectGroup = await resolveProject({ isCurrent });
       if (!isCurrent()) return;
+      stage = 'plan';
       const body = { name: projectName.trim(), project_group_id: projectGroup, wallpaper_data: documentWallpaper, room_data: payload.room, options_data: { corner_overlap: cornerOverlap, spare_margin: spareMargin, start: startChoice, start_style: startStyle }, plan_result: plan, ordered_rolls: plan.rolls_to_buy };
-      const existingId = saved?.id ?? editingId;
+      const existingId = editingId;
       const result = existingId ? await updateWallpaperProject(existingId, body) : await saveWallpaperProject(body);
       if (!isCurrent()) return;
       setSaved(result);
       if (user && !isStaticMode()) {
         try { await saveWallpaper({ name: wallpaper.name, data: payload.wallpaper }); }
-        catch { if (isCurrent()) setError(t('wallpaperUi.savedWallpaperFailed')); }
+        catch { if (isCurrent()) setLibraryWarning(true); }
       }
     } catch (err) {
-      if (isCurrent()) setError(translateWallpaperMessage(err.message, t));
+      if (isCurrent()) setSaveError({ stage, message: translateWallpaperMessage(err.message, t) });
     } finally {
       if (saveRequest.current === request) {
         saveRequest.current = null;
@@ -557,21 +611,19 @@ const WallpaperOptimizer = () => {
   };
   const planInvalid = !!plan && !!plan.closure && !plan.closure.valid;
   const planBlocked = calculating || planInvalid;
-  const moveSavedPlan = async (group) => {
-    try {
-      const moved = await movePlanToProject({ ...saved, projectType: 'wallpaper' }, group.id);
-      setSaved(moved);
-      setProjectGroupId(group.id);
-      rememberProjectChoice(group.id);
-      return true;
-    } catch (err) {
-      setError(t('projectUi.moveFailed', { message: err.message }));
-      return false;
-    }
+  const nameError = saveAttempted && !projectName.trim() ? t('auditUi.nameRequired') : '';
+  const handleSave = async event => {
+    event.preventDefault();
+    if (saveRequest.current || saved || projectsStatus !== 'ready') return;
+    setSaveAttempted(true);
+    setSaveError(null);
+    if (!projectName.trim()) { focusSection('wallpaper-save'); return; }
+    if (editingId) { setUpdateConfirmOpen(true); return; }
+    await save();
   };
   const steps = [
     { label: t('common.wallpaperPlanner'), summary: wallpaper.name || t('wallpaperUi.chooseWallpaper'), locked: t('wallpaperUi.chooseWallpaper'), reachable: true },
-    { label: t('wallpaperUi.stepRoom'), summary: t('wallpaperUi.wallsMeasured', { count: walls.length }), locked: t('wallpaperUi.measureRoom'), reachable: step >= 1 },
+    { label: t('wallpaperUi.stepRoom'), summary: t('wallpaperFlow.wallsEntered', { count: walls.filter(wall => { const issue = wallIssues(wall, t); return !issue.missing.length && !issue.hasErrors; }).length }), locked: t('wallpaperUi.measureRoom'), reachable: step >= 1 },
     { label: t('wallpaperUi.stepPlan'), summary: plan ? t(walls.some((wall) => wall.profile === 'sloped') ? 'wallpaperUi.rollsDraft' : 'wallpaperUi.rollsToBuy', { rolls: plan.rolls_to_buy }) : t('wallpaperUi.calcMaterial'), locked: t('wallpaperUi.createPlanLocked'), reachable: !!plan },
     { label: t('wallpaperUi.stepReview'), summary: plan ? t('wallpaperUi.piecesSummary', { pieces: plan.pieces.length }) : t('wallpaperUi.prepareCutSheets'), locked: t('wallpaperUi.choosePlanLocked'), reachable: !!plan && !planBlocked },
     { label: t('workflow.save'), summary: saved ? t('wallpaperUi.savedLocally') : t('wallpaperUi.keepProject'), locked: t('wallpaperUi.prepareCutSheets'), reachable: !!plan && !planBlocked },
@@ -600,13 +652,27 @@ const WallpaperOptimizer = () => {
   ].filter(([, value]) => isBlank(value));
   const patternMissing = patterned && isBlank(wallpaper.repeat) ? [['wallpaper-repeat', '', unitless('wallpaperUi.repeatMm')]] : [];
   const detailsMissing = [...rollMissing, ...patternMissing];
-  const detailsMeasurementError = [
-    millimetresError(wallpaper.roll_width, 1, 100000, t),
-    millimetresError(wallpaper.roll_length, 1, 100000, t),
-    patterned ? millimetresError(wallpaper.repeat, 1, 100000, t) : '',
-  ].find(Boolean);
-  const flagged = (id) => detailsTried && detailsMissing.some(([fieldId]) => fieldId === id);
-  const detailsInput = (id, extra = '') => ({ id, className: `form-input ${extra} ${flagged(id) ? 'form-input-error' : ''}`.replace(/\s+/g, ' ').trim(), 'aria-invalid': flagged(id) || undefined });
+  const detailsErrors = {
+    'wallpaper-name': isBlank(wallpaper.name) ? t('wallpaperFlow.wallpaperNameRequired') : '',
+    'wallpaper-manufacturer': isBlank(wallpaper.manufacturer) ? t('wallpaperFlow.manufacturerRequired') : '',
+    'wallpaper-roll-width': millimetresError(wallpaper.roll_width, 1, 100000, t),
+    'wallpaper-roll-length': millimetresError(wallpaper.roll_length, 1, 100000, t),
+    'wallpaper-repeat': patterned ? millimetresError(wallpaper.repeat, 1, 100000, t) : '',
+    'wallpaper-spare-margin': wallpaperNumberError(spareMargin, 0, 100, t),
+    'wallpaper-price': wallpaperNumberError(wallpaper.price_per_roll, 0, 1000000, t, true),
+  };
+  const detailsMeasurementError = Object.entries(detailsErrors).find(([id, message]) => message && !['wallpaper-name', 'wallpaper-manufacturer'].includes(id))?.[1];
+  const detailsValue = id => ({
+    'wallpaper-name': wallpaper.name, 'wallpaper-manufacturer': wallpaper.manufacturer,
+    'wallpaper-roll-width': wallpaper.roll_width, 'wallpaper-roll-length': wallpaper.roll_length,
+    'wallpaper-spare-margin': spareMargin, 'wallpaper-price': wallpaper.price_per_roll, 'wallpaper-repeat': wallpaper.repeat,
+  })[id];
+  const detailError = id => detailsTried || !isBlank(detailsValue(id)) ? detailsErrors[id] : '';
+  const detailsInput = (id, extra = '') => ({ id, className: `form-input ${extra}`.trim() });
+  const wallErrors = (wall) => {
+    const errors = wallFieldIssues(wall, t);
+    return Object.fromEntries(Object.entries(errors).map(([field, error]) => [field, roomTried || !isBlank(wall[field]) ? error : '']));
+  };
 
   // Step 02: what each wall still needs, and the first thing blocking the plan.
   const wallTitle = (index) => walls[index].name || wallLetter(index, t);
@@ -640,13 +706,8 @@ const WallpaperOptimizer = () => {
     if (target.wall != null) setOpenWall(target.wall);
     if (target.corner != null) setOpenCorners((current) => new Set(current).add(target.corner));
     const id = target.wall != null ? `wall-card-${target.wall}` : target.corner != null ? `corner-${target.corner}` : 'room-settings';
-    setTimeout(() => {
-      const element = document.getElementById(id);
-      if (!element) return;
-      element.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-      const fields = [...element.querySelectorAll('input:not([type=checkbox]):not([type=radio]), select')];
-      (fields.find((field) => !field.value) || fields[0] || element.querySelector('button'))?.focus({ preventScroll: true });
-    }, 0);
+    if (target.settings) setSettingsOpen(true);
+    focusSection(id);
   };
   const toggleCorner = (index) => setOpenCorners((current) => {
     const next = new Set(current);
@@ -654,6 +715,7 @@ const WallpaperOptimizer = () => {
     return next;
   });
   const wallSummary = (wall) => {
+    if (isBlank(wall.width_top) || (!wall.skip && (isBlank(wall.height_left) || isBlank(wall.height_right)))) return t('wallpaperFlow.enterMeasurements');
     const width = isBlank(wall.width_top) ? '—' : wall.width_top;
     const size = wall.skip
       ? `${width} mm · ${t('wallpaperUi.noWallpaperShort')}`
@@ -676,86 +738,65 @@ const WallpaperOptimizer = () => {
     return `${name} · ${action}`;
   };
   return <CatalogPage>
-    <style>{`@media (max-width: 767px) { .wallpaper-measured-sheet, .wallpaper-piece-sheet { box-sizing: border-box; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; } .wallpaper-measured-sheet { margin-inline: -16px; padding-inline: 16px; } .wallpaper-measured-sheet > svg { min-width: 620px; } .wallpaper-piece-sheet { min-width: 0; } .wallpaper-piece-sheet > svg { display: block; min-width: 500px; } } @media print { .plan-steps, nav, .step-head > button, .step-foot, .btn { display: none !important; } .step-view { max-width: none !important; } .wallpaper-wall-drawing { break-inside: avoid; page-break-inside: avoid; } }`}</style>
-    <PlanSteps steps={saving ? steps.map((item) => ({ ...item, reachable: false })) : steps} current={step} onSelect={setStep} />
+    <PlanSteps steps={steps} current={step} onSelect={setStep} disabled={saving} compact />
     {calculating && <p role="status" className="synthetic">{t('workflow.solving')}</p>}
-    {saving && <p role="status" className="synthetic">{t('workflow.saving')}</p>}
-    {error && <div className="alert-danger" role="alert">{error}</div>}
-    {step === 0 && <section className="step-view is-form">
+    {error && <div className="alert-danger" role="alert"><h2 ref={calculationErrorHeading} tabIndex={-1}>{t('wallpaperFlow.calculationFailed')}</h2><p>{error}</p></div>}
+    {step === 0 && <section id="wallpaper-input" className="step-view planner-input wallpaper-input">
       <div className="step-head"><div>
         <h1 className="step-h1">{t('wallpaperUi.detailsTitle')}</h1>
         <p className="step-lede">{t('wallpaperUi.detailsLede')}</p>
         <p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('formUi.requiredLegend')}</p>
       </div></div>
       <section className="sec-card" aria-labelledby="wallpaper-roll-title">
-        <div className="sec-card-head"><span className="sec-card-text"><h2 id="wallpaper-roll-title" className="sec-card-title">{t('wallpaperUi.sectionRoll')}</h2></span><SectionStatus missing={rollMissing.map(([, , label]) => label)} /></div>
-        <div className="sec-card-body grid gap-x-6 gap-y-4 md:grid-cols-2">
-          <FormField label={t('workflow.name')} required><input {...detailsInput('wallpaper-name')} value={wallpaper.name} onChange={(event) => setField(setWallpaper)({ ...wallpaper, name: event.target.value })} /></FormField>
-          <FormField label={t('wallpaperUi.manufacturer')} required><input {...detailsInput('wallpaper-manufacturer')} value={wallpaper.manufacturer} onChange={(event) => setField(setWallpaper)({ ...wallpaper, manufacturer: event.target.value })} /></FormField>
-          <FormField label={t('wallpaperUi.rollWidthMm')} required><input {...detailsInput('wallpaper-roll-width', 'dimension-input')} inputMode="numeric" value={wallpaper.roll_width} onChange={(event) => setField(setWallpaper)({ ...wallpaper, roll_width: event.target.value })} /></FormField>
-          <FormField label={t('wallpaperUi.rollLengthMm')} required><input {...detailsInput('wallpaper-roll-length', 'dimension-input')} inputMode="numeric" value={wallpaper.roll_length} onChange={(event) => setField(setWallpaper)({ ...wallpaper, roll_length: event.target.value })} /></FormField>
-          <FormField label={t('wallpaperUi.spareMarginPct')} required tip={t('wallpaperUi.spareMarginHelp')}><input {...detailsInput('wallpaper-spare-margin', 'dimension-input')} inputMode="decimal" value={spareMargin} onChange={(event) => setField(setSpareMargin)(event.target.value)} /></FormField>
-          <FormField label={t('wallpaperUi.pricePerRoll')} unit={pricing.currency} optional tip={t('wallpaperUi.priceHelp', { currency: pricing.currency })}><input className="form-input dimension-input" inputMode="decimal" value={wallpaper.price_per_roll} onChange={(event) => setField(setWallpaper)({ ...wallpaper, price_per_roll: event.target.value })} /></FormField>
+        <div className="sec-card-head"><span className="sec-card-text"><h2 id="wallpaper-roll-title" className="sec-card-title">{t('wallpaperUi.sectionRoll')}</h2></span><SectionStatus missing={rollMissing.map(([, , label]) => label)} error={rollMissing.length === 0 && ['wallpaper-roll-width', 'wallpaper-roll-length', 'wallpaper-spare-margin'].some(id => detailsErrors[id]) ? t('wallpaperUi.statusCheck') : null} /></div>
+        <div className="sec-card-body">
+          <div className="wallpaper-identity-grid">
+          <FormField label={t('workflow.name')} required error={detailError('wallpaper-name')}><input {...detailsInput('wallpaper-name')} value={wallpaper.name} onChange={(event) => setField(setWallpaper)({ ...wallpaper, name: event.target.value })} /></FormField>
+          <FormField label={t('wallpaperUi.manufacturer')} required error={detailError('wallpaper-manufacturer')}><input {...detailsInput('wallpaper-manufacturer')} value={wallpaper.manufacturer} onChange={(event) => setField(setWallpaper)({ ...wallpaper, manufacturer: event.target.value })} /></FormField>
+          </div>
+          <div className="wallpaper-measurements">
+          <div className="wallpaper-dimension-pair">
+          <FormField label={t('wallpaperUi.rollWidthMm')} required error={detailError('wallpaper-roll-width')}><input {...detailsInput('wallpaper-roll-width', 'dimension-input')} inputMode="numeric" value={wallpaper.roll_width} onChange={(event) => setField(setWallpaper)({ ...wallpaper, roll_width: event.target.value })} /></FormField>
+          <FormField label={t('wallpaperUi.rollLengthMm')} required error={detailError('wallpaper-roll-length')}><input {...detailsInput('wallpaper-roll-length', 'dimension-input')} inputMode="numeric" value={wallpaper.roll_length} onChange={(event) => setField(setWallpaper)({ ...wallpaper, roll_length: event.target.value })} /></FormField>
+          </div>
+          <FormField label={t('wallpaperUi.spareMarginPct')} required error={detailError('wallpaper-spare-margin')} tip={t('wallpaperUi.spareMarginHelp')}><input {...detailsInput('wallpaper-spare-margin', 'dimension-input')} inputMode="decimal" value={spareMargin} onChange={(event) => setField(setSpareMargin)(event.target.value)} /></FormField>
+          </div>
         </div>
       </section>
       <section className="sec-card" aria-labelledby="wallpaper-pattern-title">
-        <div className="sec-card-head"><span className="sec-card-text"><h2 id="wallpaper-pattern-title" className="sec-card-title">{t('wallpaperUi.sectionPattern')}</h2></span><SectionStatus missing={patternMissing.map(([, , label]) => label)} /></div>
+        <div className="sec-card-head"><span className="sec-card-text"><h2 id="wallpaper-pattern-title" className="sec-card-title">{t('wallpaperFlow.patternHanging')}</h2></span><SectionStatus missing={patternMissing.map(([, , label]) => label)} error={patterned && !isBlank(wallpaper.repeat) && detailsErrors['wallpaper-repeat'] ? t('wallpaperUi.statusCheck') : null} /></div>
         <div className="sec-card-body">
           <label className="flex items-center gap-2" style={{ fontSize: '13.5px', fontWeight: 600 }}><input type="checkbox" checked={patterned} onChange={() => setField(setPatterned)(!patterned)} /> {t('wallpaperUi.hasRepeat')}</label>
-          {patterned && <div className="grid gap-x-6 gap-y-4 md:grid-cols-2" style={{ marginTop: '16px' }}>
-            <FormField label={t('wallpaperUi.repeatMm')} required><input {...detailsInput('wallpaper-repeat', 'dimension-input')} inputMode="numeric" value={wallpaper.repeat} onChange={(event) => setField(setWallpaper)({ ...wallpaper, repeat: event.target.value })} /></FormField>
+          {patterned && <div className="wallpaper-measurements">
+            <FormField label={t('wallpaperUi.repeatMm')} required error={detailError('wallpaper-repeat')}><input {...detailsInput('wallpaper-repeat', 'dimension-input')} inputMode="numeric" value={wallpaper.repeat} onChange={(event) => setField(setWallpaper)({ ...wallpaper, repeat: event.target.value })} /></FormField>
             <FormField label={t('wallpaperUi.match')} required><select className="form-select" value={wallpaper.match} onChange={(event) => setField(setWallpaper)({ ...wallpaper, match: event.target.value })}><option value="straight">{t('wallpaperUi.matchStraight')}</option><option value="half_drop">{t('wallpaperUi.matchHalfDrop')}</option></select></FormField>
           </div>}
-        </div>
-      </section>
-      <section className="sec-card" aria-labelledby="wallpaper-hanging-title">
-        <div className="sec-card-head"><span className="sec-card-text"><h2 id="wallpaper-hanging-title" className="sec-card-title">{t('wallpaperUi.sectionHanging')}</h2></span></div>
-        <div className="sec-card-body">
+          <div className="wallpaper-start-style">
           <FormField label={t('wallpaperUi.startStyleLabel')} required tip={t('wallpaperUi.startStyleHelp')}>
             <select id="wallpaper-start-style" className="form-select" value={startStyle} onChange={(event) => setField(setStartStyle)(event.target.value)}>
               <option value="recommended">{t('wallpaperUi.startStyleRecommended')}</option>
               <option value="even">{t('wallpaperUi.startStyleEven')}</option>
             </select>
           </FormField>
+          </div>
         </div>
       </section>
-      <div className="step-foot">
-        {detailsTried && detailsMissing.length > 0 && <p className="step-foot-note synthetic" role="alert">{t('formUi.fillRequired', { fields: detailsMissing.map(([, , label]) => label).join(', ') })} <button type="button" className="btn-link" onClick={() => document.getElementById(detailsMissing[0][0])?.focus()}>{t('formUi.goTo', { name: detailsMissing[0][2] })}</button></p>}
-        <button className="btn-order step-foot-act" onClick={continueToRoom}>{`${t('wallpaperUi.measureRoom')} →`}</button>
-      </div>
+      <div id="wallpaper-pricing"><Disclosure title={t('wallpaperFlow.rollPrice')} hint={isBlank(wallpaper.price_per_roll) ? t('wallpaperFlow.noPrice') : t('wallpaperUi.priceHelp', { currency: pricing.currency })} open={pricingOpen} onToggle={() => setPricingOpen(value => !value)}>
+        <FormField label={t('wallpaperUi.pricePerRoll')} unit={pricing.currency} optional error={detailError('wallpaper-price')}><input {...detailsInput('wallpaper-price', 'dimension-input')} inputMode="decimal" value={wallpaper.price_per_roll} onChange={(event) => setField(setWallpaper)({ ...wallpaper, price_per_roll: event.target.value })} /></FormField>
+        <p className="synthetic">{t(pricing.pricesIncludeVat ? 'ui.includingVat' : 'ui.excludingVat')} ({pricing.vatRate}%)</p>
+      </Disclosure></div>
+      <PlanningReadiness id="wallpaper-details-ready" ready={!detailsMissing.length && !Object.values(detailsErrors).some(Boolean)} title={t(!detailsMissing.length && !Object.values(detailsErrors).some(Boolean) ? 'wallpaperFlow.readyToMeasure' : 'wallpaperFlow.beforeContinue')} action={<button className="btn-order" onClick={continueToRoom}>{`${t('wallpaperUi.measureRoom')} →`}</button>}>
+        <p>{t('wallpaperFlow.detailsReadiness')}</p>
+      </PlanningReadiness>
     </section>}
-    {step === 1 && <section className="step-view">
+    {step === 1 && <section className="step-view planner-input wallpaper-input">
       <div className="step-head"><div>
         <h1 className="step-h1">{t('wallpaperUi.measureRoom')}</h1>
         <p className="step-lede">{t('wallpaperUi.roomLede')}<InfoTip label={t('wallpaperUi.measureRoom')}>{t('wallpaperUi.roomNote')}</InfoTip></p>
         <p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('formUi.requiredLegend')}</p>
       </div></div>
-      <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,620px)_minmax(0,1fr)]">
-        <div className="lg:order-2 lg:sticky lg:top-[100px] lg:self-start">
-          <nav className="room-nav" aria-label={t('wallpaperUi.thisRoom')}>
-            <div className="room-nav-head"><span>{t('wallpaperUi.thisRoom')}</span><span>{t('wallpaperUi.wallsDone', { done: wallsDone, total: walls.length })}</span></div>
-            <ol>
-              {walls.map((wall, index) => {
-                const state = wallStates[index];
-                return <li key={index}><button type="button" className="room-nav-item" aria-current={openWall === index ? 'true' : undefined} onClick={() => goTo({ wall: index })}>
-                  <span className={`sec-card-badge ${wall.skip ? 'is-skip' : ''}`} aria-hidden="true">{letterOf(index)}</span>{wallTitle(index)}
-                  {state.hasErrors ? <span className="room-nav-state is-error">{t('wallpaperUi.statusCheck')}</span>
-                    : state.missing.length ? <span className="room-nav-state">{t('formUi.toFill', { count: state.missing.length })}</span>
-                      : <span className="room-nav-state is-done"><span aria-hidden="true">✓</span><span className="sr-only">{t('formUi.complete')}</span></span>}
-                </button></li>;
-              })}
-              {showRoomSettings && <li><button type="button" className="room-nav-item" onClick={() => goTo({ settings: true })}>
-                <span className="sec-card-badge is-skip" aria-hidden="true">⚙</span>{t('wallpaperUi.roomSettings')}
-                {settingsProblem ? <span className="room-nav-state is-error">{t('wallpaperUi.statusCheck')}</span> : <span className="room-nav-state is-done"><span aria-hidden="true">✓</span><span className="sr-only">{t('formUi.complete')}</span></span>}
-              </button></li>}
-            </ol>
-          </nav>
-          <details className="room-preview-fold" open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
-            <summary>{t('wallpaperUi.roomPreview')}</summary>
-            <aside aria-label={t('wallpaperUi.roomPreview')}><RoomOverview walls={walls} corners={corners} closed={closed} activeWallIndex={openWall} clashingWalls={crossings.map((crossing) => crossing.wall)} showStart /></aside>
-          </details>
-        </div>
-        <div className="min-w-0 lg:order-1">
+      <div className="wallpaper-room-workspace">
+        <div className="wallpaper-wall-list">
           {walls.map((wall, index) => {
             const open = openWall === index;
             const state = wallStates[index];
@@ -769,18 +810,20 @@ const WallpaperOptimizer = () => {
                   {open ? <span className="sec-card-chevron" aria-hidden="true" /> : <span className="sec-card-change" aria-hidden="true">{t('formUi.change')}</span>}
                 </button></h2>
                 {open && <div id={`wall-body-${index}`} className="sec-card-body">
-                  <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
-                    <FormField label={t('wallpaperUi.wallNameLabel')} required className="md:col-span-2"><input className="form-input" value={wall.name} onChange={(event) => updateWall(index, 'name', event.target.value)} /></FormField>
+                  <div className="wallpaper-wall-fields">
+                    <FormField label={t('wallpaperUi.wallNameLabel')} required error={roomTried && isBlank(wall.name) ? t('auditUi.nameRequired') : ''} className="wallpaper-wall-name"><input className="form-input" value={wall.name} onChange={(event) => updateWall(index, 'name', event.target.value)} /></FormField>
                     <label className="flex items-center gap-2 md:col-span-2" style={{ fontSize: '13.5px', fontWeight: 600 }}><input type="checkbox" checked={!!wall.skip} onChange={(event) => toggleOpenWall(index, event.target.checked)} />{t('wallpaperUi.noWallpaperOnWall')}</label>
-                    {wall.profile !== 'sloped' && <FormField label={t('wallpaperUi.wallWidthMm')} required><input className="form-input dimension-input" inputMode="numeric" value={wall.width_top} onChange={(event) => updateWallDimension(index, 'width', event.target.value)} /></FormField>}
-                    {wall.profile !== 'sloped' && !wall.skip && <FormField label={t('wallpaperUi.wallHeightMm')} required><input className="form-input dimension-input" inputMode="numeric" value={wall.height_left} onChange={(event) => updateWallDimension(index, 'height', event.target.value)} /></FormField>}
+                    {wall.profile !== 'sloped' && <div className="wallpaper-dimension-pair">
+                    <FormField label={t('wallpaperUi.wallWidthMm')} required error={wallErrors(wall).width_top}><input className="form-input dimension-input" inputMode="numeric" value={wall.width_top} onChange={(event) => updateWallDimension(index, 'width', event.target.value)} /></FormField>
+                    {!wall.skip && <FormField label={t('wallpaperUi.wallHeightMm')} required error={wallErrors(wall).height_left}><input className="form-input dimension-input" inputMode="numeric" value={wall.height_left} onChange={(event) => updateWallDimension(index, 'height', event.target.value)} /></FormField>}
+                    </div>}
                   </div>
                   {wall.skip ? issues[index].errors.map((message) => <p key={message} role="alert" className="synthetic" style={{ color: 'var(--revision)', marginTop: '12px' }}>{message}</p>) : <>
-                    <fieldset style={{ marginTop: '16px' }}><legend className="form-label">{t('wallpaperUi.wallShape')}<span className="req-mark" aria-hidden="true" /></legend><div className="grid gap-3 md:grid-cols-2">{wallShapes.map(([profile, labelKey]) => <label key={profile} className="choice-tile"><input type="radio" name={`wall-shape-${index}`} checked={(wall.profile || 'rectangle') === profile} onChange={() => setField(setWalls)(walls.map((current, currentIndex) => { if (currentIndex !== index) return current; const left = numeric(current.height_left); const flat = left === numeric(current.height_right); return withDerivedMiddle({ ...current, profile, ...(profile === 'sloped' ? { ...(flat ? { height_right: String(Math.max(left - 600, 300)) } : {}), lower_left: current.lower_left ?? '0', lower_right: current.lower_right ?? '0' } : {}) }); }))} /><ShapeIcon profile={profile} /><span>{t(labelKey)}</span></label>)}</div></fieldset>
-                    {wall.profile === 'sloped' && <div style={{ marginTop: '16px' }}><p className="synthetic">{t('wallpaperUi.slopedHelp')}</p><WallOutlineEditor wall={wall} onChange={(update) => setField(setWalls)(walls.map((current, currentIndex) => currentIndex === index ? withDerivedMiddle({ ...current, ...update }) : current))} /></div>}
+                    <fieldset style={{ marginTop: '16px' }}><legend className="form-label">{t('wallpaperUi.wallShape')}<span className="req-mark" aria-hidden="true" /></legend><div className="wallpaper-shape-choices">{wallShapes.map(([profile, labelKey]) => <label key={profile} className="choice-tile"><input type="radio" name={`wall-shape-${index}`} checked={(wall.profile || 'rectangle') === profile} onChange={() => changeShape(index, profile)} /><ShapeIcon profile={profile} /><span>{t(labelKey)}</span></label>)}</div></fieldset>
+                    {wall.profile === 'sloped' && <div style={{ marginTop: '16px' }}><p className="synthetic">{t('wallpaperUi.slopedHelp')}</p><WallOutlineEditor wall={wall} errors={wallErrors(wall)} onChange={(update) => setField(setWalls)(walls.map((current, currentIndex) => currentIndex === index ? withDerivedMiddle({ ...current, ...update }) : current))} /></div>}
                     <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--rule-hair)' }}>
                       <div className="flex items-center"><h3 className="section-title" style={{ margin: 0 }}>{t('wallpaperUi.openingsTitle')}</h3>{' '}<span className="opt-mark">{t('formUi.optionalMark')}</span><InfoTip label={t('wallpaperUi.openingsTitle')}>{t('wallpaperUi.everyPosition', { origin })}</InfoTip></div>
-                      {(wall.cutouts || []).map((cutout, cutoutIndex) => <OpeningEditor key={cutoutIndex} cutout={cutout} fromVertical={wall.profile === 'sloped' ? 'wallpaperUi.fromLowerEdge' : 'wallpaperUi.fromFloor'} onChange={(field, value) => updateCutout(index, cutoutIndex, field, value)} onRemove={() => removeCutout(index, cutoutIndex)} error={issues[index].cutouts[cutoutIndex]} errors={issues[index].cutouts[cutoutIndex] ? cutoutFieldIssues(wall, cutout, t) : {}} />)}
+                      {(wall.cutouts || []).map((cutout, cutoutIndex) => <OpeningEditor key={cutoutIndex} cutout={cutout} fromVertical={wall.profile === 'sloped' ? 'wallpaperUi.fromLowerEdge' : 'wallpaperUi.fromFloor'} onChange={(field, value) => updateCutout(index, cutoutIndex, field, value)} onRemove={() => removeCutout(index, cutoutIndex)} error={issues[index].cutouts[cutoutIndex]} errors={{ ...(issues[index].cutouts[cutoutIndex] ? cutoutFieldIssues(wall, cutout, t) : {}), ...(roomTried ? Object.fromEntries(CUTOUT_FIELDS.filter(field => isBlank(cutout[field])).map(field => [field, t('wallpaperFlow.valueRequired')])) : {}) }} />)}
                       <button type="button" className="btn-text" style={{ marginTop: '10px' }} onClick={() => updateWall(index, 'cutouts', [...(wall.cutouts || []), defaultCutout('window')])}><span aria-hidden="true">+</span>{t('wallpaperUi.addOpening')}</button>
                     </div>
                     {issues[index].errors.map((message) => <p key={message} role="alert" className="synthetic" style={{ color: 'var(--revision)', marginTop: '12px' }}>{message}</p>)}
@@ -812,33 +855,80 @@ const WallpaperOptimizer = () => {
               })()}
             </Fragment>;
           })}
-          <div style={{ marginTop: '18px' }}><button type="button" className="btn-primary" onClick={addWall}><span aria-hidden="true">+</span>{t('wallpaperUi.addWall')}</button></div>
-          {showRoomSettings && <section id="room-settings" className="sec-card" style={{ marginTop: '22px' }} aria-labelledby="room-settings-title">
-            <div className="sec-card-head"><span className="sec-card-text"><h2 id="room-settings-title" className="sec-card-title">{t('wallpaperUi.roomSettings')}</h2><span className="sec-card-summary">{`${closed ? t('wallpaperUi.closedRoom') : t('wallpaperUi.openRun')}${corners.length ? ` · ${t('wallpaperUi.overlapSummary', { mm: cornerOverlap || 0 })}` : ''}`}</span></span><SectionStatus error={settingsProblem ? t('wallpaperUi.statusCheck') : null} /></div>
+          <div className="wallpaper-room-actions"><button type="button" className="btn btn-primary" onClick={addWall}><span aria-hidden="true">+</span>{t('wallpaperUi.addWall')}</button><button type="button" className="btn-text" onClick={loadExample}>{t('workflow.tryExample')}</button><InfoTip label={t('workflow.tryExample')}>{t('wallpaperFlow.exampleHint')}</InfoTip></div>
+          {showRoomSettings && <div id="room-settings"><Disclosure title={t('wallpaperUi.roomSettings')} hint={`${closed ? t('wallpaperUi.closedRoom') : t('wallpaperUi.openRun')} · ${t('wallpaperUi.overlapSummary', { mm: cornerOverlap || 0 })}`} open={settingsOpen} onToggle={() => setSettingsOpen(value => !value)}>
             <div className="sec-card-body grid gap-4">
               {walls.length >= 3 && <label className="flex items-center gap-2" style={{ fontSize: '13.5px', fontWeight: 600 }}><input type="checkbox" checked={closed} disabled={!closed && corners.some((corner) => corner.kind === 'none')} onChange={(event) => toggleClosed(event.target.checked)} />{t('wallpaperUi.closedRoomToggle')}</label>}
               {corners.length > 0 && <div>
-                <FormField label={t('wallpaperUi.cornerOverlapMm')} required tip={t('wallpaperUi.cornerOverlapHelp')}><input className={`form-input dimension-input ${overlapMessage ? 'form-input-error' : ''}`} inputMode="numeric" value={cornerOverlap} onChange={(event) => setField(setCornerOverlap)(event.target.value)} aria-invalid={!!overlapMessage} /></FormField>
-                {overlapMessage && <p role="alert" className="synthetic" style={{ color: 'var(--revision)', marginTop: '6px' }}>{overlapMessage}</p>}
+                <FormField label={t('wallpaperUi.cornerOverlapMm')} required error={roomTried || !isBlank(cornerOverlap) ? overlapMessage : ''} tip={t('wallpaperUi.cornerOverlapHelp')}><input className="form-input dimension-input" inputMode="numeric" value={cornerOverlap} onChange={(event) => setField(setCornerOverlap)(event.target.value)} /></FormField>
               </div>}
             </div>
-          </section>}
-          <div className="step-foot">
-            {blocker && <p className="step-foot-note synthetic">{blocker.text} <button type="button" className="btn-link" onClick={() => goTo(blocker)}>{t('formUi.goTo', { name: blocker.name })}</button></p>}
-            <button className="btn-order step-foot-act" onClick={makePlan} disabled={!!blocker || calculating}>{`${t('wallpaperUi.createPlan')} →`}</button>
-          </div>
+          </Disclosure></div>}
+        </div>
+        <div className="wallpaper-room-context">
+          <details className="room-preview-fold" open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
+            <summary>{t('wallpaperFlow.roomOverview')}</summary>
+            <p className="synthetic">{t('wallpaperFlow.wallsEntered', { count: wallsDone })}</p>
+            <aside aria-label={t('wallpaperUi.roomPreview')}>{walls.some(wall => !isBlank(wall.width_top)) ? <RoomOverview walls={walls} corners={corners} closed={closed} activeWallIndex={openWall} clashingWalls={crossings.map((crossing) => crossing.wall)} showStart /> : <p className="synthetic">{t('wallpaperFlow.emptyOverview')}</p>}</aside>
+          </details>
+          <nav className="room-nav" aria-label={t('wallpaperUi.thisRoom')}>
+            <ol>{walls.map((wall, index) => <li key={index}>
+              <button type="button" className="room-nav-item" aria-current={openWall === index ? 'true' : undefined} onClick={() => goTo({ wall: index })}>
+                <span className="sec-card-badge" aria-hidden="true">{letterOf(index)}</span>{wallTitle(index)}
+                <span className={`room-nav-state${wallStates[index].hasErrors ? ' is-error' : ''}`}>{wallStates[index].hasErrors ? t('wallpaperUi.statusCheck') : wallStates[index].missing.length ? t('formUi.toFill', { count: wallStates[index].missing.length }) : wallSummary(wall)}</span>
+              </button>
+            </li>)}</ol>
+          </nav>
         </div>
       </div>
+      <PlanningReadiness id="wallpaper-room-ready" ready={!blocker} title={t(blocker ? 'wallpaperFlow.beforePlan' : 'wallpaperFlow.readyToPlan')} action={<button className="btn-order" onClick={makePlan} disabled={calculating}>{`${t('wallpaperUi.createPlan')} →`}</button>}>
+        {blocker ? <p>{blocker.text} <button type="button" className="btn-text" onClick={() => goTo(blocker)}>{t('formUi.goTo', { name: blocker.name })}</button></p> : <p>{t('wallpaperFlow.roomReadiness')}</p>}
+      </PlanningReadiness>
+      <button type="button" className="btn-text wallpaper-input-back" onClick={() => setStep(0)}><ArrowLeft /> {t('wallpaperFlow.backToWallpaper')}</button>
     </section>}
-    {step === 2 && plan && <section className="step-view"><div className="step-head"><div><h1 className="step-h1">{t('wallpaperUi.planTitle')}</h1><p className="step-lede">{plan.closure && !plan.closure.valid ? t('wallpaperUi.ledeInvalid') : hasSlopedWall ? t('wallpaperUi.ledeSloped') : t('wallpaperUi.ledeBuy', { rolls: plan.rolls_to_buy })}</p></div><button className="btn btn-primary" onClick={() => setStep(1)}>{t('wallpaperUi.editMeasurements')}</button></div><div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_250px]"><div>{plan.closure && !plan.closure.valid && <p role="alert" style={{ padding: '12px 16px', border: '1px solid var(--revision)', color: 'var(--revision)', marginBottom: '20px' }}>{translateWallpaperMessage(plan.closure.message, t)}</p>}{plan.corner_quality?.smallest != null && <section aria-label={t('wallpaperUi.cornerPiecesAria')} data-testid="corner-quality" style={{ marginBottom: '20px' }}><p className="synthetic">{t('wallpaperUi.smallestCorner')} <b>{Math.round(plan.corner_quality.smallest)} mm</b> {t('wallpaperUi.smallestCornerMin', { min: plan.corner_quality.minimum })}{plan.corner_quality.short_corners.length === 0 ? ` ${t('wallpaperUi.allCornersAbove')}` : ''}</p>{plan.corner_quality.short_corners.length > 0 && <ul role="alert" style={{ color: 'var(--revision)', paddingLeft: '20px' }}>{plan.corner_quality.short_corners.map((corner) => <li key={`${corner.strip}-${corner.from_wall}-${corner.to_wall}`}>{t('wallpaperUi.shortCorner', { strip: corner.strip, mm: Math.round(corner.width), from: corner.from_wall, to: corner.to_wall, action: translateWallpaperMessage(corner.action, t) })}</li>)}</ul>}</section>}{walls.length > 1 && <RoomOverview walls={walls} corners={plan.corners || payload.room.corners} plan={plan} closed={!!plan.closure} />}<p className="synthetic" style={{ marginBottom: '20px' }}>{t('wallpaperUi.stripKey')}</p>{walls.map((wall, index) => { const wallStrips = plan.strips.filter((strip) => isOnWall(strip, index)); const wallPieces = plan.pieces.filter((piece) => isOnWall(piece, index)); return <Fragment key={index}><section style={{ marginBottom: '32px' }}><div className="section-rule"><h2 className="section-title">{wall.name}</h2><span className="synthetic">{wall.skip ? t('wallpaperUi.noWallpaper') : t('wallpaperUi.stripsPieces', { strips: wallStrips.length, pieces: wallPieces.length })}</span></div>{wall.skip ? <p className="synthetic" data-testid="no-wallpaper-wall" style={{ padding: '14px 16px', border: '1px dashed var(--ink-3)', background: 'var(--ground-2)' }}>{t('wallpaperUi.noWallpaperWall', { width: wall.width_top })}</p> : <><WallElevation wall={wall} wallIndex={index} plan={plan} wallNames={walls.map((item) => item.name)} labels={pieceLabels(plan, t)} /><dl className="grid gap-3 md:grid-cols-3"><div><dt className="form-label">{wall.detailedMeasurements ? t('wallpaperUi.widthsDetailed') : t('wallpaperUi.measuredWidth')}</dt><dd>{wall.detailedMeasurements ? `${wall.width_top} / ${wall.width_middle} / ${wall.width_bottom} mm` : `${wall.width_top} mm`}</dd></div><div><dt className="form-label">{wall.detailedMeasurements ? t('wallpaperUi.heightsDetailed') : t('wallpaperUi.heights')}</dt><dd>{wall.detailedMeasurements ? `${wall.height_left} / ${wall.height_middle} / ${wall.height_right} mm` : `${wall.height_left} / ${wall.height_right} mm`}</dd></div><div><dt className="form-label">{t('workflow.openings')}</dt><dd>{(wall.cutouts || []).length || t('wallpaperUi.none')}</dd></div></dl></>}</section>{index < walls.length - 1 && <CornerConnection from={wall.name} to={walls[index + 1].name} corner={plan.corners?.[index] || payload.room.corners[index]} link={plan.strips.find((strip) => { const all = segmentsOf(strip); return all.some((segment, position) => segment.wall_index === index && all[position + 1]?.wall_index === index + 1); })?.number} overlap={plan.strips.find((strip) => strip.return_wall_index === index + 1 && strip.segments?.[strip.segments.length - 1]?.wall_index === index)?.return_overlap} />}</Fragment>; })}{[...new Set(plan.warnings)].map((warning) => <p className="synthetic" key={warning}>{translateWallpaperMessage(warning, t)}</p>)}</div><section aria-label={t('wallpaperUi.materialSummary')}><div className="section-rule"><h2 className="section-title">{t('wallpaperUi.materialSummary')}</h2></div><p><b>{t(hasSlopedWall ? 'wallpaperUi.rollsDraft' : 'wallpaperUi.rollsToBuy', { rolls: plan.rolls_to_buy })}</b></p><p className="synthetic" data-testid="spare-rolls">{t('wallpaperUi.rollsNeeded', { rolls: plan.rolls_needed })} {plan.rolls_to_buy > plan.rolls_needed ? t('wallpaperUi.rollsSpare', { spare: plan.rolls_to_buy - plan.rolls_needed, margin: text(spareMargin) }) : t('wallpaperUi.noSpareMargin')}</p>{rollPrice != null && <p data-testid="estimated-cost">{t('wallpaperUi.estimatedCost')} <b>{formatMoney(plan.rolls_to_buy * rollPrice)}</b><span className="synthetic" style={{ display: 'block' }}>{t('wallpaperUi.costBreakdown', { rolls: plan.rolls_to_buy, price: formatMoney(rollPrice), vat: pricing.pricesIncludeVat ? t('ui.includingVat') : t('ui.excludingVat'), rate: pricing.vatRate })}</span></p>}{plan.material && <><p className="synthetic">{t('wallpaperUi.wasteSummary', { percent: Math.round(((plan.waste.pattern + plan.waste.offcut) / plan.material.bought_length) * 100) })}</p><dl className="cat-table">{[[t('wallpaperUi.wastePattern'), plan.waste.pattern, t('wallpaperUi.wastePatternHelp')], [t('wallpaperUi.wasteEnds'), plan.waste.offcut, t('wallpaperUi.wasteEndsHelp')], [t('wallpaperUi.wasteAllowance'), plan.waste.allowance, t('wallpaperUi.wasteAllowanceHelp')]].map(([name, value, help]) => <div className="flex justify-between border-b border-[var(--rule-hair)] py-2" key={name} title={help}><dt>{name}</dt><dd>{Math.round(value)} mm · {Math.round((value / plan.material.bought_length) * 100)}%</dd></div>)}</dl><p className="synthetic" data-testid="offcut-reuse" style={{ marginTop: '12px' }}>{leftoverSentence(plan.material, t)}</p>{rollFitHint(plan.material.fit, numeric(wallpaper.roll_length), patterned ? numeric(wallpaper.repeat) : 0, t) && <p className="synthetic" data-testid="roll-fit-hint">{rollFitHint(plan.material.fit, numeric(wallpaper.roll_length), patterned ? numeric(wallpaper.repeat) : 0, t)}</p>}{plan.waste.trim > 0 && <p className="synthetic" data-testid="opening-trim">{t('wallpaperUi.openingTrim', { mm: Math.round(plan.waste.trim) })}</p>}</>}<StartOptions plan={plan} onChoose={chooseStart} t={t} /></section></div><div className="step-foot"><button className="btn-text" onClick={() => setStep(1)}><ArrowLeft /> {t('wallpaperUi.backToMeasurements')}</button><button className="btn-order step-foot-act" onClick={() => setStep(3)} disabled={planBlocked}>{`${t('wallpaperUi.prepareCutSheets')} →`}</button></div>{planInvalid && <p className="synthetic" style={{ marginTop: '12px', textAlign: 'right' }}>{t('wallpaperUi.correctRoomMeasurements')}</p>}</section>}
+    {step === 2 && plan && <section className="step-view">
+      <div className="step-head"><div><h1 className="step-h1">{t('wallpaperUi.planTitle')}</h1>
+        <p className="step-lede">{[wallpaper.name, wallpaper.manufacturer, `${wallpaper.roll_width} × ${wallpaper.roll_length} mm`, patterned ? t('purchaseUi.repeat', { value: wallpaper.repeat }) : '', patterned ? t(wallpaper.match === 'half_drop' ? 'wallpaperUi.matchHalfDrop' : 'wallpaperUi.matchStraight') : ''].filter(Boolean).join(' · ')}</p>
+        {(planInvalid || hasSlopedWall) && <p className="synthetic">{t(planInvalid ? 'wallpaperUi.ledeInvalid' : 'wallpaperUi.ledeSloped')}</p>}
+      </div></div>
+      <WallpaperPlanResult plan={plan} walls={walls} corners={plan.corners || payload.room.corners} closed={closed} wallpaper={payload.wallpaper} pricing={pricing} selectedWall={selectedWall} onSelectWall={setSelectedWall}
+        onEditPrice={() => { setStep(0); setPricingOpen(true); focusSection('wallpaper-pricing'); }}
+        details={plan.material && <>
+          <p className="synthetic" data-testid="offcut-reuse">{leftoverSentence(plan.material, t)}</p>
+          {rollFitHint(plan.material.fit, numeric(wallpaper.roll_length), patterned ? numeric(wallpaper.repeat) : 0, t) && <p className="synthetic" data-testid="roll-fit-hint">{rollFitHint(plan.material.fit, numeric(wallpaper.roll_length), patterned ? numeric(wallpaper.repeat) : 0, t)}</p>}
+          {plan.waste?.trim > 0 && <p className="synthetic" data-testid="opening-trim">{t('wallpaperUi.openingTrim', { mm: Math.round(plan.waste.trim) })}</p>}
+        </>}>
+        <Disclosure title={t('wallpaperFlow.compareStarts')} hint={t('wallpaperFlow.beforeSpare')} open={startsOpen} onToggle={() => setStartsOpen(value => !value)}><StartOptions plan={plan} onChoose={chooseStart} t={t} busy={calculating} recommendedWidths={recommendedWidths} /></Disclosure>
+      </WallpaperPlanResult>
+      <div className="step-foot"><button className="btn-text" onClick={() => setStep(1)}><ArrowLeft /> {t('wallpaperUi.backToMeasurements')}</button><button className="btn-order step-foot-act" onClick={() => setStep(3)} disabled={planBlocked}>{`${t('wallpaperUi.prepareCutSheets')} →`}</button></div>
+      {planInvalid && <p className="synthetic">{t('wallpaperUi.correctRoomMeasurements')}</p>}
+    </section>}
     {step === 3 && plan && <section className="step-view">
       <div className="step-head"><div><h1 className="step-h1">{t('wallpaperUi.reviewTitle')}</h1><p className="step-lede">{t('wallpaperUi.reviewLede')}</p></div><button className="btn btn-primary" onClick={() => printWallpaperPlan({ name: projectName || wallpaper.name, plan, walls, corners, closed, wallpaper: documentWallpaper }, t)}>{t('projectUi.printOne')}</button></div>
-      <WallpaperPlanDocument plan={plan} walls={walls} corners={corners} closed={closed} wallpaper={documentWallpaper} savedAt={null} />
+      <WallpaperPlanDocument plan={plan} walls={walls} corners={corners} closed={closed} wallpaper={documentWallpaper} savedAt={null} live selectedWall={selectedWall} onSelectWall={setSelectedWall} />
       <div className="step-foot"><button className="btn-text" onClick={() => setStep(2)}><ArrowLeft /> {t('workflow.backToPlan')}</button><button className="btn-order step-foot-act" onClick={() => setStep(4)}>{`${t('ui.nameAndSave')} →`}</button></div>
     </section>}
-    {step === 4 && plan && <fieldset disabled={saving} className="contents" aria-busy={saving}>
-      {saved ? <section className="step-view"><div className="step-head"><div><h1 className="step-h1">{t('workflow.planSaved')}</h1><p className="step-lede">{t('wallpaperUi.savedLede')}</p></div></div><div className="saved-mark"><Tick size={16} /><div><b>{t('workflow.savedAs', { name: projectName })}</b><p>{projectGroupId ? t('wallpaperUi.filedUnder', { name: projectGroups.find((group) => String(group.id) === String(projectGroupId))?.name || t('wallpaperUi.selectedProject') }) : `${t('ui.notInProject')}.`}</p><MovePlanMenu groups={projectGroups} currentGroupId={saved.project_group_id} onMove={moveSavedPlan} /><p className="synthetic">{t('ui.addMorePlans')} <Link to="/">{t('ui.startAnotherPlan')}</Link></p></div></div><div className="step-foot"><button className="btn-text" onClick={() => setStep(3)}><ArrowLeft /> {t('wallpaperUi.backToCutSheets')}</button><button className="btn-order step-foot-act" onClick={() => navigate('/dashboard')}>{t('wallpaperUi.openDashboard')}</button></div></section> : <section className="step-view is-form"><div className="step-head"><div><h1 className="step-h1">{t('workflow.saveThisPlan')}</h1><p className="step-lede">{t('wallpaperUi.saveLede')}</p>{rollPrice != null && <p className="synthetic" data-testid="save-estimated-cost">{t('wallpaperUi.saveEstimatedCost', { cost: formatMoney(plan.rolls_to_buy * rollPrice), rolls: plan.rolls_to_buy, price: formatMoney(rollPrice) })}</p>}</div></div><SectionCard id="wallpaper-save" title={t('workflow.planDetails')} status={<SectionStatus missing={projectName.trim() ? [] : [t('workflow.planName')]} />}><div style={{ marginBottom: '20px' }}><FormField label={t('workflow.planName')} required><input id="wallpaper-plan-name" className="form-input" value={projectName} onChange={(event) => setProjectName(event.target.value)} /></FormField></div><ProjectPicker groups={projectGroups} value={projectGroupId} onChange={setProjectGroupId} newName={newProjectName} onNewNameChange={setNewProjectName} onSubmit={save} fallbackName={projectName} /></SectionCard><div className="step-foot"><button className="btn-text" onClick={() => setStep(3)}><ArrowLeft /> {t('wallpaperUi.backToCutSheets')}</button><button className="btn-order step-foot-act" onClick={save}>{t(saving ? 'workflow.saving' : 'workflow.savePlan')}</button></div></section>}
-    </fieldset>}
+    {step === 4 && plan && <form className="step-view is-form board-save" onSubmit={modalTrigger(handleSave)} noValidate>
+      <div className="step-head"><div><h1 className="step-h1" ref={saveHeading} tabIndex={-1}>{t(saved ? 'boardSaveUi.savedTitle' : 'workflow.saveThisPlan')}</h1><p className="step-lede">{t(saved ? 'boardSaveUi.savedIntro' : 'boardSaveUi.intro')}</p></div></div>
+      {saved ? <div className="saved-mark"><Tick size={16} /><div><h2>{saved.name}</h2><p>{t('boardSaveUi.inProject', { group: projectGroups.find(group => String(group.id) === String(saved.project_group_id))?.name || t('wallpaperUi.selectedProject') })}</p></div></div> : <>
+        <p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('boardUi.requiredFields')}</p>
+        <SavePlanCard id="wallpaper-save" nameId="wallpaper-plan-name" nameLabel={t('workflow.planName')} nameTip={false}
+          projectName={projectName} onProjectName={setProjectName} nameError={nameError} disabled={saving}
+          projectLoading={projectsStatus === 'loading'} projectError={projectsStatus === 'error'} onProjectRetry={() => setProjectLoadAttempt(value => value + 1)}
+          projectHint={t('boardSaveUi.projectHint')} createOnSaveHint={t('boardSaveUi.createOnSave')}
+          status={<SectionStatus error={nameError ? t('boardSaveUi.enterName') : null} todo={projectsStatus !== 'ready' ? t('boardSaveUi.waitingForProjects') : saving ? t('common.saving') : !projectName.trim() ? t('boardSaveUi.enterName') : null} done={t('boardSaveUi.ready')} />}
+          projectGroups={projectGroups} groupId={projectGroupId} onGroupId={setProjectGroupId} newName={newProjectName} onNewName={setNewProjectName} />
+      </>}
+      {saveError && !saved && <div className="board-save-error alert-danger" role="alert"><h2 ref={saveErrorHeading} tabIndex={-1}>{t(saveError.stage === 'project' ? 'boardSaveUi.projectFailed' : 'boardSaveUi.saveFailed')}</h2><p>{saveError.message}</p><p>{t('boardSaveUi.retryHint')}</p></div>}
+      {saved && libraryWarning && <p className="alert-note" role="status">{t('wallpaperUi.savedWallpaperFailed')}</p>}
+      <div className="step-foot"><button type="button" className="btn-text" disabled={saving} onClick={() => setStep(3)}><ArrowLeft /> {t('wallpaperUi.backToCutSheets')}</button>
+        <div className="step-foot-act">{saved ? <Link to={`/wallpaper/plan/${encodeURIComponent(saved.id)}`} className="btn-order">{t('projectUi.openPlan')} <ArrowRight size={15} /></Link>
+          : <button type="submit" className="btn-order" disabled={saving || projectsStatus !== 'ready'}>{t(saving ? 'common.saving' : editingId ? 'workflow.updatePlan' : 'workflow.savePlan')} <ArrowRight size={15} /></button>}</div>
+      </div>
+      <p className={saving ? 'board-save-pending' : 'sr-only'} role="status">{saving ? t('boardSaveUi.pending') : saved ? t('workflow.planSaved') : ''}</p>
+      {saved && <div className="board-save-links"><Link to="/dashboard" className="btn-text">{t('projects.myProjects')}</Link><Link to="/" className="btn-text">{t('ui.startAnotherPlan')}</Link></div>}
+    </form>}
+    <ConfirmDialog open={updateConfirmOpen} title={t('ui.updatePlanTitle')} message={t('ui.updatePlanConfirm', { name: projectName })} confirmLabel={t('ui.updateExistingPlan')} danger={false} onConfirm={() => { setUpdateConfirmOpen(false); save(); }} onCancel={() => setUpdateConfirmOpen(false)} />
   </CatalogPage>;
 };
 

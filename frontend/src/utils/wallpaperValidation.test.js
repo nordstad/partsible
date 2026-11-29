@@ -1,11 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { cutoutIssue, wallCrossings, wallDimensionIssues, wallIssues } from './wallpaperValidation';
+import { cutoutIssue, wallCrossings, wallDimensionIssues, wallFieldIssues, wallIssues, wallpaperNumberError } from './wallpaperValidation';
 
 const wall = (overrides = {}) => ({
   profile: 'rectangle', width_top: '3000', width_middle: '3000', width_bottom: '3000',
   height_left: '2400', height_middle: '2400', height_right: '2400', cutouts: [], ...overrides,
 });
 const door = (overrides = {}) => ({ kind: 'door', x: '500', y: '0', width: '900', height: '2100', ...overrides });
+
+describe('wallpaper scalar values and field corrections', () => {
+  it.each(['not-a-price', '100abc', 'NaN', 'Infinity', '0x10', '-1', '1000001'])('rejects the complete invalid price %s', value => {
+    expect(wallpaperNumberError(value, 0, 1000000)).not.toBe('');
+  });
+  it.each(['', ' ', 'not-a-percent', '-1', '100.01'])('rejects the complete invalid spare margin %s', value => {
+    expect(wallpaperNumberError(value, 0, 100)).not.toBe('');
+  });
+  it.each(['0', '10.5', '100', '1e2'])('retains the valid percentage %s', value => {
+    expect(wallpaperNumberError(value, 0, 100)).toBe('');
+  });
+  it('keeps an absent price optional without turning malformed text into zero', () => {
+    expect(wallpaperNumberError(' ', 0, 1000000, undefined, true)).toBe('');
+    expect(wallpaperNumberError('free', 0, 1000000, undefined, true)).not.toBe('');
+  });
+  it('links a sloped lower-edge error only to its faulty edge', () => {
+    const errors = wallFieldIssues(wall({ profile: 'sloped', lower_left: '2400', lower_right: '0' }));
+    expect(errors.lower_left).not.toBe('');
+    expect(errors.lower_right).toBe('');
+    expect(errors.height_left).toBe('');
+  });
+  it('does not treat missing upper heights as inverted sloped edges', () => {
+    const issue = wallDimensionIssues(wall({ profile: 'sloped', height_left: '', height_middle: '', height_right: '', lower_left: '0', lower_right: '0' }));
+    expect(issue.missing).toEqual(['Height']);
+    expect(issue.errors).toEqual([]);
+  });
+});
 
 describe('wallDimensionIssues', () => {
   it('accepts a normal wall', () => {

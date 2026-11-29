@@ -47,8 +47,8 @@ export const wallDimensionIssues = (wall, t = defaultT) => {
     if (['lower_left', 'lower_right'].some((field) => !isWholeMillimetres(wall[field]) || Number(wall[field]) < 0 || Number(wall[field]) > MAX_MM)) {
       errors.push(t('measurementUi.range', { min: 0, max: MAX_MM }));
     }
-    if (num(wall.lower_left) >= num(wall.height_left)) errors.push(t('wallpaperUi.errLowerLeft'));
-    if (num(wall.lower_right) >= num(wall.height_right)) errors.push(t('wallpaperUi.errLowerRight'));
+    if (!isBlank(wall.height_left) && num(wall.lower_left) >= num(wall.height_left)) errors.push(t('wallpaperUi.errLowerLeft'));
+    if (!isBlank(wall.height_right) && num(wall.lower_right) >= num(wall.height_right)) errors.push(t('wallpaperUi.errLowerRight'));
   }
   return { errors, warnings, missing };
 };
@@ -102,6 +102,28 @@ export const overlapIssue = (value, t = defaultT) => {
     return t('wallpaperUi.errOverlap', { max: MAX_CORNER_OVERLAP_MM });
   }
   return null;
+};
+
+// Percentages and prices are not millimetres, but still require a complete value.
+export const wallpaperNumberError = (value, min, max, t = defaultT, optional = false) => {
+  if (optional && isBlank(value)) return '';
+  const complete = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(String(value).trim());
+  return complete && Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max
+    ? '' : t('wallpaperFlow.numberRange', { min, max: fmt(max) });
+};
+
+export const wallFieldIssues = (wall, t = defaultT) => {
+  const fields = wall.skip ? ['width_top', 'width_middle', 'width_bottom']
+    : ['width_top', 'width_middle', 'width_bottom', 'height_left', 'height_middle', 'height_right',
+      ...(wall.profile === 'sloped' ? ['lower_left', 'lower_right'] : [])];
+  const errors = Object.fromEntries(fields.map(field => [
+    field, millimetresError(wall[field], field.startsWith('lower_') ? 0 : MIN_MM, MAX_MM, t),
+  ]));
+  if (wall.profile === 'sloped') {
+    if (!errors.lower_left && !errors.height_left && Number(wall.lower_left) >= Number(wall.height_left)) errors.lower_left = t('wallpaperUi.errLowerLeft');
+    if (!errors.lower_right && !errors.height_right && Number(wall.lower_right) >= Number(wall.height_right)) errors.lower_right = t('wallpaperUi.errLowerRight');
+  }
+  return errors;
 };
 
 export const wallIssues = (wall, t = defaultT) => {

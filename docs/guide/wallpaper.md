@@ -6,6 +6,10 @@ installation guidance.
 
 ## Measure the room
 
+New walls start with empty dimensions. **Try an example** replaces the walls
+and openings with a four-wall closed room; it retains your wallpaper and price
+settings and does not calculate or save anything.
+
 ![Measuring a four-wall room with the live top view](../assets/screenshots/wallpaper-room.png)
 
 Stand in the doorway and look into the room. Start with the wall on your left
@@ -28,8 +32,8 @@ top view and no strips are planned for it.
 ## Pattern and allowances
 
 Plain wallpaper has a repeat of zero. For patterned wallpaper, enter the repeat
-printed on the roll and choose straight or half-drop matching. Partsible reports a
-phase for each cut, but always visually match the motif to the previous strip
+printed on the roll and choose straight or half-drop matching. Partsible reports
+a phase for each cut, but always visually match the motif to the previous strip
 before cutting.
 
 The plan adds top, bottom, opening and corner allowances. They are deliberate
@@ -44,7 +48,7 @@ Choose a treatment for every corner before planning. Inside corners default to
 a **15 mm overlap**: the final strip on a wall wraps 15 mm round the corner and
 the next wall starts a fresh strip over it, which keeps the corner crisp even
 when the wall is not plumb. The overlap is the corner allowance, so it can be
-changed in the **Corner overlap (mm)** field above the corners (0–50 mm, for
+changed in the **Corner overlap (mm)** field under **Room settings** (0–50 mm, for
 example 10–20 mm for a corner that is not plumb). The cut sheet lists it as
 extra width on that strip.
 
@@ -59,7 +63,7 @@ Paper is hung in strips of one roll width, so every wall ends with a piece
 that is narrower than a roll. Where that cut strip goes decides how many strips
 you cut lengthwise, how many rolls you buy and whether you are left with a
 sliver that is hard to hang. Set it with **Start each wall with** in the
-**Hanging** card on the Wallpaper step.
+**Pattern & hanging** section on the Wallpaper step.
 
 ![The Hanging card with the Start each wall with setting](../assets/screenshots/wallpaper-hanging.png)
 
@@ -103,7 +107,7 @@ change the setting to **Recommended** and press **Create plan**.
 
 ### What the Plan step tells you
 
-The **Where to start** section of the Plan step says how the start was chosen:
+Open **Compare starts** on the Plan step to see how the start was chosen:
 
 - how many wall runs start with a full-width strip;
 - for each wall that does not, why: a full-width start would leave a piece under
@@ -161,8 +165,10 @@ outside shows up as a shape that does not match the room.
 
 ![Wallpaper plan with rolls to buy, first-strip options and a wall-by-wall layout](../assets/screenshots/wallpaper-plan.png)
 
-The Plan step shows the rolls needed, the spare rolls added by your spare margin
-and the roll length lost to pattern matching, roll ends and top/bottom allowance.
+The Plan step leads with rolls to buy, rolls needed and spare rolls. Select a
+wall to view its elevation; **Enlarge** opens an inspection view and
+**Download PNG** exports the drawing. Open **Calculation details** for the roll
+length lost to pattern matching, roll ends and top/bottom allowance.
 The spare margin starts from the default on your Defaults tab and can be changed
 on the Wallpaper step.
 

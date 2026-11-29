@@ -41,6 +41,35 @@ async function watchUmami(page) {
 
 const named = (seen) => seen.sent.filter((payload) => payload.name);
 
+test("footer analytics shares the link baseline and still toggles consent", async ({ page }) => {
+  await watchUmami(page);
+  await page.goto(APP);
+  const footer = page.getByRole("contentinfo");
+  for (const dark of [false, true]) {
+    await page.evaluate(dark => document.documentElement.classList.toggle("dark", dark), dark);
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.evaluate(async () => { await document.fonts.ready; });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+      if (width === 1440) {
+        const tops = await footer.evaluate(element => {
+          const textTop = node => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return range.getBoundingClientRect().top;
+          };
+          return [...element.children].map(child => textTop(child.firstChild));
+        });
+        expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
+      }
+    }
+  }
+  await footer.getByRole("button", { name: "Turn off", exact: true }).click();
+  await expect(footer).toContainText("Analytics: off");
+  await footer.getByRole("button", { name: "Turn on", exact: true }).click();
+  await expect(footer).toContainText("Analytics: on");
+});
+
 test("counts the pageview and the tool, and nothing outside the allow-list", async ({ page }) => {
   const seen = await watchUmami(page);
   await page.goto(APP);
