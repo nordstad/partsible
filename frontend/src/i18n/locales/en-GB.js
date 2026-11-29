@@ -1,5 +1,10 @@
 const locale = {
   wallpaperFlow: {
+    highlightStrip: 'Highlight {{strip}}',
+    finishedHeight: 'Finished height',
+    heightPieces: 'Finished height / pieces',
+    scrollDrawing: 'Scroll the drawing sideways to see every strip.',
+    numberingDirection: 'Strip numbers increase from left to right →',
     startLeft: 'Full-width strip on the left', startRight: 'Full-width strip on the right',
     startRecommendedHelp: 'Starts with a full-width strip when it leaves a usable piece at the other end, avoids corner problems and needs no extra rolls. Compare starts after planning to see the alternatives.',
     startEvenHelp: 'Cuts the first and last strips to similar widths for a balanced layout. This usually means cutting both end strips lengthwise.',
@@ -24,7 +29,7 @@ const locale = {
     largestLeftover: 'Largest leftover', addPrice: 'Add roll price',
     purchaseAllowance: '{{needed}} rolls needed + {{spare}} spare, rounded up. Buy the same batch.',
     unitPrice: 'Each ({{currency}})', cost: 'Cost ({{currency}})', total: 'Total',
-    drawingCaption: 'Strips are numbered in hanging order. The key shows finished widths; cut sheets include trim and corner allowances.',
+    drawingCaption: 'Strip IDs connect the drawing, key and cut sheets. Select a strip or key row to highlight its match. Numbering identifies position, not where to begin hanging.',
     pngFailed: 'The PNG could not be created. Your plan is unchanged; try PNG again.',
     narrowestStrip: 'Narrowest strip', lengthwiseCuts: 'Lengthwise cuts', start: 'Start',
   },
@@ -748,7 +753,7 @@ Object.assign(locale, {
     smallestCornerMin: "(minimum {{min}} mm).",
     allCornersAbove: "Every carried corner is above the minimum.",
     shortCorner: "Strip {{strip}} leaves only {{mm}} mm at the {{from}} / {{to}} corner. {{action}}",
-    stripKey: "On the wall drawings, S1, S2… are strips of wallpaper, numbered in hanging order across the whole room. The mm is that strip’s visible width on the wall; a strip that wraps a corner keeps its number on both walls.",
+    stripKey: "Strip IDs match the wall drawing and cut sheets. Numbers increase from left to right on each wall; a strip that wraps a corner keeps its number on both walls. Finished dimensions exclude trimming allowances.",
     noWallpaper: "No wallpaper",
     stripsPieces: "{{strips}} strips · {{pieces}} cut pieces",
     noWallpaperWall: "No wallpaper on this wall: it uses no strips and no material. Its {{width}} mm width is only used to close the room outline.",

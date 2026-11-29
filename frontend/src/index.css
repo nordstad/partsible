@@ -174,15 +174,28 @@
   /* SVG text has no colour of its own: without this it is black on the dark theme. */
   .wallpaper-elevation svg text:not([fill]), .wallpaper-roll-diagram text:not([fill]),
   .wallpaper-room-overview svg text:not([fill]), .wallpaper-svg-small:not([fill]), .wallpaper-svg-strip:not([fill]) { fill: var(--ink-2); }
-  /* Elevations reserve their fixed SVG width for the wall itself. When a long
-     wall creates narrow strips, their labels move into this wrapping key so
-     no text is squeezed into neighbouring strips. */
+  /* Every strip stays identified on the drawing; the key carries details. */
   .wallpaper-strip-key {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 6px 16px;
-    margin: 4px 0 0; padding: 10px 0 0; list-style-position: inside;
-    border-top: 1px solid var(--rule-hair); color: var(--ink-2); font-size: 12px;
+    margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: 13px;
   }
+  .wallpaper-strip-key-head, .wallpaper-strip-key-item { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.5fr); gap: 12px; }
+  .wallpaper-strip-key-head { padding: 12px 8px 8px; border-top: 1px solid var(--rule-hair); font-size: 12px; color: var(--ink-2); }
+  .wallpaper-strip-key > li { border-top: 1px solid var(--rule-hair); }
   .wallpaper-strip-key b { color: var(--ink); }
+  .wallpaper-strip-key-item { width: 100%; padding: 8px; border: 1px solid transparent; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; }
+  button.wallpaper-strip-key-item, .wallpaper-strip[role="button"] { cursor: pointer; }
+  .wallpaper-strip[role="button"]:focus { outline: none; }
+  .wallpaper-strip-key .is-highlighted .wallpaper-strip-key-item { border-color: var(--accent); background: var(--accent-bg); }
+  .wallpaper-strip-hit { fill: transparent; }
+  .wallpaper-strip.is-highlighted .wallpaper-strip-hit, .wallpaper-strip:focus-visible .wallpaper-strip-hit { fill: var(--accent); fill-opacity: .18; stroke: var(--accent); stroke-width: 2; }
+  .wallpaper-strip-label.is-highlighted .wallpaper-strip-id { text-decoration: underline; text-underline-offset: 3px; }
+  .wallpaper-strip-id { font-size: 16px; }
+  .wallpaper-elevation-scroll { overflow-x: auto; }
+  .wallpaper-scroll-hint { display: none; }
+  @media screen and (max-width: 767px) {
+    .wallpaper-elevation-scroll .wallpaper-wall-drawing { min-width: 640px; max-height: none; }
+    .wallpaper-scroll-hint { display: block; margin: 8px 0 12px; }
+  }
 
   .step-h1 {
     font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15;
@@ -2183,7 +2196,6 @@
 .wallpaper-drawing-caption { font-size: 13px; color: var(--ink-2); margin-top: 14px; line-height: 1.6; }
 .wallpaper-inspection .wallpaper-elevation { width: 1000px; max-width: none; }
 .wallpaper-inspection .wallpaper-wall-drawing { width: 1000px; max-width: none; height: auto; }
-.wallpaper-inspection .wallpaper-strip-key { min-width: 900px; }
 .wallpaper-calculation-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 32px; }
 .wallpaper-calculation-facts > div { display: flex; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--rule-hair); padding: 10px 0; }
 .wallpaper-calculation-facts dd { text-align: right; margin: 0; }
@@ -2220,7 +2232,6 @@
   .wallpaper-result .board-plan-answer .plan-facts { display: block; }
   .wallpaper-live-elevation { padding: 10px; }
   .wallpaper-calculation-facts { grid-template-columns: minmax(0, 1fr); }
-  .wallpaper-result .wallpaper-strip-key, .wallpaper-review-live .wallpaper-strip-key { grid-template-columns: minmax(0, 1fr); }
   .wallpaper-purchase-table th, .wallpaper-purchase-table td { padding: 12px 6px; }
 }
 @media (min-height: 720px) and (min-width: 700px) {

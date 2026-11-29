@@ -57,7 +57,7 @@ const WallpaperWallDrawing = ({ wall, wallIndex, plan, wallNames, labels }) => {
       setDownloading(false);
     }
   };
-  const props = { wall, wallIndex, plan, wallNames, labels };
+  const props = { wall, wallIndex, plan, wallNames, labels, interactive: true };
   return <section className="wallpaper-live-drawing">
     <div className="board-result-section-head">
       <h2 className="section-title">{wall.name}</h2>

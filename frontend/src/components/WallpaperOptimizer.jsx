@@ -100,8 +100,31 @@ const leftoverSentence = (material, t) => {
   return material.largest_leftover > 0 ? t('wallpaperUi.largestLeftover', { reuse, length: Math.round(material.largest_leftover) }) : reuse;
 };
 
-export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new Map(), idPrefix = '' }) => {
+export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new Map(), idPrefix = '', interactive = false }) => {
   const { t } = useTranslation();
+  const elevation = useRef(null);
+  const [selectedStrip, setSelectedStrip] = useState(null);
+  const [hoveredStrip, setHoveredStrip] = useState(null);
+  const activeStrip = hoveredStrip ?? selectedStrip;
+  const toggleStrip = number => setSelectedStrip(current => current === number ? null : number);
+  const selectFromKey = number => {
+    toggleStrip(number);
+    const scroller = elevation.current?.querySelector('.wallpaper-elevation-scroll');
+    const strip = scroller?.querySelector(`.wallpaper-strip[data-strip="${number}"]`);
+    if (!strip) return;
+    const bounds = strip.getBoundingClientRect(), viewport = scroller.getBoundingClientRect();
+    if (bounds.left < viewport.left || bounds.right > viewport.right) {
+      scroller.scrollLeft += bounds.left + bounds.width / 2 - viewport.left - viewport.width / 2;
+    }
+  };
+  const stripInteraction = number => interactive ? {
+    role: 'button', tabIndex: 0, 'aria-label': t('wallpaperFlow.highlightStrip', { strip: stripLabel(t, number) }),
+    'aria-pressed': selectedStrip === number,
+    onClick: () => toggleStrip(number),
+    onKeyDown: event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleStrip(number); } },
+    onMouseEnter: () => setHoveredStrip(number), onMouseLeave: () => setHoveredStrip(null),
+    onFocus: () => setHoveredStrip(number), onBlur: () => setHoveredStrip(null),
+  } : {};
   const displayLabels = labels.size ? labels : pieceLabels(plan, t);
   const widthTop = numeric(wall.width_top);
   const widthMiddle = numeric(wall.width_middle);
@@ -127,35 +150,54 @@ export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new M
   const wrapIn = (plan?.strips || []).find((strip) => strip.return_overlap > 0 && strip.return_wall_index === wallIndex);
   const scaleX = (value) => 60 + (value / width) * 600;
   const scaleY = (value) => 290 - (value / height) * 240;
-  // Strip and piece names cannot remain legible when their full text is wider
-  // than the strip. Keep the elevation as a clear spatial drawing and move
-  // those labels to a flowing key below it instead.
+  // Details can move into the key, but the drawing must always identify strips.
   const useStripKey = segments.some((segment) => scaleX(segment.x_end) - scaleX(segment.x_start) < 88);
+  const identifiers = segments.flatMap(segment => {
+    const text = stripLabel(t, segment.number);
+    const pieces = (plan.pieces || []).filter(piece => piece.strip_number === segment.number && isOnWall(piece, wallIndex));
+    const split = pieces.some(piece => displayLabels.get(piece.id) !== text);
+    return [
+      { key: segment.number, text, segment, split },
+      ...(split ? pieces.map(piece => ({ key: `piece-${piece.id}`, text: displayLabels.get(piece.id) || piece.id, segment, piece })) : []),
+    ];
+  });
+  const calloutRows = [];
+  const stripLabels = new Map(identifiers.map(identifier => {
+    const { text, segment } = identifier;
+    const left = scaleX(segment.x_start), right = scaleX(segment.x_end);
+    const center = (left + right) / 2;
+    const labelWidth = text.length * 9 + 12;
+    const pieceFits = !identifier.piece || Math.abs(scaleY(identifier.piece.y_end) - scaleY(identifier.piece.y_start)) >= 24;
+    if (!identifier.split && pieceFits && right - left >= labelWidth) return [identifier.key, { text, x: center }];
+    const x = Math.max(60 + labelWidth / 2, Math.min(660 - labelWidth / 2, center));
+    let row = calloutRows.findIndex(end => end + 8 <= x - labelWidth / 2);
+    if (row < 0) row = calloutRows.length;
+    calloutRows[row] = x + labelWidth / 2;
+    return [identifier.key, { text, x, y: 324 + row * 24 }];
+  }));
+  const dimensionY = calloutRows.length ? 350 + (calloutRows.length - 1) * 24 : 316;
+  const directionY = dimensionY + 44;
+  const hasOpenings = !!wall.cutouts?.length;
+  const svgHeight = Math.max(390, directionY + (hasOpenings ? 40 : 20));
   const outlinePath = isSloped
     ? `M ${scaleX(0)} ${scaleY(lowerLeft)} L ${scaleX(widthTop)} ${scaleY(lowerRight)} L ${scaleX(widthTop)} ${scaleY(heightRight)} L ${scaleX(0)} ${scaleY(heightLeft)} Z`
     : `M ${scaleX(0)} ${scaleY(0)} L ${scaleX(widthBottom)} ${scaleY(0)} L ${scaleX(widthMiddle)} ${scaleY(heightMiddle / 2)} L ${scaleX(widthTop)} ${scaleY(heightRight)} L ${scaleX(0)} ${scaleY(heightLeft)} Z`;
   const clipId = `${idPrefix}wall-outline-${wallIndex}`;
   const arrowId = `${idPrefix}wall-arrow-${wallIndex}`;
-  return <div className="wallpaper-elevation"><svg viewBox="0 0 720 390" className="wallpaper-wall-drawing" role="img" aria-label={t('wallpaperUi.elevationAria', { name: wall.name })}>
+  return <div className="wallpaper-elevation" ref={elevation}><div className="wallpaper-elevation-scroll" {...(interactive ? { role: 'region', tabIndex: 0, 'aria-label': t('wallpaperUi.elevationAria', { name: wall.name }) } : {})}><svg viewBox={`0 0 720 ${svgHeight}`} className="wallpaper-wall-drawing" role={interactive ? 'group' : 'img'} aria-label={t('wallpaperUi.elevationAria', { name: wall.name })}>
     <defs><marker id={arrowId} markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M6 0L0 3L6 6" fill="none" stroke="var(--ink-3)" /></marker><clipPath id={clipId}><path d={outlinePath} /></clipPath></defs>
     <path d={outlinePath} fill="var(--ground-2)" stroke="var(--ink)" strokeWidth="2" />
     {segments.map((segment) => {
       const { link } = segment;
       const left = scaleX(segment.x_start);
       const right = scaleX(segment.x_end);
-      const label = right - left < 60 ? stripLabel(t, segment.number) : `${stripLabel(t, segment.number)} · ${Math.round(segment.x_end - segment.x_start)} mm`;
-      return <g key={`${segment.number}-${segment.x_start}`}>
+      return <g key={`${segment.number}-${segment.x_start}`} data-strip={segment.number} className={`wallpaper-strip${activeStrip === segment.number ? ' is-highlighted' : ''}`} {...stripInteraction(segment.number)}>
+        {interactive && <rect className="wallpaper-strip-hit" x={left} y="0" width={right - left} height="390" clipPath={`url(#${clipId})`} />}
         {link && <rect x={left} y="0" width={right - left} height="390" fill={link.colour} opacity="0.18" clipPath={`url(#${clipId})`} />}
         <line x1={right} x2={right} y1="50" y2="290" stroke={link ? link.colour : 'var(--accent)'} strokeWidth={link ? 2 : 1} strokeDasharray="5 4" clipPath={`url(#${clipId})`} />
         {link?.after && <g><line x1={right} x2={right} y1="0" y2="390" stroke={link.colour} strokeWidth="6" clipPath={`url(#${clipId})`} /><text x={right} y="36" textAnchor="end" className="wallpaper-svg-small" style={{ fill: link.colour, fontWeight: 700 }}>{t('wallpaperUi.stripContinuesOn', { strip: stripLabel(t, segment.number), wall: link.after })}</text></g>}
         {link?.before && <g><line x1={left} x2={left} y1="0" y2="390" stroke={link.colour} strokeWidth="6" clipPath={`url(#${clipId})`} /><text x={left} y="36" textAnchor="start" className="wallpaper-svg-small" style={{ fill: link.colour, fontWeight: 700 }}>{t('wallpaperUi.stripFrom', { strip: stripLabel(t, segment.number), wall: link.before })}</text></g>}
-        {!useStripKey && <text x={(left + right) / 2} y="349" textAnchor="middle" className="wallpaper-svg-strip" style={link ? { fill: link.colour, fontWeight: 700 } : undefined}><title>{t('wallpaperUi.stripTitle', { number: segment.number, width: Math.round(segment.x_end - segment.x_start), wall: wall.name })}</title>{label}</text>}
       </g>;
-    })}
-    {!useStripKey && (plan?.pieces || []).filter((piece) => isOnWall(piece, wallIndex)).map((piece) => {
-      const segment = segments.find((item) => item.number === piece.strip_number);
-      if (!segment) return null;
-      return <text key={`label-${piece.id}`} data-testid="piece-id" x={(scaleX(segment.x_start) + scaleX(segment.x_end)) / 2} y={scaleY(Math.min(piece.y_end, height)) - 5} textAnchor="middle" className="wallpaper-svg-small" style={{ fontWeight: 700 }}>{displayLabels.get(piece.id) || piece.id}</text>;
     })}
     {!isSloped && (plan?.pieces || []).filter((piece) => isOnWall(piece, wallIndex) && piece.y_end - piece.y_start < height - 1).map((piece) => {
       const segment = segments.find((item) => item.number === piece.strip_number);
@@ -182,17 +224,37 @@ export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new M
       const textY = y + cutoutHeight / 2 - 10;
       return <g key={index}><rect x={x} y={y} width={cutoutWidth} height={cutoutHeight} fill="var(--card)" stroke="var(--ink)" />{lines.map((line, row) => <text key={row} x={textX} y={textY + row * 15} textAnchor={anchor} className="wallpaper-svg-small" style={small ? { paintOrder: 'stroke', stroke: 'var(--ground-2)', strokeWidth: 4 } : undefined}>{line}</text>)}</g>;
     })}
-    <line x1="60" y1="316" x2={scaleX(widthBottom)} y2="316" stroke="var(--ink-3)" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} /><text x={(60 + scaleX(widthBottom)) / 2} y="311" textAnchor="middle" className="wallpaper-svg-small">{isDetailed ? t('wallpaperUi.widthNearFloor', { mm: Math.round(widthBottom) }) : t('wallpaperUi.wallWidthDim', { mm: Math.round(width) })}</text>
+    {identifiers.map(identifier => {
+      const { segment, piece } = identifier;
+      const label = stripLabels.get(identifier.key);
+      const center = (scaleX(segment.x_start) + scaleX(segment.x_end)) / 2;
+      const pieces = (plan.pieces || []).filter(piece => piece.strip_number === segment.number && isOnWall(piece, wallIndex));
+      const largest = pieces.reduce((best, piece) => !best || piece.y_end - piece.y_start > best.y_end - best.y_start ? piece : best, null);
+      const sourceY = scaleY(piece ? (piece.y_start + piece.y_end) / 2 : segment.bottom_height ?? 0);
+      const y = label.y ?? scaleY(piece ? (piece.y_start + piece.y_end) / 2 : largest ? (largest.y_start + largest.y_end) / 2 : ((segment.top_height ?? height) + (segment.bottom_height ?? 0)) / 2);
+      return <g key={`strip-label-${identifier.key}`} className={`wallpaper-strip-label${activeStrip === segment.number ? ' is-highlighted' : ''}`} pointerEvents="none">
+        {label.y != null && <path data-testid="strip-label-leader" d={`M ${center} ${sourceY} L ${center} ${label.y - 16} L ${label.x} ${label.y - 16} L ${label.x} ${label.y - 6}`} fill="none" stroke="var(--ink-3)" />}
+        <text data-testid={piece ? 'piece-id' : 'strip-id'} data-strip={segment.number} x={label.x} y={y} textAnchor="middle" dominantBaseline="middle" className="wallpaper-strip-id" style={{ fill: 'var(--ink)', paintOrder: 'stroke', stroke: label.y == null ? 'var(--ground-2)' : 'var(--card)', strokeWidth: 4, fontWeight: 700 }}>{label.text}</text>
+      </g>;
+    })}
+    <line x1="60" y1={dimensionY} x2={scaleX(widthBottom)} y2={dimensionY} stroke="var(--ink-3)" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} /><text x={(60 + scaleX(widthBottom)) / 2} y={dimensionY - 5} textAnchor="middle" className="wallpaper-svg-small">{isDetailed ? t('wallpaperUi.widthNearFloor', { mm: Math.round(widthBottom) }) : t('wallpaperUi.wallWidthDim', { mm: Math.round(width) })}</text>
     <line x1="35" y1={scaleY(0)} x2="35" y2={scaleY(heightLeft)} stroke="var(--ink-3)" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} /><text x="25" y={(scaleY(0) + scaleY(heightLeft)) / 2} textAnchor="middle" transform={`rotate(-90 25 ${(scaleY(0) + scaleY(heightLeft)) / 2})`} className="wallpaper-svg-small">{isDetailed ? t('wallpaperUi.heightAtLeft', { mm: Math.round(heightLeft) }) : t('wallpaperUi.wallHeightDim', { mm: Math.round(height) })}</text>
-    <text x="60" y="375" className="wallpaper-svg-small">{t('wallpaperUi.allOpeningsMeasured', { origin: isSloped ? t('wallpaperUi.originLocalLower') : t('wallpaperUi.originBottomLeft') })}</text>
-  </svg>{useStripKey && <ol className="wallpaper-strip-key" data-testid="wallpaper-strip-key" aria-label={t('wallpaperUi.stripKey')}>
+    <text x="60" y={directionY} className="wallpaper-svg-small">{t('wallpaperFlow.numberingDirection')}</text>
+    {hasOpenings && <text x="60" y={directionY + 20} className="wallpaper-svg-small">{t('wallpaperUi.allOpeningsMeasured', { origin: isSloped ? t('wallpaperUi.originLocalLower') : t('wallpaperUi.originBottomLeft') })}</text>}
+  </svg></div>
+  {interactive && <p className="wallpaper-scroll-hint synthetic">{t('wallpaperFlow.scrollDrawing')}</p>}
+  <div className="wallpaper-strip-key-head" aria-hidden="true"><span>{t('wallpaperUi.colStrip')}</span><span>{t('wallpaperUi.colWidth')}</span><span>{t('wallpaperFlow.heightPieces')}</span></div>
+  <ol className="wallpaper-strip-key" data-testid="wallpaper-strip-key" aria-label={t('wallpaperUi.stripKey')}>
     {segments.map((segment) => {
       const pieces = (plan?.pieces || []).filter((piece) => piece.strip_number === segment.number && isOnWall(piece, wallIndex));
-      return <li key={`${segment.number}-${segment.x_start}`}>
-        <b>{stripLabel(t, segment.number)}</b> · {Math.round(segment.x_end - segment.x_start)} mm{pieces.length ? ` · ${pieces.map((piece) => `${displayLabels.get(piece.id) || piece.id} (${Math.round(piece.y_end - piece.y_start)} mm)`).join(', ')}` : ''}
+      const details = <><b>{stripLabel(t, segment.number)}</b><span><span className="sr-only">{t('wallpaperUi.colWidth')}: </span>{Math.round(segment.x_end - segment.x_start)} mm</span>
+        <span>{pieces.length === 1 ? <><span className="sr-only">{t('wallpaperFlow.finishedHeight')}: </span>{Math.round(pieces[0].y_end - pieces[0].y_start)} mm</>
+          : pieces.length > 1 ? <><span className="sr-only">{t('wallpaperUi.summaryPieces')}: </span>{pieces.map(piece => `${displayLabels.get(piece.id) || piece.id} (${Math.round(piece.y_end - piece.y_start)} mm)`).join(', ')}</> : '—'}</span></>;
+      return <li key={`${segment.number}-${segment.x_start}`} className={activeStrip === segment.number ? 'is-highlighted' : ''}>
+        {interactive ? <button type="button" className="wallpaper-strip-key-item" aria-pressed={selectedStrip === segment.number} onClick={() => selectFromKey(segment.number)} onMouseEnter={() => setHoveredStrip(segment.number)} onMouseLeave={() => setHoveredStrip(null)} onFocus={() => setHoveredStrip(segment.number)} onBlur={() => setHoveredStrip(null)}>{details}</button> : <div className="wallpaper-strip-key-item">{details}</div>}
       </li>;
     })}
-  </ol>}</div>;
+  </ol></div>;
 };
 
 export const RollDiagram = ({ roll, rollLength, pieces, wallIndex, labels = new Map() }) => {

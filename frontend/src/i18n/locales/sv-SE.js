@@ -1,5 +1,10 @@
 const locale = {
   wallpaperFlow: {
+    highlightStrip: 'Markera {{strip}}',
+    finishedHeight: 'Färdig höjd',
+    heightPieces: 'Färdig höjd / bitar',
+    scrollDrawing: 'Rulla ritningen i sidled för att se alla våder.',
+    numberingDirection: 'Vådnumren ökar från vänster till höger →',
     startLeft: 'Hel våd till vänster', startRight: 'Hel våd till höger',
     startRecommendedHelp: 'Börjar med en hel våd när biten i andra änden blir hanterbar, hörnproblem undviks och inga extra rullar behövs. Jämför starter efter beräkningen för att se alternativen.',
     startEvenHelp: 'Skär första och sista våden till liknande bredder för ett balanserat utseende. Det innebär oftast att båda ändvåderna skärs på längden.',
@@ -24,7 +29,7 @@ const locale = {
     largestLeftover: 'Största rest', addPrice: 'Lägg till rullpris',
     purchaseAllowance: '{{needed}} rullar behövs + {{spare}} i reserv, avrundat uppåt. Köp samma tillverkningsparti.',
     unitPrice: 'Styckpris ({{currency}})', cost: 'Kostnad ({{currency}})', total: 'Totalt',
-    drawingCaption: 'Våderna är numrerade i uppsättningsordning. Nyckeln visar färdiga bredder; skärbladen inkluderar trim- och hörntillägg.',
+    drawingCaption: 'Vådnumren kopplar samman ritningen, nyckeln och skärbladen. Välj en våd eller rad i nyckeln för att markera motsvarigheten. Numreringen visar placering, inte var uppsättningen ska börja.',
     pngFailed: 'PNG-bilden kunde inte skapas. Planen är oförändrad; försök med PNG igen.',
     narrowestStrip: 'Smalaste våd', lengthwiseCuts: 'Längsgående snitt', start: 'Start',
   },
@@ -836,7 +841,7 @@ Object.assign(locale, {
     smallestCornerMin: "(minst {{min}} mm).",
     allCornersAbove: "Alla hörn med våd runt hörnet ligger över minimum.",
     shortCorner: "Våd {{strip}} lämnar bara {{mm}} mm i hörnet {{from}} / {{to}}. {{action}}",
-    stripKey: "På väggritningarna är V1, V2 … tapetvåder, numrerade i hängningsordning genom hela rummet. Måttet i mm är vågens synliga bredd på väggen; en våd som går runt ett hörn behåller sitt nummer på båda väggarna.",
+    stripKey: "Vådnumren motsvarar väggritningen och skärbladen. Numren ökar från vänster till höger på varje vägg; en våd som går runt ett hörn behåller sitt nummer på båda väggarna. Färdiga mått inkluderar inte trimtillägg.",
     noWallpaper: "Ingen tapet",
     stripsPieces: "{{strips}} våder · {{pieces}} tillskurna bitar",
     noWallpaperWall: "Ingen tapet på den här väggen: den använder inga våder och inget material. Dess bredd på {{width}} mm används bara för att sluta rummets kontur.",

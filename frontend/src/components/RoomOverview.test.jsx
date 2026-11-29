@@ -93,9 +93,55 @@ describe('RoomOverview', () => {
 
     render(<WallElevation wall={longWall} wallIndex={0} plan={{ strips, pieces }} wallNames={['Wall A']} />);
 
-    expect(screen.getByTestId('wallpaper-strip-key')).toHaveTextContent('S1 · 522 mm · S1 (1200 mm)');
+    expect(screen.getByTestId('wallpaper-strip-key')).toHaveTextContent('S1Finished width: 522 mmFinished height: 1200 mm');
     expect(screen.getByTestId('wallpaper-strip-key')).not.toHaveTextContent('piece-1');
+    expect(screen.getAllByTestId('strip-id')).toHaveLength(23);
     expect(screen.queryByTestId('piece-id')).not.toBeInTheDocument();
     expect(screen.getByTestId('partial-piece')).not.toHaveTextContent('1200 mm piece');
+  });
+
+  it('keeps every strip identified when just the final strip needs a leader', () => {
+    const measured = { ...wall('Wall A', 5000), height_left: 2200, height_middle: 2200, height_right: 2200 };
+    const strips = Array.from({ length: 10 }, (_, index) => ({
+      number: index + 1, wall_index: 0, x_start: index * 530, x_end: Math.min(5000, (index + 1) * 530), top_height: 2200,
+    }));
+    render(<WallElevation wall={measured} wallIndex={0} plan={{ strips, pieces: [] }} wallNames={['Wall A']} />);
+    expect(screen.getAllByTestId('strip-id').map(node => node.textContent)).toEqual(strips.map(strip => `S${strip.number}`));
+    expect(screen.getAllByTestId('strip-label-leader')).toHaveLength(1);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('links diagram and key selection by keyboard and pointer', () => {
+    const measured = { ...wall('Wall A', 1000), height_left: 2400, height_middle: 2400, height_right: 2400 };
+    const plan = { strips: [{ number: 7, wall_index: 0, x_start: 0, x_end: 530, top_height: 2400 }], pieces: [] };
+    render(<WallElevation wall={measured} wallIndex={0} plan={plan} wallNames={['Wall A']} interactive />);
+    const diagram = screen.getByRole('button', { name: 'Highlight S7' });
+    const key = screen.getByRole('button', { name: /S7.*Finished width/ });
+    fireEvent.keyDown(diagram, { key: 'Enter' });
+    expect(key).toHaveAttribute('aria-pressed', 'true');
+    expect(diagram).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(key);
+    expect(diagram).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.mouseEnter(key);
+    expect(diagram).toHaveClass('is-highlighted');
+    fireEvent.mouseLeave(key);
+    expect(diagram).not.toHaveClass('is-highlighted');
+  });
+
+  it('retains split-piece identities even when another strip is narrow', () => {
+    const measured = { ...wall('Wall A', 1000), height_left: 2400, height_middle: 2400, height_right: 2400 };
+    const plan = {
+      strips: [
+        { number: 1, wall_index: 0, x_start: 0, x_end: 980, top_height: 2400 },
+        { number: 2, wall_index: 0, x_start: 980, x_end: 1000, top_height: 2400 },
+      ],
+      pieces: [
+        { id: 'upper', strip_number: 1, wall_index: 0, y_start: 1800, y_end: 2400 },
+        { id: 'lower', strip_number: 1, wall_index: 0, y_start: 0, y_end: 900 },
+      ],
+    };
+    render(<WallElevation wall={measured} wallIndex={0} plan={plan} wallNames={['Wall A']} />);
+    expect(screen.getAllByTestId('strip-id').map(node => node.textContent)).toEqual(['S1', 'S2']);
+    expect(screen.getAllByTestId('piece-id').map(node => node.textContent)).toEqual(['S1a', 'S1b']);
   });
 });

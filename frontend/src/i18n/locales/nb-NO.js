@@ -1,5 +1,10 @@
 const locale = {
   wallpaperFlow: {
+    highlightStrip: 'Marker {{strip}}',
+    finishedHeight: 'Ferdig høyde',
+    heightPieces: 'Ferdig høyde / biter',
+    scrollDrawing: 'Rull tegningen sidelengs for å se alle banene.',
+    numberingDirection: 'Banenumrene øker fra venstre mot høyre →',
     startLeft: 'Hel bane til venstre', startRight: 'Hel bane til høyre',
     startRecommendedHelp: 'Begynner med en hel bane når biten i den andre enden blir håndterbar, hjørneproblemer unngås og ingen ekstra ruller trengs. Sammenlign starter etter beregningen for å se alternativene.',
     startEvenHelp: 'Skjærer første og siste bane til lignende bredder for et balansert uttrykk. Det betyr vanligvis at begge endebanene kuttes på langs.',
@@ -24,7 +29,7 @@ const locale = {
     largestLeftover: 'Største rest', addPrice: 'Legg til rullpris',
     purchaseAllowance: '{{needed}} ruller trengs + {{spare}} i reserve, avrundet opp. Kjøp samme produksjonsparti.',
     unitPrice: 'Stykkpris ({{currency}})', cost: 'Kostnad ({{currency}})', total: 'Totalt',
-    drawingCaption: 'Lengdene er nummerert i oppsettingsrekkefølge. Nøkkelen viser ferdige bredder; skjærearkene inkluderer trim- og hjørnetillegg.',
+    drawingCaption: 'Banenumrene knytter sammen tegningen, nøkkelen og skjærearkene. Velg en bane eller rad i nøkkelen for å markere den tilsvarende. Nummereringen viser plassering, ikke hvor oppsettingen skal begynne.',
     pngFailed: 'PNG-bildet kunne ikke opprettes. Planen er uendret; prøv PNG igjen.',
     narrowestStrip: 'Smaleste lengde', lengthwiseCuts: 'Langsgående snitt', start: 'Start',
   },
@@ -834,7 +839,7 @@ Object.assign(locale, {
     smallestCornerMin: "(minimum {{min}} mm).",
     allCornersAbove: "Alle hjørner med bane rundt er over minimum.",
     shortCorner: "Bane {{strip}} etterlater bare {{mm}} mm i hjørnet {{from}} / {{to}}. {{action}}",
-    stripKey: "På veggtegningene er B1, B2 … tapetbaner, nummerert i opphengingsrekkefølge gjennom hele rommet. Mål i mm er banens synlige bredde på veggen; en bane som går rundt et hjørne beholder nummeret sitt på begge veggene.",
+    stripKey: "Banenumrene samsvarer med veggtegningen og skjærearkene. Numrene øker fra venstre mot høyre på hver vegg; en bane som går rundt et hjørne beholder nummeret sitt på begge veggene. Ferdige mål inkluderer ikke trimtillegg.",
     noWallpaper: "Ingen tapet",
     stripsPieces: "{{strips}} baner · {{pieces}} kuttede stykker",
     noWallpaperWall: "Ingen tapet på denne veggen: den bruker ingen baner og intet materiale. Bredden på {{width}} mm brukes bare til å lukke romomrisset.",

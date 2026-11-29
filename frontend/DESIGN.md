@@ -841,6 +841,18 @@ letterboxing a square room inside a wide thumbnail. Keep the saved-plan overview
 up to 400px wide and the printable overview 140mm wide, with readable wall names
 and dimensions. Display scaling must not change room measurements or stored data.
 
+Wall elevations always retain a short ID for every strip. Keep IDs within strips
+when they fit; narrow strips get individual leader labels, never a global removal
+of labels. Pack dense callouts into separate rows above the width dimension.
+The key is an ordered, column-labelled reference of finished widths and heights
+or constituent pieces, without repeating an identical strip ID in its own row.
+Screen selection, hover and keyboard focus link the strip and key row; print and
+PNG retain all IDs and leaders without relying on those interactions. Numbering
+describes left-to-right position, not a prescribed hanging start. On phones the
+drawing scrolls locally at a readable scale, with a visible scroll hint; the key
+fits the viewport. Shared rendering may improve existing saved plans, but their
+stored geometry, IDs and original diagrams are never rewritten.
+
 Recommended wallpaper starts remain the default: full-width first when suitable,
 with explanations for narrower alternatives. Explicit full-width-left/right
 choices apply to connected runs, as viewed facing the walls; the rightmost full

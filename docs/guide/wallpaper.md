@@ -180,6 +180,14 @@ The Plan step leads with rolls to buy, rolls needed and spare rolls. Select a
 wall to view its elevation; **Enlarge** opens an inspection view and
 **Download PNG** exports the drawing. Open **Calculation details** for the roll
 length lost to pattern matching, roll ends and top/bottom allowance.
+
+Every strip is identified directly on the drawing, such as **S1** and **S2**.
+A narrow strip gets a label connected by a leader line. The reference below the
+drawing lists finished widths and heights, or the labelled pieces of a split
+strip. Select a strip or reference row to highlight the matching item; keyboard
+focus works too. Labels remain visible in PNG and print without interaction.
+On small screens, scroll the drawing sideways rather than shrinking its labels.
+Numbers increase from left to right; they do not prescribe where to start hanging.
 The spare margin starts from the default on your Defaults tab and can be changed
 on the Wallpaper step.
 
