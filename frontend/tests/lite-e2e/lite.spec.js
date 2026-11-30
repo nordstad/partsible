@@ -37,6 +37,7 @@ test("a wallpaper plan is solved in the browser, saved, and can be modified from
   await page.getByLabel("Name", { exact: true }).fill("Willow");
   await page.getByLabel("Manufacturer").fill("Example");
   await page.getByRole("button", { name: "Measure the room →" }).click();
+  await expect(page.getByRole("heading", { name: "Measure the room", exact: true })).toBeVisible();
   await page.getByLabel("Wall width (mm)").fill("3000");
   await page.getByLabel("Wall height (mm)").fill("2400");
   await page.getByRole("button", { name: "Add wall" }).click();
