@@ -1063,6 +1063,7 @@ Object.assign(locale, {
     fillToPlan: "Fyll i {{fields}} för att planera skivkapningen.",
   },
   tileForm: {
+    openingNumber: 'Öppning {{number}}',
     enterDetails: "Ange uppgifter om ytan och plattorna",
     exampleHint: "Fyller i en exempelyta på 2400 × 1200 mm och plattor på 300 × 600 mm. Öppningar och övriga inställningar ändras inte.",
     pricesTitle: "Plattpris",

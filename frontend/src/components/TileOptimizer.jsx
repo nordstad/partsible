@@ -132,6 +132,14 @@ const TileOptimizer = () => {
   const [surfaceWidth, setSurfaceWidth] = useState('');
   const [surfaceHeight, setSurfaceHeight] = useState('');
   const [cutouts, setCutouts] = useState([]);
+  const openingToFocus = useRef(null);
+  const addOpeningButton = useRef(null);
+  useLayoutEffect(() => {
+    if (openingToFocus.current === null) return;
+    const opening = document.getElementById(`tile-opening-${openingToFocus.current}`);
+    (opening?.querySelector('select') || addOpeningButton.current)?.focus();
+    openingToFocus.current = null;
+  }, [cutouts.length]);
 
   const [tileWidth, setTileWidth] = useState('');
   const [tileHeight, setTileHeight] = useState('');
@@ -290,11 +298,13 @@ const TileOptimizer = () => {
 
   const addCutout = () => {
     retireLayout();
+    openingToFocus.current = cutouts.length;
     setCutouts([...cutouts, { x: '', y: '', width: '', height: '', label: '' }]);
   };
 
   const removeCutout = (index) => {
     retireLayout();
+    openingToFocus.current = Math.min(index, cutouts.length - 2);
     setCutouts(cutouts.filter((_, i) => i !== index));
   };
 
@@ -588,13 +598,18 @@ const TileOptimizer = () => {
           >
             {cutouts.length > 0 && (
               <div>
-              <p className="synthetic" style={{ margin: '0 0 10px' }}>{t('tileUi.openingPositionHint')}</p>
-              {cutouts.map((cutout, index) => (
-                <OpeningEditor key={index} cutout={cutout} fromVertical={kind.keys.fromTop} kinds={kind.openings} defaultKind={kind.defaultOpening} onChange={(field, value) => handleCutoutChange(index, field, value)} onRemove={() => removeCutout(index)} errors={surfaceAttempted || !cutoutPristine(cutout) ? inputErrors.cutouts[index] || {} : {}} />
-              ))}
+                <p className="synthetic">{t('tileUi.openingPositionHint')}</p>
+                {cutouts.map((cutout, index) => (
+                  <fieldset key={index} id={`tile-opening-${index}`} className="tile-opening">
+                    <legend>{t('tileForm.openingNumber', { number: index + 1 })}</legend>
+                    <OpeningEditor cutout={cutout} fromVertical={kind.keys.fromTop} kinds={kind.openings} defaultKind={kind.defaultOpening}
+                      onChange={(field, value) => handleCutoutChange(index, field, value)} onRemove={() => removeCutout(index)}
+                      errors={surfaceAttempted || !cutoutPristine(cutout) ? inputErrors.cutouts[index] || {} : {}} />
+                  </fieldset>
+                ))}
               </div>
             )}
-            <button type="button" className="btn-primary" style={{ marginTop: cutouts.length ? '14px' : 0 }} onClick={addCutout}>
+            <button ref={addOpeningButton} type="button" className="btn-primary" style={{ marginTop: cutouts.length ? '14px' : 0 }} onClick={addCutout}>
               <Plus /> {t('workflow.addOpening')}
             </button>
           </SectionCard>
@@ -685,7 +700,7 @@ const TileOptimizer = () => {
             </button>
             <p className="tile-field-hint synthetic">{t(kind.keys.gapsHint)}</p>
             <div className="tile-bond">
-              <div className="flex items-end gap-3">
+              <div className="tile-bond-picker">
                 <span className="bond-preview" aria-hidden="true">
                   <BondPatternIcon pattern={bondPattern} size={44} />
                 </span>

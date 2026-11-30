@@ -2197,8 +2197,14 @@
 .tile-example-action { display: flex; align-items: center; gap: 4px; margin-top: 16px; }
 .tile-checkbox { display: flex; align-items: start; gap: 10px; margin-top: 24px; font-weight: 600; cursor: pointer; }
 .tile-checkbox input { flex: none; margin-top: 3px; }
+.tile-perimeter-checks .tile-checkbox { margin: 0; align-items: center; min-height: 44px; }
+.tile-perimeter-checks input { margin-top: 0; }
+.tile-opening { min-width: 0; margin-top: 16px; }
+.tile-opening legend { font-weight: 700; }
+.tile-opening select, #tile-openings .btn-primary { scroll-margin-block-start: calc(var(--app-nav-height, 0px) + var(--plan-steps-height, 0px) + 24px); }
 .tile-checkbox-hint { max-width: 65ch; margin: 8px 0 0 26px; font-size: 13px; color: var(--ink-2); }
 .tile-bond { display: grid; gap: 20px; max-width: 780px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--rule-hair); }
+.tile-bond-picker { position: relative; display: flex; align-items: end; gap: 12px; max-width: 480px; }
 .tile-options { margin-top: 24px; }
 .tile-options .fold-body > .form-field { margin-top: 16px; }
 .tile-advanced-fields { display: grid; gap: 20px; }
@@ -2211,7 +2217,9 @@
 @media (max-width: 640px) {
   .tile-planner .sec-card-head, .tile-planner .sec-card-body { padding: 16px; }
   .tile-specification { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .tile-bond .bond-preview { display: none; }
+  .tile-bond-picker .form-field-head { min-height: 40px; padding-right: 48px; align-items: center; }
+  .tile-bond .bond-preview { position: absolute; top: 0; right: 0; width: 40px; height: 40px; }
+  .tile-bond .bond-preview svg { width: 32px; height: 32px; }
   .tile-dimensions { gap: 16px; }
   .tile-readiness { display: block; }
   .tile-readiness .btn-order { width: 100%; min-width: 0; margin-top: 20px; }

@@ -87,6 +87,13 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
         await expect(page.locator('#tile-surface-width')).not.toHaveAttribute('aria-invalid');
         await expect(page.getByText(locale.tileForm.gapsHint, { exact: true })).toBeVisible();
         await expect(page.locator('#tile-rotation-hint')).toBeVisible();
+        await expect(page.locator('.tile-bond .bond-preview')).toBeVisible();
+        if (width <= 390) {
+          const swatch = await page.locator('.tile-bond .bond-preview').boundingBox();
+          const selector = await page.locator('#tile-bond').boundingBox();
+          expect(swatch.y + swatch.height).toBeLessThanOrEqual(selector.y);
+          expect(swatch.x + swatch.width).toBeLessThanOrEqual(selector.x + selector.width + 1);
+        }
         await page.locator('#tile-material').selectOption('custom');
         await page.locator('#custom-tile-material').fill('SyntheticVeryLongUnbrokenMaterialNameForInputReview');
         await expect(page.locator('#custom-tile-material')).toHaveAttribute('aria-required', 'true');
@@ -143,6 +150,12 @@ for (const width of [1440, 320]) {
     await page.locator('#tile-width').waitFor();
     await page.getByRole('button', { name: en.workflow.tryExample, exact: true }).click();
     await page.getByRole('button', { name: en.workflow.addOpening, exact: true }).click();
+    await expect(page.getByRole('group', { name: 'Opening 1' }).getByRole('combobox')).toBeFocused();
+    await page.getByRole('button', { name: en.workflow.addOpening, exact: true }).click();
+    const second = page.getByRole('group', { name: 'Opening 2' });
+    await expect(second.getByRole('combobox')).toBeFocused();
+    await second.getByRole('button', { name: en.common.remove }).click();
+    await expect(page.getByRole('group', { name: 'Opening 1' }).getByRole('combobox')).toBeFocused();
     const opening = page.locator('#tile-openings input');
     await expect(opening.first()).not.toHaveAttribute('aria-invalid');
     await page.locator('.tile-readiness .btn-order').click();
@@ -152,6 +165,7 @@ for (const width of [1440, 320]) {
     await page.locator('.tile-readiness .btn-order').click();
     expect(state.calculations).toEqual([]);
     await page.getByRole('button', { name: en.common.remove, exact: true }).click();
+    await expect(page.getByRole('button', { name: en.workflow.addOpening, exact: true })).toBeFocused();
     await page.locator('#tile-guard .fold-head').click();
     await page.locator('#tile-waste').fill('');
     await page.locator('#tile-guard .fold-head').click();

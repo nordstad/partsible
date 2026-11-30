@@ -16,7 +16,7 @@ const OpeningEditor = ({ cutout, onChange, onRemove, fromVertical, error, errors
     </div>
     <div className="wallpaper-opening-dimensions mt-3 grid grid-cols-2 items-start gap-x-3 gap-y-3 md:grid-cols-4">
       <FormField label={t('wallpaperUi.fromLeftEdge')} fill required error={errors.x} errorId={error ? errorId : undefined}><input className="form-input" inputMode="numeric" value={cutout.x} onChange={(event) => onChange('x', event.target.value)} /></FormField>
-      <FormField label={t(fromVertical)} fill required error={errors.y} errorId={error ? errorId : undefined}><input className="form-input" inputMode="numeric" value={cutout.y} onChange={(event) => onChange('y', event.target.value)} /></FormField>
+      <FormField label={t(fromVertical)} unit="mm" fill required error={errors.y} errorId={error ? errorId : undefined}><input className="form-input" inputMode="numeric" value={cutout.y} onChange={(event) => onChange('y', event.target.value)} /></FormField>
       <FormField label={t('wallpaperUi.widthMm')} fill required error={errors.width} errorId={error ? errorId : undefined}><input className="form-input" inputMode="numeric" value={cutout.width} onChange={(event) => onChange('width', event.target.value)} /></FormField>
       <FormField label={t('wallpaperUi.heightMm')} fill required error={errors.height} errorId={error ? errorId : undefined}><input className="form-input" inputMode="numeric" value={cutout.height} onChange={(event) => onChange('height', event.target.value)} /></FormField>
     </div>

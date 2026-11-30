@@ -975,6 +975,7 @@ Object.assign(locale, {
     fillToPlan: "Fill in {{fields}} to plan the sheet cuts.",
   },
   tileForm: {
+    openingNumber: 'Opening {{number}}',
     enterDetails: "Enter surface and tile details",
     exampleHint: "Fills a sample 2400 × 1200 mm surface and 300 × 600 mm tiles. Openings and other settings are unchanged.",
     pricesTitle: "Tile price",

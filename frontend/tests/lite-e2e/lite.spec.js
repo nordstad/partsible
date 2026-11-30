@@ -134,7 +134,7 @@ test("a plan is solved in the browser, saved, and still there after a reload", a
   expect(seen.failed, "nothing may 404").toEqual([]);
 });
 
-test("a deep link survives a reload", async ({ page }) => {
+test("the Tile deep link and opening editor work on a narrow screen after reload", async ({ page }) => {
   await page.goto(`${APP}#/tile-layout`);
   await expect(page.getByRole("link", { name: "Tile layout" }).first()).toHaveAttribute("aria-current", "page");
 
@@ -142,6 +142,14 @@ test("a deep link survives a reload", async ({ page }) => {
 
   await expect(page).toHaveURL(/#\/tile-layout$/);
   await expect(page.getByRole("link", { name: "Tile layout" }).first()).toHaveAttribute("aria-current", "page");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".tile-bond .bond-preview")).toBeVisible();
+  const add = page.getByRole("button", { name: "Add opening", exact: true });
+  await add.click();
+  const opening = page.getByRole("group", { name: "Opening 1" });
+  await expect(opening.getByRole("combobox")).toBeFocused();
+  await opening.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(add).toBeFocused();
 });
 
 test("Help contents links stay on the Help page", async ({ page }) => {

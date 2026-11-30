@@ -1061,6 +1061,7 @@ Object.assign(locale, {
     fillToPlan: "Fyll ut {{fields}} for å planlegge platekappingen.",
   },
   tileForm: {
+    openingNumber: 'Åpning {{number}}',
     enterDetails: "Angi opplysninger om flaten og flisene",
     exampleHint: "Fyller inn en eksempelflate på 2400 × 1200 mm og fliser på 300 × 600 mm. Åpninger og andre innstillinger endres ikke.",
     pricesTitle: "Flispris",

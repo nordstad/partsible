@@ -488,6 +488,10 @@ directional-face guidance beside rotation. Section titles use the same 17px
 hierarchy and shared Board status badges as the approved planners. Group optional
 tile price in its own disclosure with currency/VAT context; preserve prices when
 closed.
+
+Keep the bond swatch visible on phones without narrowing the pattern selector.
+Number openings in editing order. Adding one focuses its type; removing one
+focuses a remaining opening, or Add opening when none remain.
 The existing edge-width/breakage/candidate/reuse disclosure stays tile-specific;
 its controls use shared required/optional labels, units and field-linked errors.
 Use shared `PlanningReadiness` for an operable Calculate layout action (disabled
