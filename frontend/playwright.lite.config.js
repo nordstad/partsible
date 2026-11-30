@@ -11,7 +11,12 @@ export default defineConfig({
   workers: 1,
   timeout: 180000,
   reporter: "list",
-  use: { baseURL: "http://127.0.0.1:3003" },
+  use: {
+    baseURL: "http://127.0.0.1:3003",
+    // UI actions should not consume the three-minute solver test budget.
+    actionTimeout: 15000,
+    screenshot: "only-on-failure",
+  },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },

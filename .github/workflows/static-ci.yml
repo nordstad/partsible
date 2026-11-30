@@ -92,7 +92,15 @@ jobs:
 
       - name: Run Lite and shared preference checks in the browsers
         working-directory: frontend
-        run: npm run test:lite -- --project=${{ matrix.browser }}
+        run: npm run test:lite -- --project=${{ matrix.browser }} --trace=retain-on-failure
+
+      - name: Keep Lite failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lite-failure-${{ matrix.browser }}
+          path: frontend/test-results/
+          retention-days: 7
 
       # Builds the app again with an Umami id and checks what it sends, with
       # the tracker stood in for. Chromium only: it is about our rules, not the
