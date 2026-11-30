@@ -145,22 +145,40 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
             }
           }}>
             <div className="app-nav-links">
-              {navLinks.map((l, i) => (
+              {navLinks.filter(l => !l.icon).map(l => (
                 <Link
                   key={l.path}
                   to={l.path}
-                  className={`app-nav-link${l.icon ? ' is-utility' : ''}${l.icon && !navLinks[i - 1]?.icon ? ' is-group-start' : ''}${isCurrent(l.path) ? ' is-current' : ''}`}
+                  className={`app-nav-link ${isCurrent(l.path) ? 'is-current' : ''}`}
                   aria-current={isCurrent(l.path) ? 'page' : undefined}
-                  title={l.icon ? t(l.label) : undefined}
                 >
-                  {l.icon && (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{l.icon}</svg>
-                  )}
                   <span>{t(l.label)}</span>
                 </Link>
               ))}
             </div>
             <div className="app-nav-right">
+              <label className="sr-only" htmlFor="language-select">{t('common.language')}</label>
+              <select
+                id="language-select"
+                className="form-select app-nav-language"
+                value={language}
+                onChange={(event) => changeLanguage(event.target.value)}
+                aria-label={t('common.language')}
+              >
+                {LANGUAGES.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+              </select>
+              {navLinks.filter(l => l.icon).map(l => (
+                <Link
+                  key={l.path}
+                  to={l.path}
+                  className={`app-nav-utility${isCurrent(l.path) ? ' is-current' : ''}`}
+                  aria-current={isCurrent(l.path) ? 'page' : undefined}
+                  title={t(l.label)}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{l.icon}</svg>
+                  <span className="sr-only">{t(l.label)}</span>
+                </Link>
+              ))}
               {authStorageError ? (
                 <span className="app-nav-link app-nav-status">{t('common.authStorageUnavailable')}</span>
               ) : lite || singleUser ? (
@@ -200,16 +218,6 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
               ) : (
                 <button type="button" className="app-nav-link" style={NAV_BUTTON_RESET} onClick={modalTrigger(() => setAuthModalOpen(true))}>{t('common.signIn')}</button>
               )}
-              <label className="sr-only" htmlFor="language-select">{t('common.language')}</label>
-              <select
-                id="language-select"
-                className="form-select app-nav-language"
-                value={language}
-                onChange={(event) => changeLanguage(event.target.value)}
-                aria-label={t('common.language')}
-              >
-                {LANGUAGES.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
-              </select>
             </div>
           </div>
           <DayNight isDark={isDark} setIsDark={setIsDark} t={t} />

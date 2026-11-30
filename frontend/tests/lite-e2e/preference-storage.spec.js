@@ -68,7 +68,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
         // the rendered navigation mode rather than guessing it from the width.
         const compact = await menu.isVisible();
         if (compact && await menu.getAttribute('aria-expanded') === 'false') await menu.click();
-        await expect(page.locator('.app-nav-links a[href$="/catalogue"]')).toBeVisible();
+        await expect(page.locator('.app-nav a[href$="/catalogue"]')).toBeVisible();
         const layout = await page.evaluate(compact => {
           const last = document.querySelector('.app-nav-links').lastElementChild.getBoundingClientRect();
           const controls = document.querySelector('.app-nav-right').getBoundingClientRect();

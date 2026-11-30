@@ -1422,15 +1422,15 @@ opening fields may share one explanation without repeating live alerts.
 
 - **Style:** `.app-nav` — one sticky full-width surface, wordmark left,
   16px/600 near-white links in the charcoal edition, account/language and a
-  neutral theme button right. Only the five tools are text links: 18px
-  apart and 24px clear of the wordmark. Above 1100px, utility destinations
-  (Help, Admin, Catalogue) are 44px icon buttons pushed right beside the
-  projects/account, language and theme controls, matching their styling and
-  12px gap. Each keeps its visible-on-hover `title` and its text label as the
-  accessible name; the current one gets an accent border instead of the
-  underline. In the compact menu they are ordinary text links. The wordmark is
-  22px with a 30px symbol. Norwegian Lite is the tightest case and must stay
-  on one row.
+  neutral theme button right. Only the five tools are text links: 20px
+  apart and 24px clear of the wordmark. The controls read left to right as
+  language, then one unbroken run of 44px square buttons 12px apart: utility
+  destinations (Help, Admin, Catalogue), projects/account, theme. Never put
+  the language select between square buttons. Utility buttons keep their
+  text label as the accessible name and a `title`; the current one gets an
+  accent border instead of the underline. The wordmark is 22px with a 30px
+  symbol. Tool labels should be one word where the language allows
+  (Norwegian Bordkapping/Platekapping, Swedish Brädkapning/Skivkapning).
   The wordmark text uses `--accent` (night orange `#ff7a18`, day amber
   `#a34f18`) to distinguish the brand from menu labels; retain the symbol's
   existing artwork. This user-approved brand use does not license orange prose.
@@ -1458,7 +1458,8 @@ opening fields may share one explanation without repeating live alerts.
   matching homepage card names. The model route accepts STL and STEP;
   do not invent separate upload destinations.
 - **Narrow screens:** At 1100px and below, a labelled 44px menu button
-  discloses tool links in two columns, then account and language controls.
+  discloses tool links in two columns, then language left and the utility and
+  projects/account buttons right.
   Keep logo, theme and menu controls visible when collapsed. The disclosure
   uses `aria-expanded` and `aria-controls`, not application-menu roles;
   closed content is removed from keyboard navigation. Escape closes and
@@ -1473,8 +1474,8 @@ opening fields may share one explanation without repeating live alerts.
   navigation and crossing the compact breakpoint dismiss it. Escape closes this
   nearest disclosure before the expanded mobile navigation. Opening/closing the
   mobile menu also dismisses account actions. The dropdown opens inward from the
-  right on desktop and from the left in the mobile menu; long emails must not
-  widen it. A current dashboard uses the account button's orange boundary.
+  right, on desktop and in the mobile menu; long emails must not widen it. A
+  current dashboard uses the account button's orange boundary.
   Lite and single-user mode retain a direct, localized **My projects** folder-icon
   link instead of inventing account actions. Only explicit recovery-status text
   may move tools to a second desktop row to keep the explanation readable.
