@@ -251,6 +251,7 @@ export function createLocalApi({
 
   async function settings(method, body) {
     let record = await db.get("settings", SETTINGS_ID);
+    let needsWrite = !record || method === "PUT";
     if (!record) {
       record = { id: SETTINGS_ID, user_id: LOCAL_USER_ID, ...DEFAULT_SETTINGS };
     }
@@ -261,13 +262,12 @@ export function createLocalApi({
         if (value !== null || field === "default_sheet_kerf") record[field] = value;
       }
     }
-    record.default_sheet_sizes ??= [];
-    record.default_sheet_kerf ??= null;
     if (JSON.stringify(record.default_board_lengths) === JSON.stringify(LEGACY_BOARD_LENGTHS)) {
       record.default_board_lengths = [...DEFAULT_SETTINGS.default_board_lengths];
+      needsWrite = true;
     }
-    await db.put("settings", record);
-    return reply(200, record);
+    if (needsWrite) await db.put("settings", record);
+    return reply(200, { default_sheet_sizes: [], default_sheet_kerf: null, ...record });
   }
 
   /* ── project groups ── */
