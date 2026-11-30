@@ -10,7 +10,7 @@ this module with it blocked.
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, ValidationInfo, model_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
 from partsible.measurement_inputs import check_inputs
 from partsible.schemas.product import ProductSnapshot
@@ -185,7 +185,16 @@ class ProjectGroupRequest(BaseModel):
     spare_margin_percent: float | None = Field(default=None, ge=0, le=100)
 
 
+class PreferredSheetSize(BaseModel):
+    width: int = Field(strict=True, ge=100, le=10000)
+    height: int = Field(strict=True, ge=100, le=10000)
+
+
 class UserSettingsUpdate(BaseModel):
+    default_sheet_sizes: list[PreferredSheetSize] | None = Field(
+        default=None, max_length=10
+    )
+    default_sheet_kerf: int | None = Field(default=None, strict=True, ge=1, le=50)
     default_board_lengths: list[int] | None = None
     default_saw_blade_width: float | None = None
     default_currency: str | None = None
@@ -196,3 +205,10 @@ class UserSettingsUpdate(BaseModel):
     preferred_language: Literal["en-GB", "sv-SE", "nb-NO"] | None = None
     spare_margin_percent: float | None = Field(default=None, ge=0, le=100)
     catalogue_country: CatalogueChoice | None = None
+
+    @field_validator("default_sheet_sizes")
+    @classmethod
+    def distinct_sizes(cls, sizes):
+        if sizes and len({(size.width, size.height) for size in sizes}) != len(sizes):
+            raise ValueError("Sheet dimensions must be distinct")
+        return sizes

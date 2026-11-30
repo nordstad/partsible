@@ -433,6 +433,13 @@ stretching controls to fill a card. Arrange sections for the task: full-width
 stacked sections or meaningful columns, not identical topology for every planner.
 Save forms retain a 620px measure; this rule does not widen them or redesign
 saved documents. Diagrams use the full 1080px content container.
+
+Settings uses the same full-width workspace. In Defaults, keep each material's
+stock and kerf together. Use individual stock-length and width × height rows,
+with add/remove actions, rather than asking users to type a list. Follow
+these groups with purchasing and regional preferences. The
+shared catalogue editor follows personal defaults for users who can edit it.
+
 Sheet entry uses the approved full-width, stacked material-and-sizes layout,
 not Board's one-dimensional workbench. One optional material identity and actual
 thickness apply to every offered sheet size. Its optional species, grade and
@@ -521,7 +528,7 @@ breakpoint the same DOM returns to one column. Inputs stay compact, not stretche
 to fill space.
 Optional board pricing/strategy uses `Disclosure`; stock and kerf never collapse.
 
-**Approved Model batch flow — 2026-11-29:** use **Model → Cutlists → Plans →
+**Model batch flow — 2026-11-29:** use **Model → Cutlists → Plans →
 Save**. Cutlists owns selection, material, stock, kerf, disclosed optional prices
 and visible sheet rotation/grain guidance. The schematic lineup starts open.
 Calculate without persistence; Plans reviews one selected result at a time through

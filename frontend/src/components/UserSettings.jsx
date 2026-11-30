@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import FormField, { FormLegend } from './FormField';
+import FormField, { FormLegend, SectionCard, SectionStatus } from './FormField';
 import { getUserSettings, updateUserSettings } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import Loader from './Loader';
+import SheetSizeRow from './SheetSizeRow';
+import BoardLengthRow from './BoardLengthRow';
+import { Plus } from './icons';
 import CatalogueCountrySelect from './CatalogueCountrySelect';
 import { setCatalogueChoice } from '../utils/catalogueChoice';
 import { readMillimetres } from '../utils/measurementInput';
+import { MAX_SHEET_FORMATS } from '../utils/sheetStock';
 import { useLocalDataRevision } from '../hooks/useLocalDataRevision';
 
 const UserSettings = () => {
@@ -20,7 +24,12 @@ const SettingsForUser = ({ userId }) => {
   const { t } = useTranslation();
   const { language: activeLanguage, changeLanguage } = useLanguage();
   const [settings, setSettings] = useState(null);
-  const [boardLengthsInput, setBoardLengthsInput] = useState('');
+  const [boardLengths, setBoardLengths] = useState([]);
+  const boardTable = useRef(null);
+  const addLengthButton = useRef(null);
+  const [sheetSizes, setSheetSizes] = useState([]);
+  const nextSizeId = useRef(0);
+  const addSizeButton = useRef(null);
   const [loading, setLoading] = useState(true);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -40,7 +49,7 @@ const SettingsForUser = ({ userId }) => {
         setError('');
         const loadedSettings = await getUserSettings();
         if (!current) return;
-        const boardLengths = loadedSettings.default_board_lengths.join(', ');
+        const lengths = loadedSettings.default_board_lengths.map(String);
         setSettings({
           ...loadedSettings,
           default_vat_rate: loadedSettings.default_vat_rate ?? 25,
@@ -49,7 +58,8 @@ const SettingsForUser = ({ userId }) => {
           spare_margin_percent: loadedSettings.spare_margin_percent ?? 10,
           catalogue_country: loadedSettings.catalogue_country ?? 'auto',
         });
-        setBoardLengthsInput(boardLengths);
+        setBoardLengths(lengths.length ? lengths : ['']);
+        setSheetSizes((loadedSettings.default_sheet_sizes || []).map(size => ({ ...size, id: `preferred-${nextSizeId.current++}` })));
       } catch (err) {
         if (current) setError(t('settings.loadError', { message: err.message }));
       } finally {
@@ -63,8 +73,27 @@ const SettingsForUser = ({ userId }) => {
     };
   }, [userId, loadAttempt]);
 
-  const handleBoardLengthsChange = (value) => {
-    setBoardLengthsInput(value);
+  const replaceLength = (index, ...values) => {
+    setBoardLengths(rows => [...rows.slice(0, index), ...values, ...rows.slice(index + 1)]);
+  };
+  const pasteLengths = (index, event) => {
+    const text = event.clipboardData.getData('text').trim();
+    if (!/[\n,\t]/.test(text)) return;
+    event.preventDefault();
+    replaceLength(index, ...text.split(/[\n,\t]/).map(value => value.trim()));
+  };
+
+  const addSheetSize = () => {
+    const id = `preferred-${nextSizeId.current++}`;
+    setSheetSizes(rows => [...rows, { id, width: '', height: '' }]);
+    requestAnimationFrame(() => document.getElementById(`sheet-width-${id}`)?.focus());
+  };
+  const removeSheetSize = id => {
+    setSheetSizes(rows => rows.filter(row => row.id !== id));
+    requestAnimationFrame(() => addSizeButton.current?.focus());
+  };
+  const changeSheetSize = (id, field, value) => {
+    setSheetSizes(rows => rows.map(row => row.id === id ? { ...row, [field]: value } : row));
   };
 
   const handleSave = async (e) => {
@@ -77,11 +106,18 @@ const SettingsForUser = ({ userId }) => {
     setSavedNotice('');
 
     try {
-      const boardLengths = boardLengthsInput
-        .split(',')
-        .map((length) => readMillimetres(length.trim(), 1, 15000));
+      const lengths = boardLengths.map(length => readMillimetres(length, 1, 15000));
       const kerf = readMillimetres(settings.default_saw_blade_width, 1, 100);
-      await updateUserSettings({ ...settings, default_board_lengths: boardLengths, default_saw_blade_width: kerf });
+      const sizes = sheetSizes.map(row => ({
+        width: readMillimetres(row.width, 100, 10000), height: readMillimetres(row.height, 100, 10000),
+      }));
+      if (new Set(sizes.map(size => `${size.width}:${size.height}`)).size !== sizes.length) {
+        throw new Error(t('sheetStock.sizeError'));
+      }
+      const sheetKerf = settings.default_sheet_kerf == null || settings.default_sheet_kerf === ''
+        ? null : readMillimetres(settings.default_sheet_kerf, 1, 50);
+      await updateUserSettings({ ...settings, default_board_lengths: lengths, default_saw_blade_width: kerf,
+        default_sheet_sizes: sizes, default_sheet_kerf: sheetKerf });
       if (!active.current) return;
       await changeLanguage(settings.preferred_language, { persistAccount: false });
       if (!active.current) return;
@@ -107,121 +143,158 @@ const SettingsForUser = ({ userId }) => {
   }
 
   return (
-    <div className="card" style={{ maxWidth: '520px' }}>
-      <h2 className="section-title" style={{ marginBottom: '16px' }}>{t('settings.title')}</h2>
-
-      {error && <div className="alert-danger" role="alert" style={{ marginBottom: '14px' }}>{error}</div>}
-      {savedNotice && <div className="alert-note" role="status" style={{ marginBottom: '14px' }}>{savedNotice}</div>}
+    <SectionCard id="settings-defaults" title={t('settings.title')} status={
+      saving ? <SectionStatus neutral={t('common.saving')} />
+        : savedNotice && <SectionStatus live done={savedNotice} />
+    }>
+      {error && <div className="alert-danger mb-4" role="alert">{error}</div>}
 
       {!settings ? (
         <button type="button" className="btn" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>
           {t('settings.retryLoad')}
         </button>
-      ) : <form onSubmit={handleSave}>
+      ) : <form className="settings-form" onSubmit={handleSave}>
         <FormLegend />
-        <div className="space-y-2" style={{ marginBottom: '14px' }}>
-          <FormField label={t('settings.boardLengths')} required>
-          <input
-            id="board-lengths"
-            type="text"
-            className="form-input"
-            value={boardLengthsInput}
-            onChange={(e) => handleBoardLengthsChange(e.target.value)}
-            placeholder={t('settings.boardLengthsPlaceholder')}
-            disabled={saving}
-          />
-          </FormField>
-          <p className="synthetic">{t('settings.boardLengthsHelp')}</p>
-        </div>
+        <fieldset className="settings-group">
+          <legend>{t('common.boardCutting')}</legend>
+          <div className="settings-stock-row">
+            <fieldset className="settings-lengths space-y-2" disabled={saving}>
+              <legend className="form-label">{t('settings.boardLengths')} <span className="req-mark" aria-hidden="true" /></legend>
+              <table className="cat-table" id="board-lengths" ref={boardTable}>
+                <thead><tr><th>{t('workflow.lengthMm')}</th><th>{t('legacy.metres')}</th><th aria-label={t('common.remove')} /></tr></thead>
+                <tbody>{boardLengths.map((length, index) => <BoardLengthRow key={index} index={index} board={length}
+                  showPrice={false} canRemove={boardLengths.length > 1} handleBoardChange={replaceLength}
+                  handleBoardsPaste={pasteLengths} removeBoard={row => {
+                    replaceLength(row);
+                    requestAnimationFrame(() => addLengthButton.current?.focus());
+                  }} />)}</tbody>
+              </table>
+              <button type="button" className="btn-primary" ref={addLengthButton} onClick={() => {
+                setBoardLengths(rows => [...rows, '']);
+                requestAnimationFrame(() => boardTable.current?.querySelector('tr:last-child input')?.focus());
+              }}><Plus /> {t('workflow.addStockLength')}</button>
+            </fieldset>
 
-        <div className="space-y-2" style={{ marginBottom: '14px' }}>
-          <FormField label={t('settings.sawBladeWidth')} required>
-          <input
-            id="kerf"
-            type="number"
-            step="1"
-            min="1"
-            className="form-input dimension-input"
-            value={settings.default_saw_blade_width}
-            onChange={(e) => setSettings((prev) => ({ ...prev, default_saw_blade_width: e.target.value }))}
-            disabled={saving}
-          />
-          </FormField>
-        </div>
+            <div>
+              <FormField label={t('settings.sawBladeWidth')} required>
+                <input
+                  id="kerf"
+                  type="number"
+                  step="1"
+                  min="1"
+                  className="form-input dimension-input"
+                  value={settings.default_saw_blade_width}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, default_saw_blade_width: e.target.value }))}
+                  disabled={saving}
+                />
+              </FormField>
+            </div>
+          </div>
+        </fieldset>
+        <fieldset className="settings-group">
+          <legend>{t('common.sheetCutting')}</legend>
+          <div className="settings-stock-row">
+            <fieldset className="settings-sheet-sizes space-y-2" disabled={saving}>
+              <legend className="form-label">{t('settings.sheetSizes')} <span className="opt-mark">{t('formUi.optionalMark')}</span></legend>
+              <p id="sheet-sizes-help" className="synthetic">{t('settings.sheetSizesHelp')}</p>
+              {sheetSizes.map((format, index) => <SheetSizeRow key={format.id} format={format} number={index + 1}
+                onFormat={changeSheetSize} onRemove={removeSheetSize} required />)}
+              <button ref={addSizeButton} type="button" className="btn-primary" onClick={addSheetSize}
+                disabled={sheetSizes.length >= MAX_SHEET_FORMATS}><Plus /> {t('sheetStock.addSize')}</button>
+              {sheetSizes.length >= MAX_SHEET_FORMATS && <p className="synthetic">{t('sheetStock.limit', { count: MAX_SHEET_FORMATS })}</p>}
+            </fieldset>
+            <div className="space-y-2">
+              <FormField label={t('settings.sheetKerf')} optional>
+                <input id="settings-sheet-kerf" type="number" step="1" min="1" max="50" className="form-input dimension-input"
+                  value={settings.default_sheet_kerf ?? ''} disabled={saving} aria-describedby="sheet-kerf-help"
+                  onChange={event => setSettings(prev => ({ ...prev, default_sheet_kerf: event.target.value }))} />
+              </FormField>
+              <p id="sheet-kerf-help" className="synthetic">{t('settings.sheetKerfHelp')}</p>
+            </div>
+          </div>
+        </fieldset>
+        <fieldset className="settings-group">
+          <legend>{t('settings.purchasing')}</legend>
+          <div className="settings-purchasing-row">
+            <div className="space-y-2">
+              <FormField label={t('settings.spareMargin')} required>
+                <input id="spare-margin" type="number" min="0" max="100" step="1" className="form-input dimension-input" value={settings.spare_margin_percent}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, spare_margin_percent: parseFloat(e.target.value) || 0 }))} disabled={saving} />
+              </FormField>
+              <p className="synthetic">{t('settings.spareMarginHelp')}</p>
+            </div>
 
-        <div className="space-y-2" style={{ marginBottom: '20px' }}>
-          <FormField label={t('settings.spareMargin')} required>
-          <input id="spare-margin" type="number" min="0" max="100" step="1" className="form-input dimension-input" value={settings.spare_margin_percent}
-            onChange={(e) => setSettings((prev) => ({ ...prev, spare_margin_percent: parseFloat(e.target.value) || 0 }))} disabled={saving} />
-          </FormField>
-          <p className="synthetic">{t('settings.spareMarginHelp')}</p>
-        </div>
+            <div>
+              <FormField label={t('settings.currency')} required>
+                <select
+                  id="currency"
+                  className="form-select"
+                  value={settings.default_currency || 'SEK'}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, default_currency: e.target.value }))}
+                  disabled={saving}
+                >
+                  <option value="SEK">SEK</option>
+                  <option value="NOK">NOK</option>
+                  <option value="DKK">DKK</option>
+                  <option value="EUR">EUR</option>
+                  <option value="USD">USD</option>
+                </select>
+              </FormField>
+            </div>
 
-        <div className="space-y-2" style={{ marginBottom: '20px' }}>
-          <FormField label={t('settings.currency')} required>
-          <select
-            id="currency"
-            className="form-select"
-            value={settings.default_currency || 'SEK'}
-            onChange={(e) => setSettings((prev) => ({ ...prev, default_currency: e.target.value }))}
-            disabled={saving}
-          >
-            <option value="SEK">SEK</option>
-            <option value="NOK">NOK</option>
-            <option value="DKK">DKK</option>
-            <option value="EUR">EUR</option>
-            <option value="USD">USD</option>
-          </select>
-          </FormField>
-        </div>
+            <div className="space-y-2">
+              <FormField label={t('settings.vatRate')} required>
+                <input id="vat-rate" type="number" min="0" max="100" step="0.1" className="form-input dimension-input" value={settings.default_vat_rate}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, default_vat_rate: parseFloat(e.target.value) || 0 }))} disabled={saving} />
+              </FormField>
+              <label className="flex items-center gap-2" style={{ cursor: 'pointer' }}>
+                <input type="checkbox" checked={settings.default_prices_include_vat}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, default_prices_include_vat: e.target.checked }))} disabled={saving} />
+                <span>{t('settings.pricesIncludeVat')}</span>
+              </label>
+              <p className="synthetic">{t('settings.vatHelp')}</p>
+            </div>
+          </div>
+        </fieldset>
+        <fieldset className="settings-group">
+          <legend>{t('settings.region')}</legend>
+          <div className="settings-region-row">
+            <div>
+              <FormField label={t('settings.language')} required>
+                <select
+                  id="settings-language"
+                  className="form-select"
+                  value={settings.preferred_language || activeLanguage}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, preferred_language: e.target.value }))}
+                  disabled={saving}
+                >
+                  <option value="en-GB">English</option>
+                  <option value="sv-SE">Svenska</option>
+                  <option value="nb-NO">Norsk</option>
+                </select>
+              </FormField>
+            </div>
 
-        <div className="space-y-2" style={{ marginBottom: '20px' }}>
-          <FormField label={t('settings.vatRate')} required>
-          <input id="vat-rate" type="number" min="0" max="100" step="0.1" className="form-input dimension-input" value={settings.default_vat_rate}
-            onChange={(e) => setSettings((prev) => ({ ...prev, default_vat_rate: parseFloat(e.target.value) || 0 }))} disabled={saving} />
-          </FormField>
-          <label className="flex items-center gap-2" style={{ cursor: 'pointer' }}>
-            <input type="checkbox" checked={settings.default_prices_include_vat}
-              onChange={(e) => setSettings((prev) => ({ ...prev, default_prices_include_vat: e.target.checked }))} disabled={saving} />
-            <span>{t('settings.pricesIncludeVat')}</span>
-          </label>
-          <p className="synthetic">{t('settings.vatHelp')}</p>
-        </div>
-
-        <div className="space-y-2" style={{ marginBottom: '20px' }}>
-          <FormField label={t('settings.language')} required>
-          <select
-            id="settings-language"
-            className="form-select"
-            value={settings.preferred_language || activeLanguage}
-            onChange={(e) => setSettings((prev) => ({ ...prev, preferred_language: e.target.value }))}
-            disabled={saving}
-          >
-            <option value="en-GB">English</option>
-            <option value="sv-SE">Svenska</option>
-            <option value="nb-NO">Norsk</option>
-          </select>
-          </FormField>
-        </div>
-
-        <div className="space-y-2" style={{ marginBottom: '20px' }}>
-          <FormField label={t('settings.catalogueCountry')} required>
-          <CatalogueCountrySelect
-            id="settings-catalogue"
-            className="form-select"
-            value={settings.catalogue_country}
-            onChange={(value) => setSettings((prev) => ({ ...prev, catalogue_country: value }))}
-            disabled={saving}
-          />
-          </FormField>
-          <p className="synthetic">{t('settings.catalogueCountryHelp')}</p>
-        </div>
+            <div className="space-y-2">
+              <FormField label={t('settings.catalogueCountry')} required>
+                <CatalogueCountrySelect
+                  id="settings-catalogue"
+                  className="form-select"
+                  value={settings.catalogue_country}
+                  onChange={(value) => setSettings((prev) => ({ ...prev, catalogue_country: value }))}
+                  disabled={saving}
+                />
+              </FormField>
+              <p className="synthetic">{t('settings.catalogueCountryHelp')}</p>
+            </div>
+          </div>
+        </fieldset>
 
         <button type="submit" className="btn-order" disabled={saving}>
           {saving ? t('common.saving') : t('common.saveSettings')}
         </button>
       </form>}
-    </div>
+    </SectionCard>
   );
 };
 

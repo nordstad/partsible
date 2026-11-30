@@ -166,6 +166,13 @@ Longer 1D board cutting requests can use the async endpoint:
 | `/settings` | User preferences such as units and defaults. |
 | `/admin` | User management and instance statistics for admins. |
 
+`PUT /settings/` accepts partial updates. `default_sheet_sizes` is an ordered
+list of up to ten distinct `{width, height}` pairs (whole millimetres, 100 to
+10000 per side). An empty list restores the 1200 × 2500 mm starting sheet.
+`default_sheet_kerf` accepts 1–50 whole millimetres; `null` restores the 3 mm
+starting kerf. Omitting either field preserves its value. Board kerf remains
+`default_saw_blade_width`.
+
 The exact request and response schemas are easiest to inspect in Swagger UI
 because they are generated from the Pydantic models used by the running
 backend.

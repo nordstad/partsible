@@ -2,7 +2,7 @@ const locale = {
   adminUi: {
     title: 'Administration', intro: 'Manage access and the product catalogue on this instance.',
     
-    products: 'Products', catalogueHelp: 'Changes stay on this instance. Built-in products can be restored.',
+    products: 'Products', catalogueHelp: 'Changes here affect the catalogue for everyone on this instance. Built-in products can be restored.',
     catalogueHelp_lite: 'Changes are saved in this browser only. Built-in products can be restored.',
     usingCatalogue: 'Currently using {{country}}', manageAccess: 'Manage access', moreActions: 'More actions',
     you: 'You', selfHelp: 'You cannot remove your own administrator access, deactivate or delete your own account.',
@@ -284,10 +284,14 @@ const locale = {
   },
   settings: {
     title: 'Defaults',
-    boardLengths: 'Default board lengths, mm',
-    boardLengthsPlaceholder: '3000, 3600, 5000',
-    boardLengthsHelp: 'Comma-separated, filled in automatically on /cutting',
-    sawBladeWidth: 'Default cut width (kerf), mm',
+    boardLengths: 'Stock lengths',
+    purchasing: 'Purchasing',
+    region: 'Language and catalogue',
+    sawBladeWidth: 'Board cut width (kerf) (mm)',
+    sheetKerf: 'Sheet cut width (kerf) (mm)',
+    sheetKerfHelp: 'Leave blank to use 3 mm for new sheet plans.',
+    sheetSizes: 'Preferred sheet sizes',
+    sheetSizesHelp: 'Without custom sizes, new plans use 1200 × 2500 mm. Model cutlists use the first size.',
     currency: 'Default currency',
     vatRate: 'VAT rate, %',
     pricesIncludeVat: 'Prices include VAT',
@@ -298,7 +302,7 @@ const locale = {
     loadError: 'Failed to load settings: {{message}}',
     retryLoad: 'Retry loading settings',
     saveError: 'Failed to save settings: {{message}}',
-    catalogueCountry: 'Product catalogue',
+    catalogueCountry: 'Catalogue for my plans',
     catalogueCountryHelp: "Which country's standard timber and sheet sizes Partsible suggests. Automatic follows your language.",
   },
   access: {

@@ -105,7 +105,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
     await expect(page.getByRole('button', { name: locale.ui.removeAdmin, exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: locale.ui.delete, exact: true })).toBeDisabled();
     await page.goto('/settings');
-    await expect(page.getByRole('heading', { name: locale.adminUi.products })).toBeVisible();
+    await expect(page.getByRole('heading', { name: locale.boardUi.productCatalogue })).toBeVisible();
     await inspect('catalogue');
     const more = page.getByRole('button', { name: new RegExp(`^${locale.adminUi.moreActions}`) }).last();
     await more.click();

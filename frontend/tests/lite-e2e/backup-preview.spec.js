@@ -79,9 +79,9 @@ test('a committed restore shows in Settings and a stale restore writes nothing',
   await expect(page.getByText('Restored 0 plans and 0 projects.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Import backup', exact: true })).toBeFocused();
   await page.goto('/#/settings');
-  const lengths = page.getByLabel('Default board lengths, mm', { exact: true });
-  await expect(lengths).toHaveValue('7200, 8400');
-  await expect(page.getByLabel('Default cut width (kerf), mm')).toHaveValue('4');
+  await expect(page.getByLabel('Board length in millimetres, row 1')).toHaveValue('7200');
+  await expect(page.getByLabel('Board length in millimetres, row 2')).toHaveValue('8400');
+  await expect(page.getByLabel('Board cut width (kerf) (mm)')).toHaveValue('4');
   await page.goto('/#/dashboard');
   if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
   await choose(page, backup);

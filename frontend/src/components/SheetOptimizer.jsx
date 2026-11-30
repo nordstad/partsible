@@ -63,6 +63,7 @@ const SheetOptimizer = () => {
   const [goal, setGoal] = useState('waste'), [pricingOpen, setPricingOpen] = useState(false);
   const [pricing, setPricing] = useState({ currency: 'SEK', vat_rate: 25, prices_include_vat: true });
   const restoredPricing = useRef(false);
+  const draftStarted = useRef(false);
   const [attempted, setAttempted] = useState(false), [materialMessage, setMaterialMessage] = useState('');
   const [result, setResult] = useState(null), [appliedStock, setAppliedStock] = useState(null);
   const [loading, setLoading] = useState(false), [apiError, setApiError] = useState('');
@@ -82,6 +83,14 @@ const SheetOptimizer = () => {
     let current = true;
     if (!user) return;
     getUserSettings().then(settings => {
+      if (current && !draftStarted.current) {
+        if (settings.default_sheet_sizes?.length) {
+          setFormats(settings.default_sheet_sizes.map(({ width, height }, index) => ({
+            id: `sheet_${index + 1}`, width: String(width), height: String(height), price: '',
+          })));
+        }
+        if (settings.default_sheet_kerf != null) setKerf(String(settings.default_sheet_kerf));
+      }
       if (current && !restoredPricing.current) setPricing({
         currency: settings.default_currency || 'SEK', vat_rate: settings.default_vat_rate ?? 25,
         prices_include_vat: settings.default_prices_include_vat ?? true,
@@ -105,6 +114,7 @@ const SheetOptimizer = () => {
   }, [saved, saveError, apiError]);
 
   const retire = () => {
+    draftStarted.current = true;
     revision.current += 1;
     setResult(null); setAppliedStock(null); setSaved(null); setLoading(false); setApiError(''); setSaveError(null);
   };

@@ -20,6 +20,8 @@ const deleted = (what) => ({ message: `${what} deleted successfully` });
 const DEFAULT_SETTINGS = {
   default_board_lengths: [3000, 3600, 5000],
   default_saw_blade_width: 3,
+  default_sheet_sizes: [],
+  default_sheet_kerf: null,
   default_currency: "SEK",
   default_vat_rate: 25,
   default_prices_include_vat: true,
@@ -256,9 +258,11 @@ export function createLocalApi({
       const { values, error } = await validated("settings", "update", body);
       if (error) return error;
       for (const [field, value] of Object.entries(values)) {
-        if (value !== null) record[field] = value;
+        if (value !== null || field === "default_sheet_kerf") record[field] = value;
       }
     }
+    record.default_sheet_sizes ??= [];
+    record.default_sheet_kerf ??= null;
     if (JSON.stringify(record.default_board_lengths) === JSON.stringify(LEGACY_BOARD_LENGTHS)) {
       record.default_board_lengths = [...DEFAULT_SETTINGS.default_board_lengths];
     }

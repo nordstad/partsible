@@ -1759,7 +1759,26 @@
   .wall-picker-tab.is-active { background: var(--accent); color: var(--accent-ink); }
   .wall-picker-letter { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid currentColor; border-radius: 50%; font-size: 12px; }
   .tile-surface-kind { display: grid; gap: 8px; margin-bottom: 18px; }
-  .settings-catalogue { margin-top: 36px; }
+  .settings-page > .step-h1 { margin-bottom: 24px; }
+  .settings-page .sec-card + .sec-card { margin-top: 24px; }
+  .settings-page .sec-card-title { font-size: 17px; }
+  .settings-form { display: grid; gap: 24px; }
+  .settings-form .form-legend { margin: 0; }
+  .settings-group { min-width: 0; padding: 0 0 24px; border-bottom: 1px solid var(--rule-hair); }
+  .settings-group > legend { margin-bottom: 12px; font-size: 15px; font-weight: 700; }
+  .settings-sheet-sizes { min-width: 0; }
+  .settings-lengths { min-width: 0; }
+  .settings-lengths .cat-table { width: 100%; max-width: 360px; min-width: 0; }
+  .settings-lengths .cell-input { max-width: 112px; text-align: left; }
+  .settings-stock-row, .settings-region-row, .settings-purchasing-row { display: grid; gap: 16px 24px; }
+  .settings-stock-row { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .settings-purchasing-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .settings-region-row { grid-template-columns: auto minmax(0, 1fr); }
+  .settings-group .form-select { width: auto; max-width: 100%; }
+  @media (max-width: 640px) {
+    .settings-stock-row, .settings-region-row, .settings-purchasing-row { grid-template-columns: minmax(0, 1fr); }
+    .settings-page .admin-catalogue-toolbar { grid-template-columns: minmax(0, 1fr); }
+  }
   .tile-perimeter-sides { min-width: 0; margin: 14px 0 0; padding: 0; border: 0; }
   .tile-perimeter-sides > legend { margin-bottom: 8px; padding: 0; }
   .tile-perimeter-checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
@@ -2128,6 +2147,7 @@
 .sheet-stock-sizes h3 { font-size: 15px; font-weight: 700; }
 .sheet-stock-row { display: grid; grid-template-columns: 32px 150px 20px 150px 40px; gap: 16px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--rule-hair); }
 .sheet-stock-row > span { margin-top: 30px; }
+.settings-sheet-sizes .sheet-stock-row { grid-template-columns: auto minmax(0, 112px) auto minmax(0, 112px) 28px; gap: 6px; justify-content: start; }
 .sheet-row-number, .sheet-stock-times { color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
 .sheet-stock-times { text-align: center; }
 .sheet-stock-row .form-input { width: 100%; text-align: right; }

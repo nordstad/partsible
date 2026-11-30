@@ -2,7 +2,7 @@ const locale = {
   adminUi: {
     title: 'Administrasjon', intro: 'Administrer tilgang og produktkatalogen på denne instansen.',
     
-    products: 'Produkter', catalogueHelp: 'Endringer lagres bare på denne instansen. Innebygde produkter kan gjenopprettes.',
+    products: 'Produkter', catalogueHelp: 'Endringer her påvirker katalogen for alle på denne instansen. Innebygde produkter kan gjenopprettes.',
     catalogueHelp_lite: 'Endringer lagres bare i denne nettleseren. Innebygde produkter kan gjenopprettes.',
     usingCatalogue: 'Bruker for øyeblikket {{country}}', manageAccess: 'Administrer tilgang', moreActions: 'Flere handlinger',
     you: 'Du', selfHelp: 'Du kan ikke fjerne din egen administratortilgang, deaktivere eller slette din egen konto.',
@@ -284,10 +284,14 @@ const locale = {
   },
   settings: {
     title: 'Standardverdier',
-    boardLengths: 'Standardlengder for bord, mm',
-    boardLengthsPlaceholder: '3000, 3600, 5000',
-    boardLengthsHelp: 'Kommaseparerte, fylles automatisk inn på /cutting',
-    sawBladeWidth: 'Standard sagsporbredde, mm',
+    boardLengths: 'Lagerlengder',
+    purchasing: 'Innkjøp',
+    region: 'Språk og katalog',
+    sawBladeWidth: 'Sagspor for trelast (mm)',
+    sheetKerf: 'Sagspor for plater (mm)',
+    sheetKerfHelp: 'La feltet stå tomt for å bruke 3 mm i nye plateplaner.',
+    sheetSizes: 'Foretrukne plateformater',
+    sheetSizesHelp: 'Uten egne formater bruker nye planer 1200 × 2500 mm. Modellens kapplister bruker det første formatet.',
     currency: 'Standardvaluta',
     vatRate: 'MVA-sats, %',
     pricesIncludeVat: 'Prisene inkluderer MVA',
@@ -297,7 +301,7 @@ const locale = {
     loadError: 'Kunne ikke laste inn innstillingene: {{message}}',
     retryLoad: 'Prøv å laste inn innstillingene på nytt',
     saveError: 'Kunne ikke lagre innstillingene: {{message}}',
-    catalogueCountry: 'Produktkatalog',
+    catalogueCountry: 'Katalog for mine planer',
     catalogueCountryHelp: 'Hvilket lands standardmål for trelast og plater Partsible foreslår. Automatisk følger språket ditt.',
   },
   access: {

@@ -2,7 +2,7 @@ const locale = {
   adminUi: {
     title: 'Administration', intro: 'Hantera åtkomst och produktkatalogen på den här instansen.',
     
-    products: 'Produkter', catalogueHelp: 'Ändringar sparas bara på den här instansen. Inbyggda produkter kan återställas.',
+    products: 'Produkter', catalogueHelp: 'Ändringar här påverkar katalogen för alla på den här instansen. Inbyggda produkter kan återställas.',
     catalogueHelp_lite: 'Ändringar sparas bara i den här webbläsaren. Inbyggda produkter kan återställas.',
     usingCatalogue: 'Använder för närvarande {{country}}', manageAccess: 'Hantera åtkomst', moreActions: 'Fler åtgärder',
     you: 'Du', selfHelp: 'Du kan inte ta bort din egen administratörsåtkomst, inaktivera eller ta bort ditt eget konto.',
@@ -284,10 +284,14 @@ const locale = {
   },
   settings: {
     title: 'Standardvärden',
-    boardLengths: 'Standardlängder för brädor, mm',
-    boardLengthsPlaceholder: '3000, 3600, 5000',
-    boardLengthsHelp: 'Kommaseparerade, fylls i automatiskt på /cutting',
-    sawBladeWidth: 'Standardbredd för sågspår, mm',
+    boardLengths: 'Lagerlängder',
+    purchasing: 'Inköp',
+    region: 'Språk och katalog',
+    sawBladeWidth: 'Sågspår för virke (mm)',
+    sheetKerf: 'Sågspår för skivor (mm)',
+    sheetKerfHelp: 'Lämna tomt för att använda 3 mm i nya skivplaner.',
+    sheetSizes: 'Föredragna skivformat',
+    sheetSizesHelp: 'Utan egna format använder nya planer 1200 × 2500 mm. Modellens kaplistor använder det första formatet.',
     currency: 'Standardvaluta',
     vatRate: 'Momssats, %',
     pricesIncludeVat: 'Priser inkluderar moms',
@@ -297,7 +301,7 @@ const locale = {
     loadError: 'Det gick inte att läsa inställningarna: {{message}}',
     retryLoad: 'Försök läsa in inställningarna igen',
     saveError: 'Det gick inte att spara inställningarna: {{message}}',
-    catalogueCountry: 'Produktkatalog',
+    catalogueCountry: 'Katalog för mina planer',
     catalogueCountryHelp: 'Vilket lands standardmått för virke och skivor Partsible föreslår. Automatiskt följer ditt språk.',
   },
   access: {

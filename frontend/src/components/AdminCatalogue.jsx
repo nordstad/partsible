@@ -145,8 +145,8 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
   return (
     <div className="admin-catalogue">
       {error && <div className="alert-danger" role="alert" style={{ marginBottom: '16px' }}>{error}</div>}
-      <div className="admin-section-head"><div><h2>{t('adminUi.products')}</h2>
-        <p className="admin-help">{t('adminUi.catalogueHelp', liteContext())}</p></div>
+      <div className="admin-section-head">
+        <p className="admin-help">{t('adminUi.catalogueHelp', liteContext())}</p>
         <button type="button" className="btn-order" disabled={busy || !items || !catalogue}
           onClick={event => openPanel({ mode: 'add' }, event)}>{t('catalogueAdmin.addTitle')}</button>
       </div>
