@@ -84,8 +84,7 @@ not name two different options, and the tests check that.
 ## Docs (this site)
 
 ```bash
-pip install -r docs/requirements.txt
-mkdocs serve
+uv run --with-requirements docs/requirements.txt zensical serve
 ```
 
 ## Conventions

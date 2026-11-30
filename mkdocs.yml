@@ -12,15 +12,15 @@ theme:
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: deep orange
-      accent: deep orange
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-night
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: deep orange
-      accent: deep orange
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-sunny
         name: Switch to light mode
@@ -28,6 +28,8 @@ theme:
     - navigation.instant
     - navigation.tracking
     - navigation.tabs
+    - navigation.prune
+    - navigation.path
     - navigation.sections
     - navigation.top
     - navigation.footer
@@ -36,8 +38,14 @@ theme:
     - search.highlight
     - content.code.copy
     - content.action.edit
+    - content.tabs.link
+  variant: classic
+  font: false
   icon:
     repo: fontawesome/brands/github
+
+extra_css:
+  - stylesheets/extra.css
 
 extra:
   social:
@@ -61,29 +69,32 @@ markdown_extensions:
   - pymdownx.inlinehilite
   - pymdownx.snippets
   - pymdownx.emoji:
-      emoji_index: !!python/name:material.extensions.emoji.twemoji
-      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+      emoji_index: !!python/name:zensical.extensions.emoji.twemoji
+      emoji_generator: !!python/name:zensical.extensions.emoji.to_svg
 
 nav:
   - Home: index.md
-  - Getting started: getting-started.md
-  - Lite or self-hosted: lite-vs-self-hosted.md
-  - Guide:
+  - Get started:
+      - Getting started: getting-started.md
+      - Lite or self-hosted: lite-vs-self-hosted.md
+  - Plan a project:
       - Board cutting: guide/board-cutting.md
       - Sheet cutting: guide/sheet-cutting.md
       - Tile layout: guide/tile-layout.md
       - Wallpaper planning: guide/wallpaper.md
       - 3D model / STEP cutlists: guide/model-cutlist.md
+  - Run it yourself:
       - Projects & accounts: guide/projects-and-accounts.md
       - Backup and restore: guide/backup-and-restore.md
-      - MCP server (AI assistants): guide/mcp-server.md
-  - Reference:
       - Configuration: reference/configuration.md
+      - MCP server (AI assistants): guide/mcp-server.md
       - REST API: reference/api.md
-  - Troubleshooting: troubleshooting.md
-  - Privacy: privacy.md
-  - Contributing: contributing.md
-  - Releasing: releasing.md
+  - Help:
+      - Troubleshooting: troubleshooting.md
+      - Privacy: privacy.md
+  - Project:
+      - Contributing: contributing.md
+      - Releasing: releasing.md
 
 not_in_nav: |
   RELEASE_NOTES.md
