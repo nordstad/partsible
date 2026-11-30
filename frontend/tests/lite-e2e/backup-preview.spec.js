@@ -121,7 +121,7 @@ test('Backup stays secondary with empty and many projects, and fresh or overdue 
   expect((await database(page, 'read')).groups).toEqual(expect.arrayContaining(groups));
 });
 
-test('Backup disclosure preserves warnings, cancels approval, and works on Projects and Defaults', async ({ page, browserName }) => {
+test('Backup disclosure preserves warnings, cancels approval, and survives a visit to Settings', async ({ page, browserName }) => {
   await start(page);
   await database(page, 'write', fixture.stores);
   await page.reload();
