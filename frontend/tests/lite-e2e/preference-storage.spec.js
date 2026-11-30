@@ -62,18 +62,22 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await page.evaluate(() => document.fonts.ready);
       for (const width of [1440, 1200, 1101, 1024, 768, 390, 320]) {
         await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         const menu = page.locator('.app-nav-menu');
-        if (width <= 1100 && await menu.getAttribute('aria-expanded') === 'false') await menu.click();
+        // WebKit can round the CSS breakpoint differently at 1101px. Exercise
+        // the rendered navigation mode rather than guessing it from the width.
+        const compact = await menu.isVisible();
+        if (compact && await menu.getAttribute('aria-expanded') === 'false') await menu.click();
         await expect(page.locator('.app-nav-links a[href$="/catalogue"]')).toBeVisible();
-        const layout = await page.evaluate(() => {
+        const layout = await page.evaluate(compact => {
           const last = document.querySelector('.app-nav-links').lastElementChild.getBoundingClientRect();
           const controls = document.querySelector('.app-nav-right').getBoundingClientRect();
           return {
             overflow: document.documentElement.scrollWidth > innerWidth,
             overlap: last.right > controls.left && last.top < controls.bottom && last.bottom > controls.top,
-            singleRow: innerWidth <= 1100 || Math.abs(last.top + last.height / 2 - controls.top - controls.height / 2) < 1,
+            singleRow: compact || Math.abs(last.top + last.height / 2 - controls.top - controls.height / 2) < 1,
           };
-        });
+        }, compact);
         expect(layout, `${language}, ${width}px`).toEqual({ overflow: false, overlap: false, singleRow: true });
       }
     });
