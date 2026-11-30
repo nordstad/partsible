@@ -26,15 +26,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
+      - uses: astral-sh/setup-uv@v7
         with:
-          python-version: "3.12"
-
-      - name: Install MkDocs Material
-        run: pip install -r docs/requirements.txt
+          version: "latest"
+          enable-cache: true
 
       - name: Build site
-        run: mkdocs build --strict
+        run: uv run --python 3.12 --with-requirements docs/requirements.txt zensical build --strict
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v4

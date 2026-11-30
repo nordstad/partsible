@@ -100,7 +100,7 @@ test('account disclosure supports keyboard, dismissal, navigation and resize rec
   await account.click();
   await signout.focus();
   await page.keyboard.press('Tab');
-  await expect(page.locator('#language-select')).toBeFocused();
+  await expect(page.locator('.app-nav-theme')).toBeFocused();
   await expect(signout).toHaveCount(0);
   await account.click();
   await page.getByRole('heading', { level: 1 }).click();

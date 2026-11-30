@@ -1,26 +1,35 @@
-# Partsible
+---
+title: Partsible
+hide:
+  - navigation
+  - toc
+description: Plan the cuts and layouts for boards, sheets, tiles and wallpaper.
+---
 
-Plan the cuts and layouts for boards, sheets, tiles and wallpaper.
+<!-- markdownlint-disable MD013 MD025 MD026 MD033 -->
+<div class="pt-hero" markdown>
 
-Partsible is a self-hosted planning tool for woodworking and fabrication
-projects. Give it a part list — or a 3D model you already
-designed — and it works out the fewest boards or sheets to buy, and exactly
-where every cut goes.
+# Know what to buy.<br>Know where to <em>cut</em>.
 
-**[Try it in your browser](https://partsible.com/)** with
-nothing to install. This is Partsible Lite; see
-[Lite or self-hosted](lite-vs-self-hosted.md).
+Give Partsible a part list, or a 3D model you already designed. It works out
+the fewest boards or sheets to buy, and exactly where every cut goes.
 
-Partsible is free and developed in my spare time. If it saves you a trip to the
+<p class="pt-actions" markdown>
+[Try it in your browser](https://partsible.com/){ .md-button .md-button--primary }
+[Install with Docker](getting-started.md){ .md-button }
+</p>
+
+<p class="pt-trust" markdown>
+Free and open source. The browser version is Partsible Lite; see
+[Lite or self-hosted](lite-vs-self-hosted.md). If it saves you a trip to the
 lumber yard, you can [buy me a coffee](https://ko-fi.com/nordstad).
+</p>
 
-!!! warning "Early development"
-    Partsible is in beta. Features, APIs and behaviour may change between
-    releases. Found a bug, have an improvement or want to share feedback? Use
-    the [issue tracker](https://github.com/nordstad/partsible/issues/new/choose).
-    Pull requests for code and documentation improvements are welcome.
+</div>
+<!-- markdownlint-enable MD013 MD025 MD026 MD033 -->
 
-![Partsible homepage](assets/screenshots/homepage.png)
+![Partsible homepage](assets/screenshots/homepage.png#only-light)
+![Partsible homepage, night edition](assets/screenshots/homepage-night.png#only-dark)
 
 ## Why Partsible
 
@@ -67,11 +76,11 @@ lumber yard, you can [buy me a coffee](https://ko-fi.com/nordstad).
 
     [:octicons-arrow-right-24: Sheet cutting](guide/sheet-cutting.md)
 
-- :material-grid:{ .lg .middle } **Laying tile?**
+- :material-grid:{ .lg .middle } **Tiling a floor, wall or roof?**
 
     ---
 
-    Find a tile grid that avoids ugly slivers around edges and openings.
+    Find a tile or panel grid that avoids ugly slivers around edges and openings.
 
     [:octicons-arrow-right-24: Tile layout](guide/tile-layout.md)
 
@@ -105,6 +114,12 @@ lumber yard, you can [buy me a coffee](https://ko-fi.com/nordstad).
 | **Cost** | Optional: price per stock length, totalled for the plan. |
 | **Projects** | Saved on your own instance, under your own account. |
 | **Units** | Metric only (millimetres). No imperial; none planned. |
+
+!!! warning "Early development"
+    Partsible is in beta. Features, APIs and behaviour may change between
+    releases. Found a bug, have an improvement or want to share feedback? Use
+    the [issue tracker](https://github.com/nordstad/partsible/issues/new/choose).
+    Pull requests for code and documentation improvements are welcome.
 
 ## Project links
 

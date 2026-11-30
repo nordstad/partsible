@@ -271,7 +271,7 @@ const locale = {
     lede: 'See what you need to buy, and get a visual plan for cutting and placement.',
     boardDescription: 'Enter part lengths and available board lengths. For boards, timber and pipes.',
     sheetDescription: 'Nest rectangular parts on plywood, MDF, metal, glass.',
-    tileDescription: 'Lay tiles, boards or panels on a surface — where to start the grid, and how many to buy.',
+    tileDescription: 'Lay tiles, boards or panels on a floor, wall, roof or other surface — where to start the grid, and how many to buy.',
     wallpaperDescription: 'Measure the walls — get the roll count, strip order and pattern-matched cuts.',
     modelDescription: 'Upload an STL or STEP file — the model you already designed.',
     accountNote: 'Create a local account to plan and save projects on this instance.',

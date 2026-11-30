@@ -58,7 +58,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await expect(menu).toBeFocused();
       await expect(menu).toHaveAttribute('aria-expanded', 'false');
       await menu.click();
-      await page.locator('.app-nav-links a[href="/help"]').click();
+      await page.locator('.app-nav a[href="/help"]').click();
       await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
       await expect(menu).toHaveAttribute('aria-expanded', 'false');
       await expect(page.locator('.app-nav-links')).toBeHidden();

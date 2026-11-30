@@ -41,7 +41,7 @@ const HelpPage = () => {
     <CatalogPage>
     <div className="grid gap-x-9 gap-y-6 lg:grid-cols-[210px_minmax(0,1fr)]" style={{ marginTop: '18px' }}>
       <div>
-        <div className="lg:sticky lg:top-5">
+        <div className="lg:sticky lg:top-[calc(var(--app-nav-height,0px)+20px)]">
           <div className="section-rule">
             <h2 className="section-title">{t('help.contents')}</h2>
           </div>

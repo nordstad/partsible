@@ -19,13 +19,17 @@ import { useActionDisclosure } from '../hooks/useActionDisclosure';
 
 const NAV_BUTTON_RESET = { background: 'none', border: 0, borderBottom: '2px solid transparent', font: 'inherit', cursor: 'pointer' };
 
+const HELP_ICON = <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14" /><path d="M12 17.5h.01" /></>;
+const CATALOGUE_ICON = <><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4Z" /><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6Z" /></>;
+const ADMIN_ICON = <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></>;
+
 const BASE_NAV_LINKS = [
   { path: '/cutting', label: 'common.boardCutting' },
   { path: '/sheet-cutting', label: 'common.sheetCutting' },
   { path: '/tile-layout', label: 'common.tileLayout' },
   { path: '/wallpaper', label: 'common.wallpaperPlanner' },
   { path: '/model-cutlist', label: 'common.modelCutlist' },
-  { path: '/help', label: 'common.help' },
+  { path: '/help', label: 'common.help', icon: HELP_ICON },
 ];
 
 const DayNight = ({ isDark, setIsDark, t }) => (
@@ -111,10 +115,10 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
   }, []);
 
   const navLinks = lite
-    ? [...BASE_NAV_LINKS, { path: '/catalogue', label: 'lite.catalogue.title' }]
+    ? [...BASE_NAV_LINKS, { path: '/catalogue', label: 'lite.catalogue.title', icon: CATALOGUE_ICON }]
     : user?.is_admin
       // With no accounts the admin page is only the catalogue editor.
-      ? [...BASE_NAV_LINKS, { path: '/admin', label: singleUser ? 'catalogueAdmin.tab.catalogue' : 'common.admin' }]
+      ? [...BASE_NAV_LINKS, { path: '/admin', label: singleUser ? 'catalogueAdmin.tab.catalogue' : 'common.admin', icon: singleUser ? CATALOGUE_ICON : ADMIN_ICON }]
       : BASE_NAV_LINKS;
 
   return (
@@ -141,7 +145,7 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
             }
           }}>
             <div className="app-nav-links">
-              {navLinks.map(l => (
+              {navLinks.filter(l => !l.icon).map(l => (
                 <Link
                   key={l.path}
                   to={l.path}
@@ -153,6 +157,28 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
               ))}
             </div>
             <div className="app-nav-right">
+              <label className="sr-only" htmlFor="language-select">{t('common.language')}</label>
+              <select
+                id="language-select"
+                className="form-select app-nav-language"
+                value={language}
+                onChange={(event) => changeLanguage(event.target.value)}
+                aria-label={t('common.language')}
+              >
+                {LANGUAGES.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+              </select>
+              {navLinks.filter(l => l.icon).map(l => (
+                <Link
+                  key={l.path}
+                  to={l.path}
+                  className={`app-nav-utility${isCurrent(l.path) ? ' is-current' : ''}`}
+                  aria-current={isCurrent(l.path) ? 'page' : undefined}
+                  title={t(l.label)}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{l.icon}</svg>
+                  <span className="sr-only">{t(l.label)}</span>
+                </Link>
+              ))}
               {authStorageError ? (
                 <span className="app-nav-link app-nav-status">{t('common.authStorageUnavailable')}</span>
               ) : lite || singleUser ? (
@@ -192,16 +218,6 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
               ) : (
                 <button type="button" className="app-nav-link" style={NAV_BUTTON_RESET} onClick={modalTrigger(() => setAuthModalOpen(true))}>{t('common.signIn')}</button>
               )}
-              <label className="sr-only" htmlFor="language-select">{t('common.language')}</label>
-              <select
-                id="language-select"
-                className="form-select app-nav-language"
-                value={language}
-                onChange={(event) => changeLanguage(event.target.value)}
-                aria-label={t('common.language')}
-              >
-                {LANGUAGES.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
-              </select>
             </div>
           </div>
           <DayNight isDark={isDark} setIsDark={setIsDark} t={t} />

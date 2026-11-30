@@ -739,17 +739,22 @@
       .app-wordmark:hover > img { transform: translateY(-1px) rotate(-6deg); }
     }
   }
+  @media (min-width: 1101px) {
+    .app-nav-row { gap: 12px; }
+    .app-wordmark { margin-right: 12px; }
+    .app-nav-links { gap: 20px; }
+  }
   .app-nav-right { display: flex; align-items: center; gap: 12px; flex: none; margin-left: auto; min-width: 0; }
-  .app-nav-theme, .app-nav-menu, .app-nav-account-trigger, .app-nav-projects {
+  .app-nav-theme, .app-nav-menu, .app-nav-account-trigger, .app-nav-projects, .app-nav-utility {
     display: inline-flex; align-items: center; justify-content: center; flex: none;
     width: 44px; height: 44px; padding: 10px; color: var(--ink);
     background: var(--header-control); border: 1px solid var(--field-line); border-radius: 8px; cursor: pointer;
   }
-  .app-nav-theme:hover, .app-nav-menu:hover, .app-nav-account-trigger:hover, .app-nav-projects:hover { background: var(--icon-bg); }
-  .app-nav-theme svg, .app-nav-menu svg, .app-nav-account-trigger svg, .app-nav-projects svg { width: 20px; height: 20px; }
+  .app-nav-theme:hover, .app-nav-menu:hover, .app-nav-account-trigger:hover, .app-nav-projects:hover, .app-nav-utility:hover { background: var(--icon-bg); }
+  .app-nav-theme svg, .app-nav-menu svg, .app-nav-account-trigger svg, .app-nav-projects svg, .app-nav-utility svg { width: 20px; height: 20px; }
   .app-nav-menu { display: none; }
   .app-wordmark:focus-visible, .app-nav-link:focus-visible, .app-nav-theme:focus-visible, .app-nav-menu:focus-visible,
-  .app-nav-account-trigger:focus-visible, .app-nav-projects:focus-visible,
+  .app-nav-account-trigger:focus-visible, .app-nav-projects:focus-visible, .app-nav-utility:focus-visible,
   .app-nav-account-options a:focus-visible, .app-nav-account-options button:focus-visible {
     outline: 3px solid var(--accent); outline-offset: 4px;
   }
@@ -767,7 +772,7 @@
   }
   .app-nav-account-options a:hover, .app-nav-account-options button:hover { color: var(--accent); }
   .app-nav-account-options button { border-top: 1px solid var(--rule-hair); }
-  .app-nav-projects.is-current, .app-nav-account-trigger.is-current { border-color: var(--accent); }
+  .app-nav-projects.is-current, .app-nav-account-trigger.is-current, .app-nav-utility.is-current { border-color: var(--accent); }
   @media (max-width: 1100px) {
     .app-nav-row { padding-block: 14px; gap: 12px; flex-wrap: wrap; }
     .app-wordmark { margin-right: auto; }
@@ -776,17 +781,14 @@
     .app-nav-panel.is-open { display: block; }
     .app-nav-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; font-size: 16px; }
     .app-nav-link { min-height: 44px; display: flex; align-items: center; white-space: normal; overflow-wrap: anywhere; }
-    .app-nav-right { margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); justify-content: space-between; flex-wrap: wrap; }
-    .app-nav-account-options { right: auto; left: 0; }
+    .app-nav-right { margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); flex-wrap: wrap; }
+    .app-nav-language { margin-right: auto; }
   }
   @media (max-width: 480px) {
     .app-nav-row { padding-block: 12px; }
   }
   /* Recovery text needs room without squeezing tools or hiding its explanation. */
   @media (min-width: 1101px) {
-    /* Lite's longer catalogue label still fits without reducing type or controls. */
-    .app-nav-row:has(a[href$="/catalogue"]) { gap: 8px; }
-    .app-nav-row:has(a[href$="/catalogue"]) .app-nav-links { gap: 10px; }
     .app-nav-row:has(.app-nav-status) { flex-wrap: wrap; row-gap: 4px; }
     .app-nav-row:has(.app-nav-status) .app-nav-links {
       order: 5; flex-basis: 100%;
