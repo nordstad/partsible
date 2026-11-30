@@ -70,9 +70,9 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await expect(rows).toHaveCount(2);
       const first = rows.filter({ hasText: 'Willow · Acme · A001' });
       const second = rows.filter({ hasText: 'Willow · Acme · B002' });
-      await expect(first.locator('td').nth(2)).toHaveText('4');
+      await expect(first.locator('td.shopping-buy strong')).toHaveText('4');
       await expect(first.locator('td').nth(4)).toHaveText('800.00 SEK');
-      await expect(second.locator('td').nth(2)).toHaveText('5');
+      await expect(second.locator('td.shopping-buy strong')).toHaveText('5');
       await expect(second.locator('td').nth(4)).toHaveText('1500.00 SEK');
       await expect(shopping.locator('.shopping-pricing-total')).toContainText('2300.00 SEK');
 

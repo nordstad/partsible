@@ -31,6 +31,8 @@ test.describe('Wallpaper planner guardrails', () => {
     for (const [index, width] of widths.entries()) {
       if (index) await page.getByRole('button', { name: 'Add wall' }).click();
       await page.getByLabel('Wall width (mm)').fill(String(width));
+      // Wall measurements start empty, height included.
+      await page.getByLabel('Wall height (mm)').fill('2400');
     }
   };
   // Decided corners are folded to one line until "Change" opens them.
@@ -52,7 +54,8 @@ test.describe('Wallpaper planner guardrails', () => {
     await setWidths(page, [3000]);
     await createPlan(page);
 
-    await expect(page.getByText(/Buy \d+ rolls/)).toBeVisible();
+    await expect(page.getByRole('term').filter({ hasText: /^Rolls to buy$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /\d+ rolls to buy/ })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
@@ -85,7 +88,7 @@ test.describe('Wallpaper planner guardrails', () => {
     await expect(page.getByText(/Invalid draft/)).toBeVisible();
     // A vertical SVG line has no width, so Playwright never reports it as visible.
     await expect(page.getByTestId('closure-gap')).toHaveCount(1);
-    await expect(page.getByText(/Buy \d+ rolls/)).toHaveCount(0);
+    await expect(page.getByRole('term').filter({ hasText: /^Rolls to buy$/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Prepare cut sheets →' })).toBeDisabled();
     await expect(page.getByRole('button', { name: /Review\s*Choose a plan/ })).toBeDisabled();
   });

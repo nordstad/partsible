@@ -67,9 +67,9 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await expect(rows).toHaveCount(2);
       const thin = rows.filter({ hasText: '10 × 300 × 600' });
       const thick = rows.filter({ hasText: '20 × 300 × 600' });
-      await expect(thin.locator('td').nth(2)).toHaveText('30');
+      await expect(thin.locator('td.shopping-buy strong')).toHaveText('30');
       await expect(thin.locator('td').nth(4)).toHaveText('300.00 SEK');
-      await expect(thick.locator('td').nth(2)).toHaveText('27');
+      await expect(thick.locator('td.shopping-buy strong')).toHaveText('27');
       await expect(thick.locator('td').nth(4)).toHaveText('540.00 SEK');
       await expect(shopping.locator('.shopping-pricing-total')).toContainText('840.00 SEK');
 
