@@ -9,10 +9,10 @@ const labelKeys = {
   'Fewest cuts': 'ui.candidateFewestCuts',
 };
 
-export const tileDiagramLabels = (count, t) => ({
+export const tileDiagramLabels = (count, t, perimeter = t('tileUi.perimeterGap')) => ({
   title: t('ui.tileLayout'), surface: t('workflow.surface'),
   full: t('ui.fullTile'), notched: t('ui.diagramNotched'), sliver: t('ui.sliver'),
-  cuts: t('documentUi.cutSizesLegend', { count }),
+  cuts: t('documentUi.cutSizesLegend', { count }), perimeter,
 });
 
 export const tileCandidateLabel = (label, t, numberedAlternative = false) => {
@@ -28,7 +28,7 @@ export const tileCandidateLabel = (label, t, numberedAlternative = false) => {
 
 // Only fresh solver output goes through this adapter. Saved diagrams remain
 // snapshots in their recorded language; user names and geometry are never edited.
-export const localizeTileImage = (url, t, hasName) => {
+export const localizeTileImage = (url, t, hasName, perimeter = t('tileUi.perimeterGap')) => {
   if (!url?.startsWith('data:image/svg+xml;base64,')) return url;
   const source = new TextDecoder().decode(Uint8Array.from(atob(url.split(',')[1]), (char) => char.charCodeAt(0)));
   const svg = new DOMParser().parseFromString(source, 'image/svg+xml');
@@ -37,8 +37,10 @@ export const localizeTileImage = (url, t, hasName) => {
   svg.querySelectorAll('.legend-text').forEach((text) => {
     const key = terms[text.textContent];
     const sizes = /^(\d+) cut sizes? — see cut list$/.exec(text.textContent);
+    const gap = /^Perimeter gap( .+ mm)?$/.exec(text.textContent);
     if (key) text.textContent = t(key);
     else if (sizes) text.textContent = t('documentUi.cutSizesLegend', { count: Number(sizes[1]) });
+    else if (gap) text.textContent = `${perimeter}${gap[1] || ''}`;
   });
   const info = svg.querySelector('.surface-info');
   const dimensions = /^Surface: (.+) × (.+) mm$/.exec(info?.textContent || '');

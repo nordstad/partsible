@@ -26,3 +26,11 @@ it('keeps supplied plan titles and unsupported images unchanged', () => {
   expect(localizeTileImage('data:image/png;base64,aW1hZ2U=', t, false)).toBe('data:image/png;base64,aW1hZ2U=');
   expect(tileCandidateLabel('Custom source label', t)).toBe('Custom source label');
 });
+
+it('translates the perimeter gap marking with the label the page uses', () => {
+  const t = i18n.getFixedT('nb-NO');
+  const gap = encode('<svg xmlns="http://www.w3.org/2000/svg"><text class="perimeter-label legend-text">Perimeter gap 190 mm</text><text class="legend-text">Perimeter gap</text></svg>');
+  const svg = new DOMParser().parseFromString(decode(localizeTileImage(gap, t, false, 'Ekspansjonsfuge mot veggene')), 'image/svg+xml');
+  expect([...svg.querySelectorAll('.legend-text')].map((text) => text.textContent)).toEqual(['Ekspansjonsfuge mot veggene 190 mm', 'Ekspansjonsfuge mot veggene']);
+  expect(decode(localizeTileImage(gap, t, false))).toContain('>Kantavstand 190 mm<');
+});

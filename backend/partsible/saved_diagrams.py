@@ -111,7 +111,10 @@ def render_saved_sheet_layout(
 
 
 def render_saved_tile_layout(
-    surface_data: dict | None, layout_result: dict | None, name: str
+    surface_data: dict | None,
+    layout_result: dict | None,
+    name: str,
+    bond_data: dict | None = None,
 ) -> str | None:
     """Redraw the layout's diagram, now captioned with the name the user gave
     it. Drawn from the submitted candidate rather than by re-solving: the
@@ -173,7 +176,11 @@ def render_saved_tile_layout(
             tiles_to_purchase=layout_result.get("tiles_to_purchase", 0),
         )
         return generate_saved_tile_diagram(
-            candidate, surface, name, layout_result.get("diagram_labels")
+            candidate,
+            surface,
+            name,
+            layout_result.get("diagram_labels"),
+            bond_data or {},
         )
     except Exception as e:
         # A missing diagram is worth far less than a lost layout — keep the save.

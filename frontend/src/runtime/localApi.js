@@ -174,6 +174,7 @@ const PROJECT_KINDS = {
       name: record.name,
       surface_data: record.surface_data,
       layout_result: record.layout_result,
+      bond_data: record.bond_data,
     }),
   },
   wallpaper: {

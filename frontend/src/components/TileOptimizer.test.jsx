@@ -532,7 +532,7 @@ it('retains optional prices across disclosure toggles without changing the solve
   expect(optimizeTileLayout).toHaveBeenCalledWith(expect.objectContaining({
     surfaceWidth: '2400', surfaceHeight: '1200',
     tile: { width: '300', height: '600', thickness: '10', allowRotation: false, materialType: 'ceramic' },
-    joint: { jointWidth: '3', perimeterGap: '0' },
+    joint: { jointWidth: '3', perimeterGap: '0', perimeterSides: { top: true, right: true, bottom: true, left: true }, perimeterAdvanced: false, perimeterSideGaps: { top: '', right: '', bottom: '', left: '' } },
     bond: { pattern: 'running', offsetFraction: '0.5' },
     minEdgeCut: '', wastePercent: '10', candidateCount: '5', reuseOffcuts: true,
   }));
@@ -661,5 +661,58 @@ describe('surface kind', () => {
     render(<MemoryRouter initialEntries={['/tile-layout?edit=tile-kind']}><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
     expect(await screen.findByDisplayValue('3600')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: label })).toHaveAttribute('aria-checked', 'true');
+  });
+});
+
+describe('perimeter gap sides', () => {
+  const renderPage = () => render(<MemoryRouter><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+
+  it('offers side tick boxes once there is a gap and sends the ticked sides', async () => {
+    renderPage();
+    loadExample();
+    expect(screen.queryByRole('checkbox', { name: 'Left' })).not.toBeInTheDocument();
+    fireEvent.change(document.getElementById('tile-perimeter'), { target: { value: '10' } });
+    for (const side of ['Top', 'Right', 'Bottom', 'Left']) expect(screen.getByRole('checkbox', { name: side })).toBeChecked();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Top' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Bottom' }));
+    fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
+    await waitFor(() => expect(optimizeTileLayout).toHaveBeenCalledWith(expect.objectContaining({
+      joint: expect.objectContaining({ perimeterGap: '10', perimeterAdvanced: false, perimeterSides: { top: false, right: true, bottom: false, left: true } }),
+    })));
+  });
+
+  it('switches to a width per side, carrying the current gaps over, and back', async () => {
+    renderPage();
+    loadExample();
+    fireEvent.change(document.getElementById('tile-perimeter'), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Top' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Different width per side' }));
+    expect(document.getElementById('tile-perimeter')).toBeNull();
+    expect(document.getElementById('tile-perimeter-top')).toHaveValue(0);
+    expect(document.getElementById('tile-perimeter-left')).toHaveValue(10);
+    fireEvent.change(document.getElementById('tile-perimeter-left'), { target: { value: '25' } });
+    fireEvent.change(document.getElementById('tile-perimeter-right'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
+    expect(optimizeTileLayout).not.toHaveBeenCalled();
+    expect(document.getElementById('tile-perimeter-right')).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.change(document.getElementById('tile-perimeter-right'), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Same width on every side' }));
+    expect(document.getElementById('tile-perimeter')).toHaveValue(25);
+    expect(screen.getByRole('checkbox', { name: 'Top' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Left' })).toBeChecked();
+  });
+
+  it('restores uneven saved gaps in the per-side form', async () => {
+    getUserTileProjects.mockResolvedValue([{
+      id: 'tile-sides', name: 'Saved', project_group_id: null,
+      surface_data: { width: 2400, height: 1200, cutouts: [] },
+      tile_data: { width: 300, height: 600, allow_rotation: false, material_type: 'ceramic', thickness: 10 },
+      bond_data: { pattern: 'stack', offset_fraction: 0.5, joint_width: 3, perimeter_gap: 0, perimeter_top: 0, perimeter_right: 5, perimeter_bottom: 20, perimeter_left: 15 },
+      options_data: {},
+    }]);
+    render(<MemoryRouter initialEntries={['/tile-layout?edit=tile-sides']}><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+    expect(await screen.findByDisplayValue('2400')).toBeInTheDocument();
+    expect(document.getElementById('tile-perimeter-bottom')).toHaveValue(20);
+    expect(document.getElementById('tile-perimeter-left')).toHaveValue(15);
   });
 });

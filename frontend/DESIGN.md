@@ -1134,6 +1134,19 @@ They omit repeated dimensions and labels on notched pieces; the cut list and
 templates carry those details. Dense or diagonal diagrams must not let labels
 overlap or cross tile edges.
 
+A perimeter gap above 0 mm is uncovered surface, never plain margin: hatch
+only the sides that have a gap, give each of those a dashed inner edge, label
+each side with its width ("Perimeter gap 190 mm", using the surface kind's
+label; left and right read vertically) when the band is tall enough, or once
+on top when all four are equal, add a legend entry, and repeat it beside the
+joint in the header line. No gap, no marking.
+
+The gap starts as one width for every side. Once it is above 0 mm, side
+tick boxes (top, right, bottom, left, as drawn) appear under it; **Different
+width per side** swaps the single field for four required width fields and
+**Same width on every side** returns, carrying the current values across both
+ways.
+
 The live tile diagram puts the surface dimensions and matching secondary
 enlarge / PNG actions above the drawing, with a legible HTML legend below it.
 Its on-screen SVG is cropped to the surface; the downloadable image retains

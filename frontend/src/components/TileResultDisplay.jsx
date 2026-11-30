@@ -13,7 +13,7 @@ import { formatMillimetres } from '../utils/measurements';
 const mm = (n) => (Number.isFinite(n) ? Math.round(n).toLocaleString('sv-SE') : '—');
 
 const TileResultDisplay = ({
-  candidate, projectName, surfaceWidth, surfaceHeight, bondSummary, jointWidth,
+  candidate, projectName, surfaceWidth, surfaceHeight, bondSummary, jointWidth, jointLabel, perimeterText, perimeterLabel,
   openingCount = 0, minEdgeCut, tileWidth, tileHeight, wastePercent = 0, reuseOffcuts,
   unitPrice, pricing, onEditPrice,
 }) => {
@@ -30,6 +30,7 @@ const TileResultDisplay = ({
   const safeName = (projectName ? projectName : 'tile_layout').replace(/[^a-zA-Z0-9_-]/g, '_');
   const isDiagonal = candidate.min_diagonal_cut_span != null;
   const label = tileCandidateLabel(candidate.label, t, true);
+  const perimeterName = perimeterLabel || t('tileUi.perimeterGap');
   const priced = Number(unitPrice) > 0;
   const money = (value) => value.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const localizedWarnings = new Set([
@@ -96,7 +97,7 @@ const TileResultDisplay = ({
             <div className="tile-result-paper">
               <div className="tile-result-paper-head">
                 <span>{t('ui.tileSurfaceSize', { width: mm(Number(surfaceWidth)), height: mm(Number(surfaceHeight)) })}{openingCount > 0 ? ` · ${t('wallpaperUi.openingCount', { count: openingCount })}` : ''}</span>
-                <span>{bondSummary}{jointWidth != null ? ` · ${mm(Number(jointWidth))} mm ${t('tileUi.joint').toLowerCase()}` : ''}</span>
+                <span>{bondSummary}{jointWidth != null ? ` · ${mm(Number(jointWidth))} mm ${(jointLabel || t('tileUi.joint')).toLowerCase()}` : ''}{perimeterText ? ` · ${perimeterText}` : ''}</span>
               </div>
               <TileDiagram candidate={candidate} highlightedLabel={listHighlight || activeCut} onSelect={setSelectedCut} onHighlight={setHighlightedCut} alt={`${label} — ${t('ui.tileDiagramAlt')}`} showLegend={false} />
             </div>
@@ -104,6 +105,7 @@ const TileResultDisplay = ({
               <span><i className="tile-legend-full" />{t('ui.fullTile')}</span>
               <span><i className="tile-legend-notched" />{t('ui.diagramNotched')}</span>
               <span><i className="tile-legend-sliver" />{t('ui.sliver')}</span>
+              {perimeterText && <span><i className="tile-legend-perimeter" />{perimeterName}</span>}
               <span>{t('tileResultUi.diagramCaption')}</span>
             </figcaption>
           </figure>

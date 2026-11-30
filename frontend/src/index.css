@@ -1626,6 +1626,7 @@
   .tile-legend-full { background: #c5d8bd; }
   .tile-legend-notched { background: repeating-linear-gradient(135deg, #ecebe4 0 3px, #8f8d80 3px 4px); }
   .tile-legend-sliver { background: var(--card); border: 2px solid var(--revision) !important; }
+  .tile-legend-perimeter { background: repeating-linear-gradient(45deg, #ecebe4 0 5px, #b4b1a3 5px 6px); }
   .tile-layout-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
   .tile-layout-visual, .tile-cut-panel { min-width: 0; }
   .tile-cut-scroll { margin-top: 14px; }
@@ -1758,6 +1759,10 @@
   .wall-picker-tab.is-active { background: var(--accent); color: var(--accent-ink); }
   .wall-picker-letter { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid currentColor; border-radius: 50%; font-size: 12px; }
   .tile-surface-kind { display: grid; gap: 8px; margin-bottom: 18px; }
+  .tile-perimeter-sides { min-width: 0; margin: 14px 0 0; padding: 0; border: 0; }
+  .tile-perimeter-sides > legend { margin-bottom: 8px; padding: 0; }
+  .tile-perimeter-checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .tile-perimeter-mode { margin-top: 10px; }
   .plan-more-menu { position: absolute; z-index: 2; right: 0; top: calc(100% + 4px); display: grid; gap: 4px; min-width: 150px; padding: 8px; border: 1px solid var(--rule-hair); border-radius: 10px; background: var(--card); box-shadow: 0 6px 16px -10px rgba(22, 21, 15, .18); }
    .wallpaper-plan-document { display: grid; gap: 32px; }
    .wallpaper-plan-document > section, .sheet-plan-document > section, .board-plan-document > section, .tile-plan-document > section { min-width: 0; }

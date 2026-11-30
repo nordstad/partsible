@@ -1128,4 +1128,14 @@ locale.tileSurface = {
   kindLightFitting: 'Light fitting', kindVent: 'Vent', kindHatch: 'Hatch',
 };
 
+locale.tilePerimeter = {
+  asDrawn: 'Top and bottom as drawn.',
+  appliesTo: 'Applies to',
+  top: 'Top', right: 'Right', bottom: 'Bottom', left: 'Left',
+  sidesHint: 'Top and bottom as drawn. Untick a side where the tiles run tight to the edge.',
+  perSide: 'Different width per side',
+  sameWidth: 'Same width on every side',
+  sideWidth: '{{side}} (mm)',
+};
+
 export default locale;

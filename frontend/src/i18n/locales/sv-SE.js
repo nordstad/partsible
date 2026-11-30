@@ -1216,4 +1216,14 @@ locale.tileSurface = {
   kindLightFitting: 'Lampa', kindVent: 'Ventil', kindHatch: 'Lucka',
 };
 
+locale.tilePerimeter = {
+  asDrawn: 'Topp och botten som ritat.',
+  appliesTo: 'Gäller',
+  top: 'Topp', right: 'Höger', bottom: 'Botten', left: 'Vänster',
+  sidesHint: 'Topp och botten som ritat. Avmarkera en sida där plattorna går ända fram till kanten.',
+  perSide: 'Olika bredd per sida',
+  sameWidth: 'Samma bredd på alla sidor',
+  sideWidth: '{{side}} (mm)',
+};
+
 export default locale;

@@ -339,3 +339,24 @@ def test_tile_layout_diagonal_double_herringbone_bond():
         for t in candidate["tiles"]
     )
     assert candidate["min_diagonal_cut_span"] is not None
+
+
+def test_tile_joint_accepts_optional_per_side_gaps():
+    from partsible.schemas.tile import TileJointSpec
+
+    uniform = TileJointSpec(perimeter_gap=10)
+    assert uniform.side_gaps() is None
+    sided = TileJointSpec(perimeter_gap=10, perimeter_top=0, perimeter_left=25)
+    assert sided.side_gaps() == (0, 10, 10, 25)
+    with pytest.raises(ValueError):
+        TileJointSpec(perimeter_top=-1)
+    with pytest.raises(ValueError):
+        TileJointSpec(perimeter_right=201)
+
+
+def test_per_side_gaps_must_be_whole_millimetres():
+    from partsible.schemas.tile import TileLayoutRequest
+
+    payload = {**BASE_PAYLOAD, "joint": {"joint_width": 3, "perimeter_bottom": 1.5}}
+    with pytest.raises(ValueError):
+        TileLayoutRequest.model_validate(payload)

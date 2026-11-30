@@ -44,7 +44,12 @@ orientation is acceptable.
 - **Joint** is the gap between tiles, in millimetres: grout for tiles, 0 for
   click planks, or the gap or grid between ceiling panels.
 - **Perimeter gap** is expansion room at the surface edge, not grout. On a
-  floor it is called the expansion gap.
+  floor it is called the expansion gap. Once it is above 0 mm, tick the sides
+  it applies to (top and bottom as drawn); untick a side where the tiles run
+  tight to the edge, such as a countertop or a door threshold. **Different
+  width per side** sets a separate width for each side instead. The diagram
+  shows the gap as a hatched band on those sides with its width, and the header
+  line repeats it beside the joint.
 - **Stack** places tiles in a straight grid.
 - **Running** offsets each row, like brickwork. Rows run along the tile's long
   side, so planks entered lengthwise in either direction stagger their end

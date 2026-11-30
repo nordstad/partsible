@@ -6,6 +6,14 @@ import { readMillimetres } from './measurementInput';
 import { serializeStockOptions } from './sheetStock';
 import { createLocalTransport } from '../runtime/localTransport';
 import { sourceFields, partDiagramName } from './partSource';
+import { ALL_SIDES, EMPTY_SIDE_GAPS, perimeterFields } from './tilePerimeter';
+
+const tilePerimeterFields = (joint) => perimeterFields({
+  perimeterGap: joint.perimeterGap,
+  perimeterSides: joint.perimeterSides ?? ALL_SIDES,
+  perimeterAdvanced: !!joint.perimeterAdvanced,
+  perimeterSideGaps: joint.perimeterSideGaps ?? EMPTY_SIDE_GAPS,
+});
 
 /*
   Where the API lives, worked out from how you reached the app.
@@ -491,7 +499,7 @@ export const saveTileProject = async ({
         pattern: bond.pattern,
         offset_fraction: parseFloat(bond.offsetFraction),
         joint_width: readMillimetres(joint.jointWidth, 0, 50),
-        perimeter_gap: readMillimetres(joint.perimeterGap, 0, 200),
+        ...tilePerimeterFields(joint),
       },
       options_data: {
         min_edge_cut: minEdgeCut === '' || minEdgeCut === undefined ? null : readMillimetres(minEdgeCut, 0, 3000),
@@ -831,7 +839,7 @@ export const optimizeTileLayout = async ({
     },
     joint: {
       joint_width: readMillimetres(joint.jointWidth, 0, 50),
-      perimeter_gap: readMillimetres(joint.perimeterGap, 0, 200),
+      ...tilePerimeterFields(joint),
     },
     bond: {
       pattern: bond.pattern,

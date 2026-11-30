@@ -182,6 +182,11 @@ New tile saves include `surface_data.kind`: `"wall"`, `"floor"` or `"ceiling"`.
 It only changes how the page words and defaults the plan; the calculation is the
 same for every kind. Records without it are walls.
 
+The tile `joint` accepts optional `perimeter_top`, `perimeter_right`,
+`perimeter_bottom` and `perimeter_left` (whole millimetres, 0–200; top and
+bottom as drawn). A side left out uses `perimeter_gap`, so requests and saved
+`bond_data` without them keep one gap on every side.
+
 ## Products
 
 `GET /catalogue/?country=` returns the product types, the detail vocabularies

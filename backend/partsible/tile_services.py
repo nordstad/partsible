@@ -44,6 +44,7 @@ def run_tile_layout(tile_request: TileLayoutRequest) -> TileLayoutResponse:
     joint = JointSpec(
         joint_width=tile_request.joint.joint_width,
         perimeter_gap=tile_request.joint.perimeter_gap,
+        perimeter_gaps=tile_request.joint.side_gaps(),
     )
     result = solve_tile_layout(
         surface=surface,
@@ -120,7 +121,10 @@ def run_tile_layout(tile_request: TileLayoutRequest) -> TileLayoutResponse:
                 is_pareto_optimal=candidate.is_pareto_optimal,
                 warnings=list(candidate.warnings),
                 visualization=generate_tile_layout_visualization(
-                    candidate, surface, tile_request.project_name
+                    candidate,
+                    surface,
+                    tile_request.project_name,
+                    joint,
                 ),
                 piece_diagrams=diagrams,
             )

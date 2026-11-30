@@ -34,6 +34,7 @@ from partsible.tile_layout.geometry import (
 )
 from partsible.tile_layout.offcuts import match_diagonal_offcuts, match_offcuts
 from partsible.tile_layout.scoring import score_layout
+from partsible.tile_layout.solver import solve_tile_layout
 
 # ── Surface / Cutout validation ──────────────────────────────────────────
 
@@ -1335,3 +1336,51 @@ def test_diagonal_offcuts_does_not_match_a_triangle_to_itself():
 
     assert result.reused_count == 0
     assert result.tiles_to_purchase == 1
+
+
+def test_perimeter_gap_can_differ_per_side():
+    surface = Surface(width=1000, height=600)
+    joint = JointSpec(joint_width=0, perimeter_gaps=(0, 0, 0, 10))
+
+    assert joint.usable_rect(surface) == (10, 0, 990, 600)
+    placed = place_and_clip(
+        x=0,
+        y=0,
+        rotated=False,
+        tile=Tile(width=300, height=600),
+        surface=surface,
+        joint=joint,
+    )
+    assert (placed.x, placed.y, placed.width, placed.height) == pytest.approx(
+        (10, 0, 290, 600)
+    )
+
+
+def test_per_side_gaps_override_the_uniform_gap():
+    joint = JointSpec(perimeter_gap=99, perimeter_gaps=(25, 5, 40, 0))
+    assert joint.usable_rect(Surface(width=1000, height=600)) == (0, 25, 995, 535)
+
+
+def test_uniform_gap_still_applies_to_every_side():
+    joint = JointSpec(perimeter_gap=25)
+    assert joint.usable_rect(Surface(width=1000, height=600)) == (25, 25, 950, 550)
+
+
+def test_per_side_gaps_must_be_four_non_negative_values():
+    with pytest.raises(ValueError):
+        JointSpec(perimeter_gaps=(1, 2, 3))
+    with pytest.raises(ValueError):
+        JointSpec(perimeter_gaps=(1, 2, 3, -1))
+
+
+def test_flush_corner_candidate_respects_a_one_sided_gap():
+    result = solve_tile_layout(
+        Surface(width=1000, height=600),
+        Tile(width=200, height=200),
+        JointSpec(joint_width=0, perimeter_gaps=(0, 50, 0, 0)),
+        "stack",
+        candidate_count=20,
+    )
+    tiles = [t for c in result.candidates for t in c.tiles]
+    assert min(t.x for t in tiles) == pytest.approx(0)
+    assert max(t.x + t.width for t in tiles) == pytest.approx(950)

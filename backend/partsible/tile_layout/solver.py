@@ -91,11 +91,16 @@ def build_bond(pattern: str, offset_fraction: float = 0.5) -> BondGenerator:
 
 
 def _flush_offset(
-    low: bool, span: float, gap: float, tile_dim: float, pitch: float
+    low: bool,
+    span: float,
+    low_gap: float,
+    high_gap: float,
+    tile_dim: float,
+    pitch: float,
 ) -> float:
-    """The offset (mod pitch) that puts a full tile flush with the surface's
-    low edge (x=gap or y=gap) or high edge (x=span-gap or y=span-gap)."""
-    target = gap if low else (span - gap - tile_dim)
+    """The offset (mod pitch) that puts a full tile flush with the usable
+    interior's low edge (x=low_gap) or high edge (x=span-high_gap)."""
+    target = low_gap if low else (span - high_gap - tile_dim)
     return target % pitch
 
 
@@ -329,10 +334,20 @@ def _canonical_candidates(
     candidates = []
     for (low_x, low_y), label in _CORNER_LABELS.items():
         ox = _flush_offset(
-            low_x, surface.width, joint.perimeter_gap, working_tile.width, pitch_x
+            low_x,
+            surface.width,
+            joint.side_gap("left"),
+            joint.side_gap("right"),
+            working_tile.width,
+            pitch_x,
         )
         oy = _flush_offset(
-            low_y, surface.height, joint.perimeter_gap, working_tile.height, pitch_y
+            low_y,
+            surface.height,
+            joint.side_gap("top"),
+            joint.side_gap("bottom"),
+            working_tile.height,
+            pitch_y,
         )
         candidates.append((label + suffix, ox, oy))
     return candidates

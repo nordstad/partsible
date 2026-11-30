@@ -46,6 +46,12 @@ class TileSpec(BaseModel):
 class TileJointSpec(BaseModel):
     joint_width: float = 3.0
     perimeter_gap: float = 0.0
+    # Optional per-side overrides; a side left out uses perimeter_gap.
+    # Top/bottom are as drawn.
+    perimeter_top: float | None = None
+    perimeter_right: float | None = None
+    perimeter_bottom: float | None = None
+    perimeter_left: float | None = None
 
     @field_validator("joint_width")
     @classmethod
@@ -56,6 +62,25 @@ class TileJointSpec(BaseModel):
     @classmethod
     def validate_perimeter_gap(cls, v):
         return validate_numeric_input(v, 0.0, 200.0)
+
+    @field_validator(
+        "perimeter_top", "perimeter_right", "perimeter_bottom", "perimeter_left"
+    )
+    @classmethod
+    def validate_side_gap(cls, v):
+        return None if v is None else validate_numeric_input(v, 0.0, 200.0)
+
+    def side_gaps(self) -> tuple[float, float, float, float] | None:
+        """(top, right, bottom, left), or None when every side is uniform."""
+        sides = (
+            self.perimeter_top,
+            self.perimeter_right,
+            self.perimeter_bottom,
+            self.perimeter_left,
+        )
+        if all(side is None for side in sides):
+            return None
+        return tuple(self.perimeter_gap if side is None else side for side in sides)
 
 
 class TileBondSpec(BaseModel):

@@ -44,6 +44,7 @@ import { ArrowLeft, ArrowRight, Plus, Tick } from './icons';
 import { smallestCutMm } from '../utils/tileCutList';
 import { materialLabel } from '../utils/materialLabel';
 import { DEFAULT_SURFACE_KIND, normalizeSurfaceKind, surfaceKind as kindConfig, switchedDefaults } from '../utils/tileSurfaceKinds';
+import { ALL_SIDES, EMPTY_SIDE_GAPS, SIDES, effectiveGaps, perimeterFromBond, perimeterSummary } from '../utils/tilePerimeter';
 
 const mm = (n) => (Number.isFinite(n) ? Math.round(n).toLocaleString('sv-SE') : '—');
 
@@ -101,7 +102,10 @@ const validateTileInputs = (values, t, keys) => ({
   tileThickness: millimetresError(values.tileThickness, 1, Number.MAX_SAFE_INTEGER, t),
   customMaterial: values.materialType === 'custom' && isBlank(values.customMaterial) ? t('auditUi.nameRequired') : '',
   jointWidth: numberError(values.jointWidth, { min: 0, max: 50, label: t('tileUi.jointWidth'), allowZero: true, t }),
-  perimeterGap: numberError(values.perimeterGap, { min: 0, max: 200, label: t(keys.perimeterGap), allowZero: true, t }),
+  perimeterGap: values.perimeterAdvanced ? '' : numberError(values.perimeterGap, { min: 0, max: 200, label: t(keys.perimeterGap), allowZero: true, t }),
+  sideGaps: Object.fromEntries(SIDES.map((side) => [side, values.perimeterAdvanced
+    ? numberError(values.perimeterSideGaps[side], { min: 0, max: 200, label: t(`tilePerimeter.${side}`), allowZero: true, t })
+    : ''])),
   minEdgeCut: values.minEdgeCut === ''
     ? ''
     : numberError(values.minEdgeCut, { min: 0, max: 3000, label: t('tileUi.sliverThreshold'), allowZero: true, t }),
@@ -141,6 +145,10 @@ const TileOptimizer = () => {
 
   const [jointWidth, setJointWidth] = useState('3');
   const [perimeterGap, setPerimeterGap] = useState('0');
+  const [perimeterSides, setPerimeterSides] = useState({ ...ALL_SIDES });
+  const [perimeterAdvanced, setPerimeterAdvanced] = useState(false);
+  const [perimeterSideGaps, setPerimeterSideGaps] = useState({ ...EMPTY_SIDE_GAPS });
+  const perimeter = { perimeterGap, perimeterSides, perimeterAdvanced, perimeterSideGaps };
 
   const [bondPattern, setBondPattern] = useState('running');
   const [offsetFraction, setOffsetFraction] = useState('0.5');
@@ -153,13 +161,14 @@ const TileOptimizer = () => {
   const [pricingOpen, setPricingOpen] = useState(false);
 
   const [rawResult, setResult] = useState(null);
+  const perimeterLabel = t(kind.keys.perimeterGap);
   const result = useMemo(() => rawResult && ({
     ...rawResult,
     candidates: rawResult.candidates.map((candidate) => ({
-      ...candidate, visualization: localizeTileImage(candidate.visualization, t, rawResult.namedDiagram),
-      diagram_labels: tileDiagramLabels(candidate.distinct_cut_sizes, t),
+      ...candidate, visualization: localizeTileImage(candidate.visualization, t, rawResult.namedDiagram, perimeterLabel),
+      diagram_labels: tileDiagramLabels(candidate.distinct_cut_sizes, t, perimeterLabel),
     })),
-  }), [rawResult, t]);
+  }), [rawResult, t, perimeterLabel]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState('');
@@ -202,8 +211,9 @@ const TileOptimizer = () => {
 
   const inputErrors = validateTileInputs({
     surfaceWidth, surfaceHeight, cutouts, tileWidth, tileHeight, tileThickness, materialType, customMaterial,
-    jointWidth, perimeterGap, minEdgeCut, wastePercent, candidateCount, bondPattern, offsetFraction,
+    jointWidth, perimeterGap, perimeterAdvanced, perimeterSideGaps, minEdgeCut, wastePercent, candidateCount, bondPattern, offsetFraction,
   }, t, kind.keys);
+  const sideError = (side) => surfaceAttempted || !isBlank(perimeterSideGaps[side]) ? inputErrors.sideGaps[side] : '';
   const fieldError = (field, value) => surfaceAttempted || !isBlank(value) ? inputErrors[field] : '';
 
   useEffect(() => {
@@ -259,6 +269,20 @@ const TileOptimizer = () => {
     setSurfaceKind(next);
   };
 
+  const togglePerimeterMode = () => {
+    retireLayout();
+    const gaps = effectiveGaps(perimeter);
+    if (!perimeterAdvanced) {
+      setPerimeterSideGaps(Object.fromEntries(SIDES.map((side) => [side, String(gaps[side])])));
+      setPerimeterAdvanced(true);
+      return;
+    }
+    const used = SIDES.filter((side) => gaps[side] > 0);
+    if (used.length) setPerimeterGap(String(Math.max(...used.map((side) => gaps[side]))));
+    setPerimeterSides(used.length ? Object.fromEntries(SIDES.map((side) => [side, gaps[side] > 0])) : { ...ALL_SIDES });
+    setPerimeterAdvanced(false);
+  };
+
   const handleCutoutChange = (index, field, value) => {
     retireLayout();
     setCutouts(cutouts.map((c, i) => (i === index ? { ...c, [field]: value } : c)));
@@ -290,7 +314,11 @@ const TileOptimizer = () => {
     setTileThickness(project.tile_data.thickness ? String(project.tile_data.thickness) : DEFAULT_TILE_THICKNESS);
     setAllowRotation(!!project.tile_data.allow_rotation);
     setJointWidth((project.bond_data.joint_width ?? 3).toString());
-    setPerimeterGap((project.bond_data.perimeter_gap ?? 0).toString());
+    const savedPerimeter = perimeterFromBond(project.bond_data);
+    setPerimeterGap(savedPerimeter.perimeterGap);
+    setPerimeterSides(savedPerimeter.perimeterSides);
+    setPerimeterAdvanced(savedPerimeter.perimeterAdvanced);
+    setPerimeterSideGaps(savedPerimeter.perimeterSideGaps);
     setBondPattern(project.bond_data.pattern || 'stack');
     setOffsetFraction((project.bond_data.offset_fraction ?? 0.5).toString());
     const options = project.options_data || {};
@@ -333,7 +361,8 @@ const TileOptimizer = () => {
   ].filter(Boolean);
   const jointMissing = [
     isBlank(jointWidth) && t(kind.keys.joint),
-    isBlank(perimeterGap) && t(kind.keys.perimeterGap),
+    !perimeterAdvanced && isBlank(perimeterGap) && t(kind.keys.perimeterGap),
+    ...SIDES.filter((side) => perimeterAdvanced && isBlank(perimeterSideGaps[side])).map((side) => t(`tilePerimeter.${side}`)),
     bondPattern === 'running' && !(parseFloat(offsetFraction) > 0) && t('workflow.rowOffset'),
   ].filter(Boolean);
   const guardMissing = [
@@ -347,7 +376,7 @@ const TileOptimizer = () => {
   const cutoutsEmpty = cutouts.some(cutoutPristine);
   const tileWrong = !!(fieldError('tileWidth', tileWidth) || fieldError('tileHeight', tileHeight)
     || fieldError('tileThickness', tileThickness) || fieldError('customMaterial', customMaterial));
-  const jointWrong = !!(fieldError('jointWidth', jointWidth) || fieldError('perimeterGap', perimeterGap) || fieldError('offsetFraction', offsetFraction));
+  const jointWrong = !!(fieldError('jointWidth', jointWidth) || fieldError('perimeterGap', perimeterGap) || SIDES.some(sideError) || fieldError('offsetFraction', offsetFraction));
   const guardWrong = !!(fieldError('minEdgeCut', minEdgeCut) || fieldError('wastePercent', wastePercent) || fieldError('candidateCount', candidateCount));
   const hasErrors = surfaceWrong || cutoutsWrong || cutoutsEmpty || tileWrong || jointWrong || guardWrong || !materialType
     || [...surfaceMissing, ...tileMissing, ...jointMissing, ...guardMissing].length > 0;
@@ -397,7 +426,7 @@ const TileOptimizer = () => {
       const response = await optimizeTileLayout({
         surfaceWidth, surfaceHeight, cutouts,
          tile: { width: tileWidth, height: tileHeight, allowRotation, materialType: materialType === 'custom' ? customMaterial.trim() : materialType, thickness: tileThickness },
-        joint: { jointWidth, perimeterGap },
+        joint: { jointWidth, ...perimeter },
         bond: { pattern: bondPattern, offsetFraction },
         minEdgeCut, reuseOffcuts, wastePercent, candidateCount,
         projectName,
@@ -438,7 +467,7 @@ const TileOptimizer = () => {
         surfaceKind,
         surfaceWidth, surfaceHeight, cutouts,
          tile: { width: tileWidth, height: tileHeight, allowRotation, materialType: materialType === 'custom' ? customMaterial.trim() : materialType, thickness: tileThickness },
-        joint: { jointWidth, perimeterGap },
+        joint: { jointWidth, ...perimeter },
         bond: { pattern: bondPattern, offsetFraction },
         minEdgeCut, reuseOffcuts, wastePercent, candidateCount,
         candidate: selected,
@@ -619,10 +648,41 @@ const TileOptimizer = () => {
               <FormField label={t(kind.keys.joint)} unit="mm" required error={fieldError('jointWidth', jointWidth)}>
                 <input id="tile-joint-width" type="number" step="1" min="0" max="50" value={jointWidth} onChange={(e) => setField(setJointWidth)(e.target.value)} className="form-input dimension-input" />
               </FormField>
-              <FormField label={t(kind.keys.perimeterGap)} unit="mm" required error={fieldError('perimeterGap', perimeterGap)}>
-                <input id="tile-perimeter" type="number" step="1" min="0" max="200" value={perimeterGap} onChange={(e) => setField(setPerimeterGap)(e.target.value)} className="form-input dimension-input" />
-              </FormField>
+              {!perimeterAdvanced && (
+                <FormField label={t(kind.keys.perimeterGap)} unit="mm" required error={fieldError('perimeterGap', perimeterGap)}>
+                  <input id="tile-perimeter" type="number" step="1" min="0" max="200" value={perimeterGap} onChange={(e) => setField(setPerimeterGap)(e.target.value)} className="form-input dimension-input" />
+                </FormField>
+              )}
             </div>
+            {perimeterAdvanced ? (
+              <fieldset className="tile-perimeter-sides">
+                <legend className="form-label">{t(kind.keys.perimeterGap)}</legend>
+                <div className="tile-dimensions">
+                  {SIDES.map((side) => (
+                    <FormField key={side} label={t(`tilePerimeter.${side}`)} unit="mm" required error={sideError(side)}>
+                      <input id={`tile-perimeter-${side}`} type="number" step="1" min="0" max="200" value={perimeterSideGaps[side]}
+                        onChange={(e) => setField(setPerimeterSideGaps)({ ...perimeterSideGaps, [side]: e.target.value })} className="form-input dimension-input" />
+                    </FormField>
+                  ))}
+                </div>
+              </fieldset>
+            ) : Number(perimeterGap) > 0 && (
+              <fieldset className="tile-perimeter-sides">
+                <legend className="form-label">{t('tilePerimeter.appliesTo')}</legend>
+                <div className="tile-perimeter-checks">
+                  {SIDES.map((side) => (
+                    <label key={side} className="tile-checkbox">
+                      <input type="checkbox" checked={perimeterSides[side]} onChange={(e) => setField(setPerimeterSides)({ ...perimeterSides, [side]: e.target.checked })} />
+                      {t(`tilePerimeter.${side}`)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            {(perimeterAdvanced || Number(perimeterGap) > 0) && <p className="tile-field-hint synthetic">{t(perimeterAdvanced ? 'tilePerimeter.asDrawn' : 'tilePerimeter.sidesHint')}</p>}
+            <button type="button" className="btn-text tile-perimeter-mode" onClick={togglePerimeterMode}>
+              {t(perimeterAdvanced ? 'tilePerimeter.sameWidth' : 'tilePerimeter.perSide')}
+            </button>
             <p className="tile-field-hint synthetic">{t(kind.keys.gapsHint)}</p>
             <div className="tile-bond">
               <div className="flex items-end gap-3">
@@ -767,7 +827,8 @@ const TileOptimizer = () => {
           <TileLayoutCandidates result={result} selectedIndex={selectedIndex} onSelect={setSelectedIndex} minEdgeCut={minEdgeCut} />
           <p className="sr-only" role="status">{t('tileResultUi.selectionStatus', { number: selectedIndex + 1, count: selected.tiles_to_purchase_with_waste })}</p>
           <TileResultDisplay candidate={selected} projectName={projectName} surfaceWidth={surfaceWidth} surfaceHeight={surfaceHeight}
-            bondSummary={bondSummary} jointWidth={jointWidth} openingCount={cutouts.length} minEdgeCut={minEdgeCut}
+            bondSummary={bondSummary} jointWidth={jointWidth} jointLabel={t(kind.keys.joint)} perimeterText={perimeterSummary(perimeter, perimeterLabel, t, mm)} perimeterLabel={perimeterLabel}
+            openingCount={cutouts.length} minEdgeCut={minEdgeCut}
             tileWidth={tileWidth} tileHeight={tileHeight} wastePercent={wastePercent} reuseOffcuts={reuseOffcuts}
             unitPrice={unitPrice} pricing={pricingDefaults} onEditPrice={() => {
               setStep(STEP_SURFACE);

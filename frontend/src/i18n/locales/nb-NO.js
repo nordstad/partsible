@@ -1214,4 +1214,14 @@ locale.tileSurface = {
   kindLightFitting: 'Lampe', kindVent: 'Ventil', kindHatch: 'Luke',
 };
 
+locale.tilePerimeter = {
+  asDrawn: 'Topp og bunn som tegnet.',
+  appliesTo: 'Gjelder',
+  top: 'Topp', right: 'Høyre', bottom: 'Bunn', left: 'Venstre',
+  sidesHint: 'Topp og bunn som tegnet. Fjern haken der flisene går helt inntil kanten.',
+  perSide: 'Ulik bredde per side',
+  sameWidth: 'Samme bredde på alle sider',
+  sideWidth: '{{side}} (mm)',
+};
+
 export default locale;

@@ -52,3 +52,12 @@ it('localizes structured warnings once and preserves unfamiliar solver warnings'
   expect(screen.getByText('3 piece(s) are slivers; inspect the damaged edge')).toBeVisible();
   expect(screen.getByText('Inspect this unusual edge')).toBeVisible();
 });
+
+it('names the perimeter gap beside the joint and in the legend only when there is one', () => {
+  const { rerender } = render(<TileResultDisplay {...props} bondSummary="Stack" jointWidth="5" perimeterText="190 mm perimeter gap" perimeterLabel="Perimeter gap" />);
+  expect(document.querySelector('.tile-result-paper-head')).toHaveTextContent('Stack · 5 mm joint · 190 mm perimeter gap');
+  expect(document.querySelector('.tile-legend-perimeter').parentElement).toHaveTextContent('Perimeter gap');
+  rerender(<TileResultDisplay {...props} bondSummary="Stack" jointWidth="5" perimeterText="" perimeterLabel="Perimeter gap" />);
+  expect(document.querySelector('.tile-result-paper-head')).not.toHaveTextContent('perimeter');
+  expect(document.querySelector('.tile-legend-perimeter')).toBeNull();
+});
