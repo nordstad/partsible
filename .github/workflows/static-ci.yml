@@ -54,7 +54,12 @@ jobs:
 
   lite:
     # Lite as Cloudflare Pages serves it, in three browser engines.
+    name: Lite (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v7
 
@@ -81,23 +86,24 @@ jobs:
         working-directory: frontend
         run: npm run build
 
-      - name: Install browsers
+      - name: Install browser
         working-directory: frontend
-        run: npx playwright install --with-deps chromium firefox webkit
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Run Lite and shared preference checks in the browsers
         working-directory: frontend
-        run: npm run test:lite
+        run: npm run test:lite -- --project=${{ matrix.browser }}
 
       # Builds the app again with an Umami id and checks what it sends, with
       # the tracker stood in for. Chromium only: it is about our rules, not the
       # engine.
       - name: Check what Lite sends to analytics
+        if: matrix.browser == 'chromium'
         working-directory: frontend
         run: npm run test:analytics
 
       - name: Keep the built Lite
-        if: always()
+        if: ${{ always() && matrix.browser == 'chromium' }}
         uses: actions/upload-artifact@v7
         with:
           name: lite
@@ -107,7 +113,12 @@ jobs:
   runtime-parity:
     # Pyodide and native Python must give the same answers, in Node and in the
     # browsers. Native is the Python the Docker image uses.
+    name: Runtime parity (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v7
 
@@ -138,14 +149,17 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      # Node parity only needs one run. The browser suite's global setup
+      # independently prepares the runtime and bundle on every runner.
       - name: Compare Pyodide with native Python
+        if: matrix.browser == 'chromium'
         working-directory: frontend
         run: npm run test:parity
 
-      - name: Install browsers
+      - name: Install browser
         working-directory: frontend
-        run: npx playwright install --with-deps chromium firefox webkit
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Run the solver and store in the browsers
         working-directory: frontend
-        run: npm run test:runtime-browser
+        run: npm run test:runtime-browser -- --project=${{ matrix.browser }}
