@@ -108,9 +108,10 @@ const switchCountry = async (page, state, country, count) => {
   await state.waitLoad(count);
 };
 const pending = async (page, locale) => {
-  await expect(page.getByRole('status', { name: locale.ui.working })).toBeVisible();
-  await expect(page.getByRole('table')).toHaveCount(0);
-  await expect(page.getByRole('form')).toHaveCount(0);
+  const catalogue = page.getByRole('region', { name: locale.boardUi.productCatalogue, exact: true });
+  await expect(catalogue.getByRole('status', { name: locale.ui.working })).toBeVisible();
+  await expect(catalogue.getByRole('table')).toHaveCount(0);
+  await expect(catalogue.getByRole('form')).toHaveCount(0);
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: locale.catalogueAdmin.addTitle, exact: true })).toHaveCount(0);
 };
