@@ -223,7 +223,9 @@ class WallpaperPlanRequest(WallpaperSchema, MeasurementRequest):
     # "recommended" weighs rolls, lengthwise cuts and hangable piece widths,
     # which favours a full-width first strip; "even" balances the pieces at
     # both ends instead.
-    start_style: Literal["recommended", "even", "full_left", "full_right"] = "recommended"
+    start_style: Literal["recommended", "even", "full_left", "full_right"] = (
+        "recommended"
+    )
     start: StartPosition | None = None
     anchor: PatternAnchor | None = None
 

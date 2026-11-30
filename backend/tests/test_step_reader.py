@@ -236,7 +236,9 @@ def test_equal_sized_components_keep_their_names_and_cad_identity(tmp_path):
     path.write_text(_step_file(products))
     items = StepProcessor().process_step_file(str(path))
     assert len(items) == 2
-    assert [(item.name, item.quantity, item.cad_id, item.assembly_path) for item in items] == [
+    assert [
+        (item.name, item.quantity, item.cad_id, item.assembly_path) for item in items
+    ] == [
         ("Left Stretcher", 1, "Left Stretcher id", "Left Stretcher"),
         ("Right Stretcher", 1, "Right Stretcher id", "Right Stretcher"),
     ]
