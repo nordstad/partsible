@@ -246,7 +246,6 @@
   .model-file-name { overflow-wrap: anywhere; font-size: 15px; font-weight: 700; margin-bottom: 8px; }
   .model-upload .file-picker { display: inline-flex; margin: 16px; cursor: pointer; position: relative; }
   .model-notice, .model-warnings, .model-catalogue { margin-block: 20px; overflow-wrap: anywhere; }
-  .model-warnings { border: 1px solid var(--interactive-line); border-radius: 8px; padding: 16px; background: var(--ground-2); }
   .model-cutlist .sec-card-title { font-size: 17px; }
   .model-cutlist .board-readiness { margin-top: 24px; }
   .model-cutlist .sec-card-head { flex-wrap: wrap; }

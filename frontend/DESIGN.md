@@ -511,7 +511,7 @@ Optional board pricing/strategy uses `Disclosure`; stock and kerf never collapse
 
 **Approved Model batch flow — 2026-11-29:** use **Model → Cutlists → Plans →
 Save**. Cutlists owns selection, material, stock, kerf, disclosed optional prices
-and visible sheet rotation/grain guidance. The schematic lineup starts collapsed.
+and visible sheet rotation/grain guidance. The schematic lineup starts open.
 Calculate without persistence; Plans reviews one selected result at a time through
 the shared Board/Sheet inspection, purchase, pricing and export patterns.
 Source-reference tables retain names, CAD IDs and assembly paths alongside
@@ -1248,10 +1248,12 @@ planner retires completion handling and prevents an unsent plan write after
 project creation; it cannot cancel a write already sent. A secondary wallpaper-
 library failure must not imply that the completed plan save failed.
 Skipped model geometry retains its part name and a localized explanation for
-known reasons, with a safe correction hint for unrecognized reasons. Keep these
-diagnostics available even when no usable cutlists remain; replacing or removing
-the source file clears them. A geometry warning alone does not prove that an
-assembly container was intended as a physical part.
+known reasons, with a safe correction hint for unrecognized reasons. Show them
+as one collapsed `Disclosure` line ("N parts were left out"), below the parts
+lineup once cutlists are found, never as an alert box above the content. Keep
+these diagnostics available even when no usable cutlists remain; replacing or
+removing the source file clears them. A geometry warning alone does not prove
+that an assembly container was intended as a physical part.
 
 Registration and password reset explain the server's actual policy: at least
 eight Unicode characters, ASCII uppercase/lowercase, a digit and a special

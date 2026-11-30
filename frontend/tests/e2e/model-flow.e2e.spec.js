@@ -86,6 +86,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
     await page.getByRole('button', { name: locale.workflow.readModel, exact: true }).click();
     await expect(page.locator('.model-settings-grid > section')).toHaveCount(3);
     await expect(page.getByRole('region', { name: locale.modelUi.partsPreviewTitle, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: locale.modelUi.hidePartsPreview, exact: true })).toHaveAttribute('aria-expanded', 'true');
     await inspect('cutlists');
     const first = page.locator('.model-settings-grid > section').first();
     await first.getByRole('button', { name: locale.modelUi.showLengths, exact: true }).click();

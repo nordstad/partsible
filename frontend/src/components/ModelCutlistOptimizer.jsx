@@ -54,6 +54,7 @@ const ModelCutlistOptimizer = () => {
   const [file, setFile] = useState(null), [dragActive, setDragActive] = useState(false);
   const [reading, setReading] = useState(false), [error, setError] = useState('');
   const [warnings, setWarnings] = useState([]), [limitsOpen, setLimitsOpen] = useState(false);
+  const [skippedOpen, setSkippedOpen] = useState(false);
   const [groups, setGroups] = useState([]), [configs, setConfigs] = useState({});
   const [selectedIds, setSelectedIds] = useState(new Set()), [expandedIds, setExpandedIds] = useState(new Set());
   const [highlightedGroupId, setHighlightedGroupId] = useState(null), [highlightedPartKey, setHighlightedPartKey] = useState(null);
@@ -171,6 +172,7 @@ const ModelCutlistOptimizer = () => {
     setReading(false);
     retirePlans();
     setWarnings([]);
+    setSkippedOpen(false);
     setGroups([]);
     setConfigs({});
     setSelectedIds(new Set());
@@ -403,17 +405,20 @@ const ModelCutlistOptimizer = () => {
     { label: t('modelFlow.plans'), reachable: calculationStarted, summary: allCalculated ? t('modelFlow.readyReview') : t('modelFlow.waitingPlans'), locked: t('modelFlow.calculateFirst') },
     { label: t('workflow.save'), reachable: allCalculated && !calculating, summary: allSaved ? t('modelUi.savedCount', { saved: savedCount, total: selectedGroups.length }) : t('modelFlow.notSaved'), locked: t('modelFlow.calculateFirst') },
   ];
+  const skippedNote = warnings.length > 0 && <div className="model-warnings">
+    <Disclosure title={t('modelUi.skippedSummary', { count: warnings.length })} hint={t('modelUi.skippedHint')}
+      open={skippedOpen} onToggle={() => setSkippedOpen(value => !value)}>
+      <ul>{warnings.map((warning, index) => <li key={index}>{warning.name}: {t(warning.reason === 'zero_thickness' ? 'modelUi.skippedZeroThickness' : warning.reason === 'too_few_points' ? 'modelUi.skippedTooFewPoints' : 'modelUi.skippedGeometry')}</li>)}</ul>
+    </Disclosure>
+  </div>;
 
   return <CatalogPage bodyClassName="model-cutlist">
     <PlanSteps steps={steps} current={step} onSelect={navigateStep} disabled={busy} compact />
     {notice && <p className="synthetic model-notice" role="status">{notice}</p>}
-    {warnings.length > 0 && step <= 1 && <div role="alert" className="model-warnings">
-      <p>{t('modelUi.skippedParts', { count: warnings.length, names: warnings.map(warning => warning.name).join(', ') })}</p>
-      <ul>{warnings.map((warning, index) => <li key={index}>{warning.name}: {t(warning.reason === 'zero_thickness' ? 'modelUi.skippedZeroThickness' : warning.reason === 'too_few_points' ? 'modelUi.skippedTooFewPoints' : 'modelUi.skippedGeometry')}</li>)}</ul>
-    </div>}
     {step === 0 && <div className="step-view">
       <div className="step-head"><div><h1 className="step-h1">{t('workflow.uploadModel')}</h1><p className="step-lede">{t('workflow.uploadModelIntroCorrect')}</p></div></div>
       {error && <div className="alert-danger" role="alert"><h2 ref={errorHeading} tabIndex={-1}>{t('modelFlow.importFailed')}</h2><p>{error}</p></div>}
+      {skippedNote}
       <div className={`model-upload${dragActive ? ' is-dragging' : ''}`}
         onDragOver={event => { event.preventDefault(); setDragActive(true); }}
         onDragLeave={() => setDragActive(false)}
@@ -443,6 +448,7 @@ const ModelCutlistOptimizer = () => {
       <Suspense fallback={<p role="status">{t('modelUi.partsPreviewLoading')}</p>}>
         <ModelPartsPreview groups={groups} selectedIds={selectedIds} highlightedGroupId={highlightedGroupId} highlightedPartKey={highlightedPartKey} />
       </Suspense>
+      {skippedNote}
       <div className="model-catalogue"><CatalogueChoice kind={groups.some(group => group.kind === 'board') ? 'board' : 'sheet'} /></div>
       <div className="model-settings-grid">{groups.map(group => {
         const config = configs[group.id], label = labelOf(group), included = selectedIds.has(group.id);

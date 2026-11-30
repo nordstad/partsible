@@ -164,6 +164,8 @@ it.each(['zero_thickness', 'too_few_points', 'other'])('explains skipped geometr
   chooseFile(view.container);
   fireEvent.click(screen.getByRole('button', { name: 'Read the model' }));
   await screen.findByText(/No board or sheet parts found/);
+  expect(screen.queryByText(/Flat face:/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /1 part was left out/ }));
   expect(screen.getByText(/Flat face:/)).toBeInTheDocument();
   expect(document.body.textContent).not.toContain(reason);
   fireEvent.click(screen.getByRole('button', { name: 'Remove file' }));

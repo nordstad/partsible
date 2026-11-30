@@ -32,7 +32,7 @@ const ModelPartsPreview = ({ groups, selectedIds, highlightedGroupId, highlighte
   const { t } = useTranslation();
   const hostRef = useRef(null);
   const meshesRef = useRef([]);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [viewNavigator, setViewNavigator] = useState(null);
   const layout = useMemo(() => layoutModelParts(groups), [groups]);
