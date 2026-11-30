@@ -1,8 +1,8 @@
 const locale = {
   adminUi: {
-    title: 'Administration', intro: 'Hantera åtkomst och produktkatalogen på den här instansen.',
-    catalogueIntro: 'Hantera produkterna som är tillgängliga i dina planerare.',
-    products: 'Produkter', catalogueHelp: 'Ändringar sparas bara på den här instansen. Inbyggda produkter kan återställas.',
+    title: 'Administration', intro: 'Hantera användare och deras åtkomst till den här instansen.', refreshUsers: 'Uppdatera användarlistan',
+    
+    products: 'Produkter', catalogueHelp: 'Ändringar här påverkar katalogen för alla på den här instansen. Inbyggda produkter kan återställas.',
     catalogueHelp_lite: 'Ändringar sparas bara i den här webbläsaren. Inbyggda produkter kan återställas.',
     usingCatalogue: 'Använder för närvarande {{country}}', manageAccess: 'Hantera åtkomst', moreActions: 'Fler åtgärder',
     you: 'Du', selfHelp: 'Du kan inte ta bort din egen administratörsåtkomst, inaktivera eller ta bort ditt eget konto.',
@@ -203,6 +203,7 @@ const locale = {
     batch: 'Batch {{value}}', straight: 'Rak mönsterpassning', half_drop: 'Halvförskjuten mönsterpassning',
   },
   recoveryUi: {
+    libraryUnavailable: 'Det gick inte att läsa in dina sparade planer.',
     retry: 'Försök igen',
     loadFailed: 'Planen kunde inte läsas in. Den kan fortfarande vara sparad. Försök igen.',
     access: 'Planen kunde inte öppnas. Kontrollera att du är inloggad på rätt konto och försök igen.',
@@ -284,10 +285,14 @@ const locale = {
   },
   settings: {
     title: 'Standardvärden',
-    boardLengths: 'Standardlängder för brädor, mm',
-    boardLengthsPlaceholder: '3000, 3600, 5000',
-    boardLengthsHelp: 'Kommaseparerade, fylls i automatiskt på /cutting',
-    sawBladeWidth: 'Standardbredd för sågspår, mm',
+    boardLengths: 'Lagerlängder',
+    purchasing: 'Inköp',
+    region: 'Språk och katalog',
+    sawBladeWidth: 'Sågspår för virke (mm)',
+    sheetKerf: 'Sågspår för skivor (mm)',
+    sheetKerfHelp: 'Lämna tomt för att använda 3 mm i nya skivplaner.',
+    sheetSizes: 'Föredragna skivformat',
+    sheetSizesHelp: 'Utan egna format använder nya planer 1200 × 2500 mm. Modellens kaplistor använder det första formatet.',
     currency: 'Standardvaluta',
     vatRate: 'Momssats, %',
     pricesIncludeVat: 'Priser inkluderar moms',
@@ -297,7 +302,7 @@ const locale = {
     loadError: 'Det gick inte att läsa inställningarna: {{message}}',
     retryLoad: 'Försök läsa in inställningarna igen',
     saveError: 'Det gick inte att spara inställningarna: {{message}}',
-    catalogueCountry: 'Produktkatalog',
+    catalogueCountry: 'Katalog för mina planer',
     catalogueCountryHelp: 'Vilket lands standardmått för virke och skivor Partsible föreslår. Automatiskt följer ditt språk.',
   },
   access: {
@@ -331,6 +336,7 @@ const locale = {
     haveAccount: 'Har du redan ett konto?',
   },
   help: {
+    saveFailText_lite: 'Kontrollera meddelandet när du sparar. Lite lagrar planer i den här webbläsaren på den här enheten. Om webbläsardata har rensats kan du återställa en exporterad säkerhetskopia från Projekt.',
     fewestSheets: 'Skivoptimeraren försöker placera delarna på så få skivor som möjligt.',
     sheetPlacement: 'Varje skivdiagram visar var delarna placeras och kapas. Koordinaterna mäts från det övre vänstra hörnet.',
     turnedParts: 'En streckad kontur markerar en del som roterats 90° för att få plats. Stäng av rotation om fiberriktningen eller mönstret måste följa en bestämd riktning.',
@@ -466,6 +472,10 @@ const locale = {
     deleteUserConfirm: 'Ta bort användaren "{{email}}"? Detta kan inte ångras.',
     cancel: 'Avbryt', delete: 'Ta bort', project: 'Projekt', notInProject: 'Inget projekt', newProject: 'Nytt projekt…', defaultProjectName: 'Mina planer', load: 'Ladda', close: 'Stäng', name: 'Namn', parts: 'Delar', actions: 'Åtgärder', board: 'bräda', boards: 'brädor', length: 'längd', lengths: 'längder', stock: 'Råmaterial', materialBought: 'Inköpt material', offcut: 'Restbit', efficiency: 'Utnyttjande', cost: 'Kostnad', saveAs: 'Spara som', createNewPlan: 'Skapa ny plan', updateExistingPlan: 'Uppdatera befintlig plan', openDashboard: 'Öppna Mina projekt', pricePlan: 'Prissätt den här planen', applyChangedPrices: 'Tillämpa ändrade priser', priceAgain: 'Prissätt planen igen', total: 'Totalt', before: 'Före', now: 'Nu', change: 'Ändring', users: 'Användare', active: 'Aktiva', admins: 'Administratörer', status: 'Status', role: 'Roll', created: 'Skapad', inactive: 'Inaktiv', user: 'Användare', resetPasscode: 'Återställ lösenord', noUsers: 'Inga användare ännu.', fullTiles: 'Hela plattor', cutTiles: 'Kapade plattor', used: 'Använt', cutList: 'Kaplista', straightCut: 'Rak kapning', noCutNeeded: 'Ingen kapning behövs', viewCut: 'Visa kapning {{label}}', howToCut: 'Så här kapar du:', noDiagramSaved: 'Inget diagram sparat', pieceMeta: 'Del {{label}} – {{width}}×{{height}} mm platta', finalSize: 'Slutlig storlek: {{width}}×{{height}} mm', edges: 'Kanter', kind: 'Typ', fromOffcut: 'Från restbit', sliver: 'smal bit', sliverCount: '{{count}} smala bitar', openingDiagram: 'Kapa runt en öppning – se diagrammet', cutListDescription: 'Storlekarna är delarna när de lämnar sågen, i millimeter – ingen fog eller kantspalt tillagd. Varje rads färg motsvarar plattorna i diagrammet.', notchedDescription: '"Kapa runt en öppning" betyder att delen har ett urtag: öppna "Visa kapning" för att se dess exakta storlek och placering.', reusedDescription: 'Från restbit anger antalet delar som görs av en annan plattas restmaterial i stället för en ny platta.', diagonalDescription: 'Diagonala rader visar polygonens kantmått; Visa kapning visar hela plattan, spillet och sågspåret.' },
   projectUi: {
+    manageProject: 'Hantera projekt',
+    printExport: 'Utskrift / export',
+    printShopping: 'Skriv ut inköpslistan',
+    selectionScope: 'Urvalet gäller plandokumenten. Inköpslistan och CSV-filen omfattar allt material i projektet. Skriv ut projekt tar med allt material och de valda planerna.',
     badgeQuick: 'Snabb', badgeSpecified: 'Specificerad', badgePriced: 'Prissatt', planStatus: 'Planens detaljnivå', whatMissing: 'Lägg till saknade detaljer eller priser', addDetails: 'Lägg till detaljer', addOptionalPrices: 'Lägg till valfria priser', exportCsv: 'CSV',
     andPlansInIt_one: 'och {{count}} plan i det',
     andPlansInIt_other: 'och de {{count}} planerna i det',
@@ -492,7 +502,7 @@ const locale = {
   tileUi: {
     sliverSummary_one: 'Minsta kantbredd {{value}} · {{waste}} % reserv för skador · {{count}} förslag',
     sliverSummary_other: 'Minsta kantbredd {{value}} · {{waste}} % reserv för skador · {{count}} förslag',
-    surfaceWidth: 'Ytans bredd', surfaceHeight: 'Ytans höjd', tileWidth: 'Plattans bredd', tileHeight: 'Plattans höjd', jointWidth: 'Fogbredd', perimeterGap: 'Kantavstånd', sliverThreshold: 'Minsta bredd på kantbitar', breakageAllowance: 'Reserv för skadade plattor', candidateCount: 'Antal förslag', openingFromTop: 'Från överkant', openingPositionHint: 'Positionen mäts från ytans övre vänstra hörn till öppningens övre vänstra hörn.', numberRequired: '{{label}} måste vara ett tal', greaterThan: '{{label}} måste vara större än {{min}}', cannotExceed: '{{label}} får inte överstiga {{max}}', xMinimum: 'x måste vara 0 eller större', yMinimum: 'y måste vara 0 eller större', positiveWidth: 'Bredden måste vara ett positivt tal', positiveHeight: 'Höjden måste vara ett positivt tal', rightEdge: 'Går förbi ytans högra kant', topEdge: 'Går förbi ytans övre kant', measureSurface: 'Mät den faktiska väggen eller golvet – rutnätets start beror på det.', tileRange: '10–3000 mm på varje sida.', jointBondHint: 'Fogbredden och hur varje rad förskjuts från den förra', joint: 'Fog', bondPattern: 'Förband', rowOffsetUnit: '% av plattans bredd', stack: 'Rak sättning - rakt rutnät', running: 'Förskjuten sättning - förskjutna rader', diagonal: 'Diagonal - plattor roterade 45°', herringbone: 'Fiskben - plattor i rät vinkel', diagonalHerringbone: 'Diagonalt fiskben - mönstret roterat 45°', doubleHerringbone: 'Dubbelt fiskben - parvisa plattor', diagonalDoubleHerringbone: 'Dubbelt diagonalt fiskben - parvisa plattor, mönstret roterat 45°', herringboneHint: 'Plattorna möts i rät vinkel och bildar ett fiskbensmönster. Ingen radförskjutning behövs.', diagonalHint: 'Varje platta roteras 45° i förhållande till ytans kanter. Ingen radförskjutning behövs.', diagonalHerringboneHint: 'Hela fiskbensmönstret roteras 45°. Ingen radförskjutning behövs.', doubleHerringboneHint: 'Varje arm i fiskbensmönstret består av två plattor sida vid sida. Ingen radförskjutning behövs.', diagonalDoubleHerringboneHint: 'Hela det dubbla fiskbensmönstret roteras 45°. Ingen radförskjutning behövs.', defaultBondHint: '50 % är ett vanligt tegelmönster; 33 % är en tredjedelsförskjutning. Kantavståndet är expansionsutrymme mot väggen, inte fog.', off: 'av', thresholdUnit: 'mm – en kapad bit som är smalare än detta markeras', ruleOfThumb: 'En vanlig tumregel är en tredjedel av plattans egen bredd.', extraTiles: '% extra plattor för skador och misstag', reuseHint: 'En restbit från en platta kan passa på en annan plats i layouten och minska antalet hela plattor du behöver köpa.', fixFields: 'Rätta de markerade fälten innan du beräknar layouten.', pickLayout: 'Välj en layout', tilesToBuy: 'plattor att köpa', fullTiles: 'Hela plattor', cutTiles: 'Kapade plattor', used: 'Använt', changeSurface: 'Ändra ytan', nameIt: 'Ge den ett namn', layoutSaved: 'Layout sparad', saveLayout: 'Spara denna layout', saveAs: 'Spara som', createPlan: 'Skapa ny plan', updatePlan: 'Uppdatera befintlig plan', planToUpdate: 'Plan att uppdatera', planName: 'Plannamn', planPlaceholder: 'Köksstänkskydd', openDashboard: 'Öppna Mina projekt', loadSaved: 'Ladda sparad plan', savedPlans: 'DINA SPARADE PLANER', nothingSaved: 'Inget sparat ännu. Beräkna en layout, ge den ett namn och tryck på Spara layout.', name: 'Namn', surface: 'Yta', actions: 'Åtgärder', load: 'Ladda', renameDelete: 'Byt namn eller ta bort en sparad plan från din instrumentpanel.' },
+    tileWidth: 'Plattans bredd', tileHeight: 'Plattans höjd', jointWidth: 'Fogbredd', perimeterGap: 'Kantavstånd', sliverThreshold: 'Minsta bredd på kantbitar', breakageAllowance: 'Reserv för skadade plattor', candidateCount: 'Antal förslag', openingFromTop: 'Från överkant', openingPositionHint: 'Positionen mäts från ytans övre vänstra hörn till öppningens övre vänstra hörn.', numberRequired: '{{label}} måste vara ett tal', greaterThan: '{{label}} måste vara större än {{min}}', cannotExceed: '{{label}} får inte överstiga {{max}}', xMinimum: 'x måste vara 0 eller större', yMinimum: 'y måste vara 0 eller större', positiveWidth: 'Bredden måste vara ett positivt tal', positiveHeight: 'Höjden måste vara ett positivt tal', rightEdge: 'Går förbi ytans högra kant', topEdge: 'Går förbi ytans övre kant', measureSurface: 'Mät den faktiska väggen eller golvet – rutnätets start beror på det.', tileRange: '10–3000 mm på varje sida.', jointBondHint: 'Fogbredden och hur varje rad förskjuts från den förra', joint: 'Fog', bondPattern: 'Förband', rowOffsetUnit: '% av plattans bredd', stack: 'Rak sättning - rakt rutnät', running: 'Förskjuten sättning - förskjutna rader', diagonal: 'Diagonal - plattor roterade 45°', herringbone: 'Fiskben - plattor i rät vinkel', diagonalHerringbone: 'Diagonalt fiskben - mönstret roterat 45°', doubleHerringbone: 'Dubbelt fiskben - parvisa plattor', diagonalDoubleHerringbone: 'Dubbelt diagonalt fiskben - parvisa plattor, mönstret roterat 45°', herringboneHint: 'Plattorna möts i rät vinkel och bildar ett fiskbensmönster. Ingen radförskjutning behövs.', diagonalHint: 'Varje platta roteras 45° i förhållande till ytans kanter. Ingen radförskjutning behövs.', diagonalHerringboneHint: 'Hela fiskbensmönstret roteras 45°. Ingen radförskjutning behövs.', doubleHerringboneHint: 'Varje arm i fiskbensmönstret består av två plattor sida vid sida. Ingen radförskjutning behövs.', diagonalDoubleHerringboneHint: 'Hela det dubbla fiskbensmönstret roteras 45°. Ingen radförskjutning behövs.', defaultBondHint: '50 % är ett vanligt tegelmönster; 33 % är en tredjedelsförskjutning. Kantavståndet är expansionsutrymme mot väggen, inte fog.', off: 'av', thresholdUnit: 'mm – en kapad bit som är smalare än detta markeras', ruleOfThumb: 'En vanlig tumregel är en tredjedel av plattans egen bredd.', extraTiles: '% extra plattor för skador och misstag', reuseHint: 'En restbit från en platta kan passa på en annan plats i layouten och minska antalet hela plattor du behöver köpa.', fixFields: 'Rätta de markerade fälten innan du beräknar layouten.', pickLayout: 'Välj en layout', tilesToBuy: 'plattor att köpa', fullTiles: 'Hela plattor', cutTiles: 'Kapade plattor', used: 'Använt', changeSurface: 'Ändra ytan', nameIt: 'Ge den ett namn', layoutSaved: 'Layout sparad', saveLayout: 'Spara denna layout', saveAs: 'Spara som', createPlan: 'Skapa ny plan', updatePlan: 'Uppdatera befintlig plan', planToUpdate: 'Plan att uppdatera', planName: 'Plannamn', planPlaceholder: 'Köksstänkskydd', openDashboard: 'Öppna Mina projekt', loadSaved: 'Ladda sparad plan', savedPlans: 'DINA SPARADE PLANER', nothingSaved: 'Inget sparat ännu. Beräkna en layout, ge den ett namn och tryck på Spara layout.', name: 'Namn', surface: 'Yta', actions: 'Åtgärder', load: 'Ladda', renameDelete: 'Byt namn eller ta bort en sparad plan från din instrumentpanel.' },
   modelUi: {
     skippedZeroThickness: 'Ingen mätbar tjocklek. Exportera delen som en solid i stället för en yta eller skiss.',
     skippedTooFewPoints: 'För lite geometri för att mäta en solid. Konstruktionsgeometri eller en sammanställningsbehållare behöver inte vara en kapdel; kontrollera att alla avsedda solider exporterades.',
@@ -655,7 +665,7 @@ Object.assign(locale, {
     genericPrompt: "Inget land är valt, så inga standardmått för virke visas. Välj ett:", genericSheetPrompt: "Inget land är valt, så inga standardmått för skivor visas. Välj ett:", otherCountry: "Ett annat land?", requestCountry: "Be om det",
   },
   catalogueAdmin: {
-    tab: { users: "Användare", catalogue: "Katalog" },
+    tab: { users: "Användare" },
     intro: "Produktkatalogen som den här instansen visar ({{country}}). Ändringar sparas bara på den här instansen; den inbyggda datan ändras aldrig, och dolda eller ändrade inbyggda poster kan återställas.", intro_lite: "Produktkatalogen som Lite visar ({{country}}). Ändringar här sparas bara i den här webbläsaren; de inbyggda uppgifterna ändras aldrig, och dolda eller ändrade inbyggda poster kan återställas.",
     genericCountry: "generisk",
     search: "Sök produkter",
@@ -1059,6 +1069,7 @@ Object.assign(locale, {
     fillToPlan: "Fyll i {{fields}} för att planera skivkapningen.",
   },
   tileForm: {
+    openingNumber: 'Öppning {{number}}',
     enterDetails: "Ange uppgifter om ytan och plattorna",
     exampleHint: "Fyller i en exempelyta på 2400 × 1200 mm och plattor på 300 × 600 mm. Öppningar och övriga inställningar ändras inte.",
     pricesTitle: "Plattpris",
@@ -1081,9 +1092,6 @@ Object.assign(locale, {
     priced: "Prissatt",
   },
   lite: {
-    catalogue: {
-      title: "Produktkatalog",
-    },
     backup: {
       title: "Säkerhetskopia",
       intro: "Dina projekt sparas bara i den här webbläsaren på den här enheten. Exportera en säkerhetskopia för att hålla dem säkra, eller för att flytta dem till en annan webbläsare.",
@@ -1193,6 +1201,39 @@ Object.assign(locale.wallpaperUi, {
   backendClosureGap: "Väggarna lämnar en öppning på {{gap}} mm där den sista väggen ska möta den första. Kontrollera väggmåtten innan du beställer.",
 });
 
-Object.assign(locale.modelUi, { skippedParts: 'De här delarna kunde inte mätas och finns inte med i den här listan: {{names}}.' });
+Object.assign(locale.modelUi, { skippedSummary_one: '{{count}} del utelämnades', skippedSummary_other: '{{count}} delar utelämnades', skippedHint: 'Kunde inte mätas' });
+
+locale.tileSurface = {
+  legend: 'Vad ska täckas?',
+  wall: 'Vägg', floor: 'Golv', ceiling: 'Tak',
+  length: 'Längd', width: 'Bredd',
+  measureFloor: 'Mät golvet från vägg till vägg – rutnätets start beror på det.',
+  measureCeiling: 'Mät taket från vägg till vägg – rutnätets start beror på det.',
+  fromTopAsDrawn: 'Från övre kant (som ritat)',
+  openingsHintFloor: 'Golvbrunnar, pelare, fasta skåp, en eldstadsplatta',
+  openingsHintCeiling: 'Lampor, ventiler, luckor, pelare',
+  expansionGap: 'Rörelsemån mot väggarna',
+  jointGrid: 'Fog / skena',
+  gapsHintFloor: 'Fog: fogmassa för plattor, 0 för klickgolv. Rörelsemån: plats för golvet att röra sig vid väggarna.',
+  gapsHintCeiling: 'Fog: mellanrummet eller skenan mellan skivorna. Kantavstånd: plats vid väggarna, till exempel för en kantlist.',
+  exampleHintFloor: 'Fyller i ett exempelgolv på 4200 × 3100 mm och brädor på 1200 × 190 mm. Öppningar och övriga inställningar ändras inte.',
+  exampleHintCeiling: 'Fyller i ett exempeltak på 3600 × 2400 mm och skivor på 1200 × 600 mm. Öppningar och övriga inställningar ändras inte.',
+  materialWood: 'Trä / parkett', materialLaminate: 'Laminat', materialVinyl: 'Vinyl',
+  materialCeilingPanel: 'Takplatta', materialWoodPanel: 'Träpanel', materialPlasterboard: 'Gipsskiva',
+  kindFloorDrain: 'Golvbrunn', kindColumn: 'Pelare', kindFixedCabinet: 'Fast skåp eller köksö', kindHearth: 'Eldstadsplatta',
+  kindLightFitting: 'Lampa', kindVent: 'Ventil', kindHatch: 'Lucka',
+};
+
+locale.tilePerimeter = {
+  asDrawn: 'Topp och botten som ritat.',
+  appliesTo: 'Gäller',
+  top: 'Topp', right: 'Höger', bottom: 'Botten', left: 'Vänster',
+  sidesHint: 'Topp och botten som ritat. Avmarkera en sida där plattorna går ända fram till kanten.',
+  perSide: 'Olika bredd per sida',
+  sameWidth: 'Samma bredd på alla sidor',
+  sideWidth: '{{side}} (mm)',
+};
+
+Object.assign(locale.common, { settings: 'Inställningar' });
 
 export default locale;

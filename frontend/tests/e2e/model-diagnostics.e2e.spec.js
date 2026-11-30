@@ -59,7 +59,11 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
   for (const dark of [false, true]) {
     test(`skipped model geometry explains causes: ${language}, ${dark ? 'dark' : 'light'}`, async ({ page }) => {
       const state = await setup(page, language, locale, dark);
-      const warning = page.getByRole('alert');
+      await expect(page.getByRole('alert')).toHaveCount(0);
+      const toggle = page.getByRole('button', { name: new RegExp(locale.modelUi.skippedSummary_other.replace('{{count}}', '3')) });
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await toggle.click();
+      const warning = page.locator('.model-warnings');
       for (const key of ['skippedZeroThickness', 'skippedTooFewPoints', 'skippedGeometry']) {
         await expect(warning).toContainText(locale.modelUi[key]);
       }

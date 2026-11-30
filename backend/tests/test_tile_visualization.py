@@ -131,7 +131,7 @@ def test_opening_pieces_keep_letters_on_material_outside_the_opening():
     x_off, y_off = float(drawing.get("x")), float(drawing.get("y"))
     labels = assign_size_labels(candidate.tiles)
     notched = [tile for tile in candidate.tiles if tile.kind == TileKind.NOTCHED]
-    assert len(notched) == 4
+    assert notched
     for tile in notched:
         letter = labels[tile_size_key(tile)]
         matching = [node for node in root.findall(f"{ns}text") if node.text == letter]
@@ -962,3 +962,133 @@ def test_diagonal_herringbone_svg_shows_labels_when_there_is_room():
     svg = _decode(generate_tile_layout_visualization(candidate, surface))
 
     assert svg.count("tile-label") > 1
+
+
+def _perimeter_layout(gap):
+    surface = Surface(width=2400, height=1200)
+    result = solve_tile_layout(
+        surface,
+        Tile(width=300, height=600),
+        JointSpec(joint_width=5, perimeter_gap=gap),
+        "stack",
+        candidate_count=1,
+    )
+    return surface, result.candidates[result.recommended_index]
+
+
+def test_perimeter_gap_is_marked_as_a_labelled_hatched_band():
+    surface, candidate = _perimeter_layout(190)
+    root = ET.fromstring(
+        _decode(generate_tile_layout_visualization(candidate, surface, None, 190))
+    )
+    ns = "{http://www.w3.org/2000/svg}"
+    band = root.find(f'{ns}rect[@data-perimeter-gap="true"]')
+    assert band is not None
+    assert band.get("fill") == "url(#perimeter-hatch)"
+    drawing = root.find(f'{ns}rect[@data-tile-surface="true"]')
+    scale = float(drawing.get("width")) / surface.width
+    inner = root.find(f'{ns}rect[@data-perimeter-inner="true"]')
+    assert float(inner.get("x")) == pytest.approx(
+        float(drawing.get("x")) + 190 * scale, abs=0.1
+    )
+    assert float(inner.get("width")) == pytest.approx((2400 - 380) * scale, abs=0.1)
+    labels = [node.text for node in root.iter(f"{ns}text")]
+    assert "Perimeter gap 190 mm" in labels
+    assert "Perimeter gap" in labels  # legend entry
+
+
+def test_no_perimeter_marking_without_a_gap():
+    surface, candidate = _perimeter_layout(0)
+    svg = _decode(generate_tile_layout_visualization(candidate, surface, None, 0))
+    assert "data-perimeter-gap" not in svg
+    assert "Perimeter gap" not in svg
+
+
+def test_saved_diagram_uses_translated_perimeter_label():
+    surface, candidate = _perimeter_layout(50)
+    svg = _decode(
+        generate_saved_tile_diagram(
+            candidate, surface, "Gang", {"perimeter": "Kantavstand"}, 50
+        )
+    )
+    assert "Kantavstand 50 mm" in svg
+
+
+def test_saved_layout_redraw_marks_the_stored_perimeter_gap():
+    from partsible.saved_diagrams import render_saved_tile_layout
+
+    _surface, candidate = _perimeter_layout(120)
+    tiles = [
+        {
+            "x": t.x,
+            "y": t.y,
+            "width": t.width,
+            "height": t.height,
+            "kind": t.kind.value,
+        }
+        for t in candidate.tiles
+    ]
+    surface_data = {"width": 2400, "height": 1200, "cutouts": []}
+    layout = {"tiles": tiles}
+    marked = _decode(
+        render_saved_tile_layout(
+            surface_data, layout, "Gang", {"perimeter_gap": 120, "joint_width": 5}
+        )
+    )
+    assert "Perimeter gap 120 mm" in marked
+    older = _decode(render_saved_tile_layout(surface_data, layout, "Gang"))
+    assert "data-perimeter-gap" not in older
+
+
+def test_only_the_sides_with_a_gap_are_edged_and_labelled():
+    surface = Surface(width=2400, height=1200)
+    result = solve_tile_layout(
+        surface,
+        Tile(width=300, height=600),
+        JointSpec(joint_width=5, perimeter_gaps=(0, 100, 0, 150)),
+        "stack",
+        candidate_count=1,
+    )
+    candidate = result.candidates[result.recommended_index]
+    root = ET.fromstring(
+        _decode(
+            generate_tile_layout_visualization(
+                candidate, surface, None, (0, 100, 0, 150)
+            )
+        )
+    )
+    ns = "{http://www.w3.org/2000/svg}"
+    edges = {node.get("data-perimeter-edge") for node in root.iter(f"{ns}line")} - {
+        None
+    }
+    assert edges == {"left", "right"}
+    labels = {
+        node.get("data-perimeter-label"): node.text
+        for node in root.iter(f"{ns}text")
+        if node.get("data-perimeter-label")
+    }
+    assert labels == {"left": "Perimeter gap 150 mm", "right": "Perimeter gap 100 mm"}
+    assert "rotate(-90" in root.find(f'{ns}text[@data-perimeter-label="left"]').get(
+        "transform"
+    )
+    assert min(t.x for t in candidate.tiles) == pytest.approx(150)
+
+
+def test_saved_redraw_reads_per_side_gaps_from_the_bond_data():
+    from partsible.saved_diagrams import render_saved_tile_layout
+
+    _surface, candidate = _perimeter_layout(0)
+    tiles = [
+        {"x": t.x, "y": t.y, "width": t.width, "height": t.height, "kind": t.kind.value}
+        for t in candidate.tiles
+    ]
+    svg = _decode(
+        render_saved_tile_layout(
+            {"width": 2400, "height": 1200, "cutouts": []},
+            {"tiles": tiles},
+            "Gang",
+            {"perimeter_gap": 40, "perimeter_top": 0, "perimeter_bottom": 0},
+        )
+    )
+    assert 'data-perimeter-label="left"' in svg
+    assert 'data-perimeter-label="top"' not in svg

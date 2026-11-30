@@ -216,7 +216,7 @@ it('moves a plan to another project from its accessible menu', async () => {
 it('confirms deletion of a project on the project detail route', async () => {
   renderDetail();
 
-  await screen.findByText(group.name);
+  fireEvent.click(await screen.findByRole('button', { name: 'Manage project' }));
   fireEvent.click(screen.getByRole('button', { name: 'Delete project' }));
   const dialog = await screen.findByRole('alertdialog');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete', exact: true }));
@@ -224,13 +224,14 @@ it('confirms deletion of a project on the project detail route', async () => {
   await waitFor(() => expect(deleteProjectGroup).toHaveBeenCalledWith(group.id));
 });
 
-it('prints a plan from the project detail route', async () => {
+it('prints the cut schedule from the project row without a diagram', async () => {
+  getUserProjects.mockResolvedValue([{ ...plan, has_svg_image: false }]);
   renderDetail();
 
   fireEvent.click(await screen.findByRole('button', { name: 'Print', exact: true }));
 
   await waitFor(() => expect(printProjectPlans).toHaveBeenCalled());
-  expect(printProjectPlans.mock.calls.at(-1)[0].plans).toHaveLength(1);
+  expect(printProjectPlans.mock.calls.at(-1)[0].plans[0].bodyHtml).toContain('Board 1 · 300 mm');
 });
 
 it('routes a saved plan to its optimizer for modification', async () => {
@@ -283,7 +284,8 @@ it('prints only the selected plans', async () => {
 
   fireEvent.click(await screen.findByRole('checkbox', { name: 'Select plan "Cut list"' }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Select plan "Second cut list"' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Print diagrams (2)' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Print / export' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Print selected (2)' }));
 
   await waitFor(() => expect(printProjectPlans).toHaveBeenCalled());
   expect(printProjectPlans.mock.calls.at(-1)[0].plans).toHaveLength(2);
@@ -297,19 +299,21 @@ it('lets no-image wallpaper documents be selected and cleared like other printab
   renderDetail();
   const checkbox = await screen.findByRole('checkbox', { name: 'Select plan "Second cut list"' });
   expect(checkbox).toBeEnabled();
+  fireEvent.click(await screen.findByRole('button', { name: 'Print / export' }));
   fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
   expect(checkbox).toBeChecked();
   fireEvent.click(checkbox);
   expect(checkbox).not.toBeChecked();
-  expect(screen.getByRole('button', { name: 'Print diagram (1)' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Print selected (1)' })).toBeEnabled();
   fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
-  expect(screen.getByRole('button', { name: 'Print diagrams (0)' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Print selected (0)' })).toBeDisabled();
 });
 
 it('prints the selected shopping list', async () => {
   renderDetail();
 
-  fireEvent.click(await screen.findByRole('button', { name: 'What to buy' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Print / export' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Print shopping list' }));
 
   await waitFor(() => expect(printProjectPlans).toHaveBeenCalled());
   const printArgs = printProjectPlans.mock.calls.at(-1)[0];
@@ -320,6 +324,7 @@ it('prints the selected shopping list', async () => {
 it('prints the shopping list before the selected diagrams for a project print', async () => {
   renderDetail();
 
+  fireEvent.click(await screen.findByRole('button', { name: 'Print / export' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Print project' }));
 
   await waitFor(() => expect(printProjectPlans).toHaveBeenCalled());
@@ -363,7 +368,8 @@ it('switches between the project browser views', async () => {
   renderDetail();
 
   expect(await screen.findByRole('button', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
-  expect(screen.queryByRole('button', { name: /Print diagrams/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Print / export' }));
+  expect(screen.queryByRole('button', { name: /Print selected/ })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Select all' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Clear selection' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Shopping list' }));
@@ -393,7 +399,7 @@ it('falls back to a neutral label when a saved plan has the placeholder material
 it('edits the project spare margin without closing the editor, and saves only the changed margin', async () => {
   renderDetail();
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Rename Lab' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Manage project' }));
   const margin = screen.getByLabelText('Default spare margin, %');
   fireEvent.change(margin, { target: { value: '20' } });
   expect(screen.getByLabelText('Default spare margin, %')).toBeInTheDocument();
@@ -405,7 +411,7 @@ it('edits the project spare margin without closing the editor, and saves only th
 it('renaming a project leaves its spare margin inheriting the user default', async () => {
   renderDetail();
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Rename Lab' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Manage project' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Project name' }), { target: { value: 'Workshop' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
 
@@ -416,7 +422,8 @@ it('exports and prints the whole project, not just plans with diagrams', async (
   getUserProjects.mockResolvedValue([{ ...plan, has_svg_image: false }]);
   renderDetail();
 
-  fireEvent.click(await screen.findByRole('button', { name: 'What to buy' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Print / export' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Print shopping list' }));
   await waitFor(() => expect(printProjectPlans).toHaveBeenCalled());
   expect(printProjectPlans.mock.calls.at(-1)[0].shoppingListHtml).toContain('300 mm');
 });

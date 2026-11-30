@@ -87,6 +87,13 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
         await expect(page.locator('#tile-surface-width')).not.toHaveAttribute('aria-invalid');
         await expect(page.getByText(locale.tileForm.gapsHint, { exact: true })).toBeVisible();
         await expect(page.locator('#tile-rotation-hint')).toBeVisible();
+        await expect(page.locator('.tile-bond .bond-preview')).toBeVisible();
+        if (width <= 390) {
+          const swatch = await page.locator('.tile-bond .bond-preview').boundingBox();
+          const selector = await page.locator('#tile-bond').boundingBox();
+          expect(swatch.y + swatch.height).toBeLessThanOrEqual(selector.y);
+          expect(swatch.x + swatch.width).toBeLessThanOrEqual(selector.x + selector.width + 1);
+        }
         await page.locator('#tile-material').selectOption('custom');
         await page.locator('#custom-tile-material').fill('SyntheticVeryLongUnbrokenMaterialNameForInputReview');
         await expect(page.locator('#custom-tile-material')).toHaveAttribute('aria-required', 'true');
@@ -143,6 +150,12 @@ for (const width of [1440, 320]) {
     await page.locator('#tile-width').waitFor();
     await page.getByRole('button', { name: en.workflow.tryExample, exact: true }).click();
     await page.getByRole('button', { name: en.workflow.addOpening, exact: true }).click();
+    await expect(page.getByRole('group', { name: 'Opening 1' }).getByRole('combobox')).toBeFocused();
+    await page.getByRole('button', { name: en.workflow.addOpening, exact: true }).click();
+    const second = page.getByRole('group', { name: 'Opening 2' });
+    await expect(second.getByRole('combobox')).toBeFocused();
+    await second.getByRole('button', { name: en.common.remove }).click();
+    await expect(page.getByRole('group', { name: 'Opening 1' }).getByRole('combobox')).toBeFocused();
     const opening = page.locator('#tile-openings input');
     await expect(opening.first()).not.toHaveAttribute('aria-invalid');
     await page.locator('.tile-readiness .btn-order').click();
@@ -152,6 +165,7 @@ for (const width of [1440, 320]) {
     await page.locator('.tile-readiness .btn-order').click();
     expect(state.calculations).toEqual([]);
     await page.getByRole('button', { name: en.common.remove, exact: true }).click();
+    await expect(page.getByRole('button', { name: en.workflow.addOpening, exact: true })).toBeFocused();
     await page.locator('#tile-guard .fold-head').click();
     await page.locator('#tile-waste').fill('');
     await page.locator('#tile-guard .fold-head').click();
@@ -178,4 +192,28 @@ for (const width of [1440, 320]) {
     await page.screenshot({ path: testInfo.outputPath('unchanged-layout-handoff.png'), fullPage: true, animations: 'disabled' });
     expect(state.writes).toEqual([]);
   });
+}
+
+for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) {
+  for (const [kind, material, perimeter, surfaceWidth] of [['floor', 'laminate', '10', '4200'], ['ceiling', 'ceiling_panel', '0', '3600']]) {
+    test(`tile ${kind} surface in ${language} adapts the form and sends the same calculation`, async ({ page }) => {
+      const state = await intercept(page, language);
+      await page.setViewportSize({ width: 390, height: 1000 });
+      await page.goto('/tile-layout');
+      await expect(page.locator('#language-select')).toHaveValue(language);
+      await page.getByRole('radio', { name: locale.tileSurface[kind], exact: true }).click();
+      await expect(page.getByRole('radio', { name: locale.tileSurface[kind], exact: true })).toHaveAttribute('aria-checked', 'true');
+      await expect(page.getByLabel(new RegExp(`^${locale.tileSurface.length}`))).toBeVisible();
+      await expect(page.locator('#tile-material')).toHaveValue(material);
+      await expect(page.locator('#tile-perimeter')).toHaveValue(perimeter);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+      await page.getByRole('button', { name: locale.workflow.tryExample, exact: true }).click();
+      await expect(page.locator('#tile-surface-width')).toHaveValue(surfaceWidth);
+      await page.getByRole('button', { name: locale.workflow.solveLayout, exact: true }).click();
+      await expect.poll(() => state.calculations.length).toBe(1);
+      expect(state.calculations[0]).not.toHaveProperty('kind');
+      expect(state.calculations[0].surface_width).toBe(Number(surfaceWidth));
+      expect(state.writes).toEqual([]);
+    });
+  }
 }

@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import AdminDashboard from './AdminDashboard';
 import { AuthProvider } from '../contexts/AuthContext';
 import * as api from '../utils/api';
@@ -67,7 +67,6 @@ describe('AdminDashboard', () => {
     fireEvent.click(action);
     expect(screen.getByRole('table', { name: 'Users on this instance' })).toBeInTheDocument();
     expect(action).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Catalogue' })).toBeDisabled();
     fireEvent.click(action);
     expect(api.toggleUserAdmin).toHaveBeenCalledTimes(1);
     resolve({});
@@ -85,6 +84,10 @@ describe('AdminDashboard', () => {
     expect(panel).toBeInTheDocument();
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Deactivate' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh users' }));
+    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Deactivate' })).toBeEnabled());
+    expect(api.toggleUserActive).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alert')).toHaveTextContent('Deactivate · someone@example.com');
   });
 
   it('keeps loaded users visible when a refresh fails', async () => {
@@ -125,15 +128,11 @@ describe('AdminDashboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('someone@example.com')).toBeInTheDocument();
   });
-  it('switches between the users and catalogue tabs', async () => {
+  it('manages only users; the catalogue lives in Settings', async () => {
     renderDashboard();
     await screen.findByText('someone@example.com');
-    expect(screen.getByRole('button', { name: 'Users' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(screen.getByRole('button', { name: 'Catalogue' }));
-    expect(await screen.findByLabelText('Search products')).toBeInTheDocument();
-    expect(screen.queryByText('someone@example.com')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Users' }));
-    expect(await screen.findByText('someone@example.com')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Catalogue' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Search products')).not.toBeInTheDocument();
   });
 
   it('shows instance stats and the user table', async () => {
@@ -166,17 +165,22 @@ describe('AdminDashboard', () => {
     expect(getAdminUsers).toHaveBeenCalledTimes(2); // initial load + reload after delete
   });
 
-  it('shows only the catalogue, with no user management, on a single-user instance', async () => {
+  it('sends a single-user instance, which has no users to manage, to Settings', async () => {
     api.getAuthToken.mockReturnValue(null);
     api.getSetupStatus.mockResolvedValue({ needs_setup: false, single_user: true });
     api.getCurrentUser.mockResolvedValue({ id: 'owner', email: 'owner@partsible.local', is_admin: true });
     try {
-      renderDashboard();
-      expect(await screen.findByLabelText('Search products')).toBeInTheDocument();
-      expect(screen.queryByRole('tab')).not.toBeInTheDocument();
-      expect(screen.queryByText('owner@partsible.local')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'My projects' })).toBeInTheDocument();
+      render(
+        <MemoryRouter initialEntries={['/admin']}>
+          <AuthProvider>
+            <Routes>
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/settings" element={<p>Settings page</p>} />
+            </Routes>
+          </AuthProvider>
+        </MemoryRouter>
+      );
+      expect(await screen.findByText('Settings page')).toBeInTheDocument();
     } finally {
       api.getAuthToken.mockReturnValue('fake-token');
       api.getSetupStatus.mockResolvedValue({ needs_setup: false });

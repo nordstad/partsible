@@ -38,7 +38,7 @@ const renderOptimizer = ({ loadExample = true, initialEntries = ['/cutting'] } =
       </AuthProvider>
     </MemoryRouter>
   );
-  if (loadExample) fireEvent.click(screen.getByRole('button', { name: /example|exempel|eksempel/i }));
+  if (loadExample && !initialEntries[0].includes('?edit=')) fireEvent.click(screen.getByRole('button', { name: /example|exempel|eksempel/i }));
   return result;
 };
 

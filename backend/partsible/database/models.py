@@ -66,6 +66,8 @@ class UserSettings(SQLModel, table=True):
 
     default_board_lengths: str = Field(default="[3000, 3600, 5000]")
     default_saw_blade_width: float = Field(default=3.0)
+    default_sheet_sizes: str = Field(default="[]")
+    default_sheet_kerf: int | None = Field(default=None)
     default_currency: str = Field(default="SEK")
     default_vat_rate: float = Field(default=25.0)
     default_prices_include_vat: bool = Field(default=True)

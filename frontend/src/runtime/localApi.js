@@ -20,6 +20,8 @@ const deleted = (what) => ({ message: `${what} deleted successfully` });
 const DEFAULT_SETTINGS = {
   default_board_lengths: [3000, 3600, 5000],
   default_saw_blade_width: 3,
+  default_sheet_sizes: [],
+  default_sheet_kerf: null,
   default_currency: "SEK",
   default_vat_rate: 25,
   default_prices_include_vat: true,
@@ -174,6 +176,7 @@ const PROJECT_KINDS = {
       name: record.name,
       surface_data: record.surface_data,
       layout_result: record.layout_result,
+      bond_data: record.bond_data,
     }),
   },
   wallpaper: {
@@ -248,6 +251,7 @@ export function createLocalApi({
 
   async function settings(method, body) {
     let record = await db.get("settings", SETTINGS_ID);
+    let needsWrite = !record || method === "PUT";
     if (!record) {
       record = { id: SETTINGS_ID, user_id: LOCAL_USER_ID, ...DEFAULT_SETTINGS };
     }
@@ -255,14 +259,15 @@ export function createLocalApi({
       const { values, error } = await validated("settings", "update", body);
       if (error) return error;
       for (const [field, value] of Object.entries(values)) {
-        if (value !== null) record[field] = value;
+        if (value !== null || field === "default_sheet_kerf") record[field] = value;
       }
     }
     if (JSON.stringify(record.default_board_lengths) === JSON.stringify(LEGACY_BOARD_LENGTHS)) {
       record.default_board_lengths = [...DEFAULT_SETTINGS.default_board_lengths];
+      needsWrite = true;
     }
-    await db.put("settings", record);
-    return reply(200, record);
+    if (needsWrite) await db.put("settings", record);
+    return reply(200, { default_sheet_sizes: [], default_sheet_kerf: null, ...record });
   }
 
   /* ── project groups ── */

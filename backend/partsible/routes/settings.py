@@ -10,7 +10,11 @@ from sqlmodel import select
 from partsible.auth import get_current_user
 from partsible.catalogue import configured_country
 from partsible.database import User, UserSettings, get_session
-from partsible.schemas.saved import CatalogueChoice, UserSettingsUpdate
+from partsible.schemas.saved import (
+    CatalogueChoice,
+    PreferredSheetSize,
+    UserSettingsUpdate,
+)
 
 router = APIRouter(prefix="/settings", tags=["user-settings"])
 
@@ -32,6 +36,8 @@ class UserSettingsResponse(BaseModel):
     id: UUID
     user_id: UUID
     default_board_lengths: list[int]
+    default_sheet_sizes: list[PreferredSheetSize]
+    default_sheet_kerf: int | None
     default_saw_blade_width: float
     default_currency: str
     default_vat_rate: float
@@ -67,6 +73,8 @@ def settings_to_response(settings: UserSettings) -> UserSettingsResponse:
         id=settings.id,
         user_id=settings.user_id,
         default_board_lengths=board_lengths,
+        default_sheet_sizes=json.loads(settings.default_sheet_sizes),
+        default_sheet_kerf=settings.default_sheet_kerf,
         default_saw_blade_width=settings.default_saw_blade_width,
         default_currency=settings.default_currency,
         default_vat_rate=settings.default_vat_rate,
@@ -113,6 +121,12 @@ async def update_user_settings(
 
     if updates.default_board_lengths is not None:
         settings.default_board_lengths = json.dumps(updates.default_board_lengths)
+    if updates.default_sheet_sizes is not None:
+        settings.default_sheet_sizes = json.dumps(
+            [size.model_dump() for size in updates.default_sheet_sizes]
+        )
+    if "default_sheet_kerf" in updates.model_fields_set:
+        settings.default_sheet_kerf = updates.default_sheet_kerf
     if updates.default_saw_blade_width is not None:
         settings.default_saw_blade_width = updates.default_saw_blade_width
     if updates.default_currency is not None:

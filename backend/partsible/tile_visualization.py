@@ -21,10 +21,30 @@ import math
 import textwrap
 from xml.sax.saxutils import escape
 
-from .tile_layout.geometry import TileKind
+from .tile_layout.geometry import PERIMETER_SIDES, JointSpec, TileKind
 from .visualization_constants import get_css_styles
 
 _SVG_TEXT_ENTITIES = {'"': "&quot;", "'": "&apos;"}
+
+
+def perimeter_gaps(perimeter) -> tuple[float, float, float, float]:
+    """(top, right, bottom, left) from one width, a JointSpec, a stored
+    joint/bond dict (perimeter_gap plus optional perimeter_<side>), or a
+    four-tuple."""
+    if isinstance(perimeter, JointSpec):
+        return tuple(perimeter.side_gap(side) for side in PERIMETER_SIDES)
+    if isinstance(perimeter, dict):
+        uniform = float(perimeter.get("perimeter_gap") or 0)
+        return tuple(
+            uniform
+            if perimeter.get(f"perimeter_{side}") is None
+            else float(perimeter[f"perimeter_{side}"])
+            for side in PERIMETER_SIDES
+        )
+    if isinstance(perimeter, (tuple, list)):
+        return tuple(float(g) for g in perimeter)
+    return (float(perimeter or 0),) * 4
+
 
 # Muted, desaturated tones shared with the cutting/sheet visualizers — kept
 # clear of amber (the frontend page's one accent) and revision red (reserved
@@ -231,6 +251,11 @@ class TileSVGVisualizer:
              patternTransform="rotate(45)">
       <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(22,21,15,0.4)" stroke-width="1.5"/>
     </pattern>
+    <pattern id="perimeter-hatch" width="8" height="8" patternUnits="userSpaceOnUse"
+             patternTransform="rotate(-45)">
+      <rect width="8" height="8" fill="{_BACKGROUND}"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#b4b1a3" stroke-width="1"/>
+    </pattern>
     <style>
 {get_css_styles("tile")}
     </style>
@@ -370,7 +395,79 @@ class TileSVGVisualizer:
             )
         return "".join(elements)
 
-    def _create_legend(self, x: int, y: int, distinct_cut_sizes: int) -> str:
+    def _create_perimeter_band(
+        self,
+        gaps: tuple[float, float, float, float],
+        surface,
+        scale: float,
+        x_off: float,
+        y_off: float,
+    ) -> str:
+        """The perimeter gap is uncovered surface, like an opening, so it is
+        hatched rather than left as plain background that reads as margin.
+        Only sides with a gap are hatched and edged; each is labelled with
+        its width, or once on top when all four are equal."""
+        top, right, bottom, left = (g * scale for g in gaps)
+        surface_w, surface_h = surface.width * scale, surface.height * scale
+        inner_x, inner_y = x_off + left, y_off + top
+        inner_w = max(surface_w - left - right, 0)
+        inner_h = max(surface_h - top - bottom, 0)
+        band = (
+            f'<rect data-perimeter-gap="true" x="{x_off}" y="{y_off}" '
+            f'width="{surface_w:.1f}" height="{surface_h:.1f}" fill="url(#perimeter-hatch)"/>'
+        )
+        inner = (
+            f'<rect data-perimeter-inner="true" x="{inner_x:.1f}" y="{inner_y:.1f}" '
+            f'width="{inner_w:.1f}" height="{inner_h:.1f}" fill="{_BACKGROUND}"/>'
+        )
+        parts = [band, inner]
+        edges = {
+            "top": (inner_x, inner_y, inner_x + inner_w, inner_y),
+            "right": (inner_x + inner_w, inner_y, inner_x + inner_w, inner_y + inner_h),
+            "bottom": (
+                inner_x,
+                inner_y + inner_h,
+                inner_x + inner_w,
+                inner_y + inner_h,
+            ),
+            "left": (inner_x, inner_y, inner_x, inner_y + inner_h),
+        }
+        for side, gap in zip(PERIMETER_SIDES, gaps, strict=True):
+            if gap > 0:
+                x1, y1, x2, y2 = edges[side]
+                parts.append(
+                    f'<line data-perimeter-edge="{side}" x1="{x1:.1f}" y1="{y1:.1f}" '
+                    f'x2="{x2:.1f}" y2="{y2:.1f}" stroke="{_INK}" stroke-width="1" '
+                    f'stroke-dasharray="4 3"/>'
+                )
+
+        label = self.labels.get("perimeter", "Perimeter gap")
+        centre_x, centre_y = x_off + surface_w / 2, y_off + surface_h / 2
+        anchors = {
+            "top": (centre_x, y_off + top / 2, top, 0),
+            "bottom": (centre_x, y_off + surface_h - bottom / 2, bottom, 0),
+            "left": (x_off + left / 2, centre_y, left, -90),
+            "right": (x_off + surface_w - right / 2, centre_y, right, 90),
+        }
+        uniform = len(set(gaps)) == 1
+        for side, gap in zip(PERIMETER_SIDES, gaps, strict=True):
+            x, y, band_px, angle = anchors[side]
+            if gap <= 0 or band_px < 12:
+                continue
+            rotate = f' transform="rotate({angle} {x:.1f} {y:.1f})"' if angle else ""
+            parts.append(
+                f'<text data-perimeter-label="{side}" x="{x:.1f}" y="{y:.1f}"{rotate} '
+                f'class="perimeter-label legend-text" text-anchor="middle" dominant-baseline="middle" '
+                f'stroke="{_BACKGROUND}" stroke-width="3" paint-order="stroke">'
+                f"{escape(f'{label} {gap:g} mm', _SVG_TEXT_ENTITIES)}</text>"
+            )
+            if uniform:
+                break
+        return "".join(parts)
+
+    def _create_legend(
+        self, x: int, y: int, distinct_cut_sizes: int, perimeter_gap: float = 0
+    ) -> str:
         parts = []
         cx = x
         parts.append(
@@ -403,6 +500,16 @@ class TileSVGVisualizer:
         )
         cx += 80
 
+        if perimeter_gap > 0:
+            perimeter = self.labels.get("perimeter", "Perimeter gap")
+            parts.append(
+                f'<rect x="{cx}" y="{y - 8}" width="10" height="10" fill="url(#perimeter-hatch)" stroke="{_INK}"/>'
+            )
+            parts.append(
+                f'<text x="{cx + 14}" y="{y}" class="legend-text">{escape(perimeter, _SVG_TEXT_ENTITIES)}</text>'
+            )
+            cx += 24 + int(len(perimeter) * 6.5)
+
         if distinct_cut_sizes > 0:
             note = (
                 self.labels.get("cuts")
@@ -415,7 +522,11 @@ class TileSVGVisualizer:
         return "".join(parts)
 
     def generate_layout_visualization(
-        self, candidate, surface, project_name: str | None = None
+        self,
+        candidate,
+        surface,
+        project_name: str | None = None,
+        perimeter_gap=0,
     ) -> str:
         """`candidate` is a solver.LayoutCandidate; `surface` is a
         geometry.Surface (needed for cutouts and true dimensions)."""
@@ -460,6 +571,11 @@ class TileSVGVisualizer:
             f'<rect data-tile-surface="true" x="{x_off}" y="{y_off}" width="{surface_w:.1f}" height="{surface_h:.1f}" '
             f'fill="{_BACKGROUND}" stroke="{_INK}" stroke-width="2"/>'
         )
+        gaps = perimeter_gaps(perimeter_gap)
+        if any(gaps):
+            svg_parts.append(
+                self._create_perimeter_band(gaps, surface, scale, x_off, y_off)
+            )
 
         for tile in candidate.tiles:
             label_tag = None
@@ -507,7 +623,9 @@ class TileSVGVisualizer:
             svg_parts.append(self._create_cutout_rect(cutout, scale, x_off, y_off))
 
         svg_parts.append(
-            self._create_legend(x_off, int(y_off + surface_h + 24), len(size_colors))
+            self._create_legend(
+                x_off, int(y_off + surface_h + 24), len(size_colors), max(gaps)
+            )
         )
         svg_parts.append("</svg>")
         return "".join(svg_parts)
@@ -1015,12 +1133,12 @@ def generate_diagonal_piece_diagram(tile, fill: str) -> str:
 
 
 def generate_tile_layout_visualization(
-    candidate, surface, project_name: str | None = None
+    candidate, surface, project_name: str | None = None, perimeter_gap=0
 ) -> str:
     """Generate a tile layout visualization. Compatible with the API response format."""
     visualizer = TileSVGVisualizer()
     svg_content = visualizer.generate_layout_visualization(
-        candidate, surface, project_name
+        candidate, surface, project_name, perimeter_gap
     )
     return visualizer.svg_to_base64(svg_content)
 
@@ -1030,11 +1148,12 @@ def generate_saved_tile_diagram(
     surface,
     project_name: str | None = None,
     labels: dict[str, str] | None = None,
+    perimeter_gap=0,
 ) -> str:
     """Generate the SVG data URL stored with a saved tile project. See
     svg_visualization.generate_saved_diagram for why there is no PNG here."""
     visualizer = TileSVGVisualizer(labels)
     svg_content = visualizer.generate_layout_visualization(
-        candidate, surface, project_name
+        candidate, surface, project_name, perimeter_gap
     )
     return visualizer.svg_to_base64(svg_content)

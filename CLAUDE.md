@@ -73,6 +73,8 @@ the user to hard-refresh (`⌘⇧R`). A Vite `Failed to resolve import` error fr
 
 ## Conventions
 
+- Ask for explicit approval before changing an existing feature's defaults or
+  marking a design as “Approved”.
 - Use `uv`, not `pip`, for Python dependencies.
 - Write backend tests as Pytest functions, not classes.
 - Update every locale when adding or changing translation keys; do not rely on

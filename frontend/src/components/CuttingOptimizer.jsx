@@ -22,6 +22,9 @@ import Modal, { modalTrigger } from './Modal';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { optimizeCutting, saveProject, getProjectGroups, getUserProjects, getUserSettings } from '../utils/api';
+import { usePlannerLibrary } from '../hooks/usePlannerLibrary';
+import PlanPageShell from './plan/PlanPageShell';
+import PlannerLibraryStatus from './PlannerLibraryStatus';
 import { materialLabel } from '../utils/materialLabel';
 import { boardPartCount, restoreBoardParts } from '../utils/boardParts';
 import { boardStockLabel } from '../utils/boardStockLabel';
@@ -126,13 +129,17 @@ const CuttingOptimizer = () => {
   const [updateConfirmOpen, setUpdateConfirmOpen] = useState(false);
 
   /* loading one back */
-  const [userProjects, setUserProjects] = useState([]);
+  const library = usePlannerLibrary(user?.id, getUserProjects);
+  const { plans: userProjects } = library;
+  const editId = new URLSearchParams(location.search).get('edit');
+  const requestedProject = userProjects.find(project => String(project.id) === editId);
   const [loadModalOpen, setLoadModalOpen] = useState(false);
   const inputRevision = useRef(0);
   const modelStockImported = useRef(false);
+  const draftStarted = useRef(false);
+  const calculatedInputs = useRef(null);
 
   /* prices: an input, so applying them re-runs the plan */
-  const [pricesApplied, setPricesApplied] = useState(false);
   // The priced figures the plan had before the run in hand, so the cost panel can
   // say what the new prices moved instead of silently swapping the numbers.
   const [pricedBefore, setPricedBefore] = useState(null);
@@ -153,8 +160,9 @@ const CuttingOptimizer = () => {
   // Loaded defaults are also applied once so the user settings act as the real starting state.
   useEffect(() => {
     if (!user) return;
-
+    let current = true;
     getUserSettings().then((settings) => {
+      if (!current || draftStarted.current) return;
       if (!modelStockImported.current && Array.isArray(settings?.default_board_lengths) && settings.default_board_lengths.length > 0) {
         setBoards(settings.default_board_lengths.map(String));
       }
@@ -168,11 +176,8 @@ const CuttingOptimizer = () => {
       }
       if (Number.isFinite(settings?.default_vat_rate)) setVatRate(settings.default_vat_rate);
       if (typeof settings?.default_prices_include_vat === 'boolean') setPricesIncludeVat(settings.default_prices_include_vat);
-    }).catch(() => {
-      setCurrency(DEFAULT_CURRENCY);
-    });
-
-    getUserProjects().then(setUserProjects).catch(() => {});
+    }).catch(() => {});
+    return () => { current = false; };
   }, [user?.id]);
 
   useEffect(() => {
@@ -228,6 +233,8 @@ const CuttingOptimizer = () => {
      went with it, so the diagram on the plan step is never a plan for
      different parts. Prices are excluded: they have their own apply button. */
   const retirePlan = () => {
+    draftStarted.current = true;
+    calculatedInputs.current = null;
     saveRequest.current = null;
     setSaving(false);
     setSaveError(null);
@@ -344,13 +351,13 @@ const CuttingOptimizer = () => {
     // not to the app, so a loaded plan is ready to re-run at the prices it was
     // costed at rather than asking for every figure again.
     const priced = project.board_costs;
+    if (priced) setCurrency(priced.currency || DEFAULT_CURRENCY);
     setBoardCosts(priced?.board_costs || {});
     setSamePriceForAll(!!priced?.same_price_for_all);
     setUniformPrice(priced?.uniform_price != null ? String(priced.uniform_price) : '');
     setOptimizeFor(priced?.optimize_for || 'waste');
     setVatRate(priced?.vat_rate ?? 25);
     setPricesIncludeVat(priced?.prices_include_vat ?? true);
-    setPricesApplied(!!priced);
     setCostOpen(!!priced);
 
     setLoadModalOpen(false);
@@ -358,13 +365,10 @@ const CuttingOptimizer = () => {
   };
 
   useEffect(() => {
-    const editId = new URLSearchParams(location.search).get('edit');
-    if (!editId || !userProjects.length) return;
-    const project = userProjects.find((item) => String(item.id) === editId);
-    if (!project) return;
-    loadProject(project);
+    if (!requestedProject) return;
+    loadProject(requestedProject);
     navigate(location.pathname, { replace: true });
-  }, [location.pathname, location.search, navigate, userProjects]);
+  }, [location.pathname, navigate, requestedProject]);
 
   /* ── derived facts ─────────────────────────────────────────────────────── */
   const currentPartErrors = parts.map((part) => validatePartFields(part, t));
@@ -513,6 +517,7 @@ const CuttingOptimizer = () => {
     if (hasErrors) return;
 
     const requestRevision = ++inputRevision.current;
+    draftStarted.current = true;
 
     /* The plan stays on screen while the new one computes. Clearing it here
        unmounted the whole plan step mid-request — including the button that
@@ -537,8 +542,15 @@ const CuttingOptimizer = () => {
         : null;
       const response = await optimizeCutting(parts, boards, sawKerf, costData);
       if (requestRevision !== inputRevision.current) return;
+      calculatedInputs.current = {
+        parts, boards, sawKerf, boardThickness, boardWidth, materialType: material, result: response,
+        product: buildSnapshot(productSel, i18n.language, sectionDims),
+        boardCosts: withPrices ? { same_price_for_all: samePriceForAll,
+          uniform_price: samePriceForAll ? parseFloat(uniformPrice) || null : null,
+          currency, vat_rate: vatRate, prices_include_vat: pricesIncludeVat,
+          optimize_for: optimizeFor, board_costs: boardCosts } : null,
+      };
       setResult(response);
-      setPricesApplied(withPrices);
       setPricedBefore(before);
       setAppliedPriceKey(withPrices ? key : null);
       setStep(STEP_PLAN);
@@ -573,7 +585,8 @@ const CuttingOptimizer = () => {
     : '';
 
   const savePlan = async () => {
-    if (saveRequest.current || saved || projectsStatus !== 'ready') return;
+    const calculation = calculatedInputs.current;
+    if (saveRequest.current || saved || projectsStatus !== 'ready' || !calculation) return;
     const request = {};
     saveRequest.current = request;
     const isCurrent = () => saveRequest.current === request;
@@ -588,31 +601,11 @@ const CuttingOptimizer = () => {
         id: saveMode === 'update' ? editingProject?.id : undefined,
         name: projectName.trim(),
         projectGroupId,
-        parts,
-        boards,
-        sawKerf,
-        materialType: material,
-        product: buildSnapshot(productSel, i18n.language, sectionDims),
-        boardThickness,
-        boardWidth,
-        // Only recorded when the plan on screen was actually costed — otherwise
-        // half-typed prices would be saved as if they had produced this plan.
-        boardCosts: pricesApplied ? {
-          same_price_for_all: samePriceForAll,
-           uniform_price: samePriceForAll ? parseFloat(uniformPrice) || null : null,
-           currency,
-           vat_rate: vatRate,
-           prices_include_vat: pricesIncludeVat,
-           optimize_for: optimizeFor,
-          board_costs: boardCosts,
-        } : null,
-        result,
+        ...calculation,
       });
       if (!isCurrent()) return;
       setSaved(project);
-      setUserProjects(prev => saveMode === 'update'
-        ? prev.map(p => p.id === project.id ? project : p)
-        : [project, ...prev]);
+      library.retry();
     } catch (error) {
       if (isCurrent()) setSaveError({ stage, message: error.message || t('auditUi.saveFailed') });
     } finally {
@@ -669,6 +662,8 @@ const CuttingOptimizer = () => {
     },
   ];
 
+  if (editId) return <PlanPageShell t={t} loading error={library.error} retry={library.retry}
+    missing={!library.loading && !library.error && !requestedProject} />;
   return (
     <CatalogPage>
       <PlanSteps steps={steps} current={step} onSelect={setStep} disabled={saving} />
@@ -681,7 +676,7 @@ const CuttingOptimizer = () => {
 
       {/* ── 01 · what needs cutting ───────────────────────────────────────── */}
       {step === STEP_PARTS && (
-        <form className="step-view is-form board-workbench planner-input" onSubmit={handlePlanSubmit} noValidate>
+        <form className="step-view is-form board-workbench planner-input" onChangeCapture={() => { draftStarted.current = true; }} onSubmit={handlePlanSubmit} noValidate>
           <div className="step-head">
             <div>
               <h1 className="step-h1">{t('common.boardCutting')}</h1>
@@ -1162,7 +1157,7 @@ const CuttingOptimizer = () => {
       {loadModalOpen && (
          <Modal aria-label={t('workflow.loadSavedPlan')} title={t('ui.savedPlans')} onClose={() => setLoadModalOpen(false)}>
             <div style={{ padding: '14px 16px 18px' }}>
-              {userProjects.length === 0 ? (
+              <PlannerLibraryStatus library={library}>{userProjects.length === 0 ? (
                 <p style={{ color: 'var(--ink-3)', fontSize: '13px' }}>
                    {t('ui.nothingSavedShort')}
                 </p>
@@ -1219,12 +1214,12 @@ const CuttingOptimizer = () => {
                     })()}
                   </tbody>
                 </table>
-              )}
+              )}</PlannerLibraryStatus>
               <p className="synthetic" style={{ marginTop: '12px' }}>
                  {t('ui.renameDeleteHint')}
               </p>
             </div>
-        </Modal>
+         </Modal>
       )}
     </CatalogPage>
   );

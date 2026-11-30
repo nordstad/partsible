@@ -8,7 +8,7 @@ it('uses the wallpaper opening controls for a tile opening', () => {
 
   expect(screen.getByRole('combobox', { name: 'Type' })).toBeInTheDocument();
   expect(screen.getByLabelText('From left edge (mm)')).toBeInTheDocument();
-  expect(screen.getByLabelText('From top edge')).toBeInTheDocument();
+  expect(screen.getByLabelText('From top edge (mm)')).toBeInTheDocument();
   fireEvent.change(screen.getByRole('combobox', { name: 'Type' }), { target: { value: 'custom' } });
   expect(onChange).toHaveBeenCalledWith('kind', 'custom');
 });

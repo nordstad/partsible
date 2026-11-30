@@ -270,6 +270,8 @@
      "default_currency": "SEK",
      "default_prices_include_vat": true,
      "default_saw_blade_width": 3.0,
+     "default_sheet_kerf": null,
+     "default_sheet_sizes": [],
      "default_vat_rate": 25.0,
      "id": "<id:1>",
      "preferred_algorithm": "auto",
@@ -292,6 +294,17 @@
      "default_currency": "NOK",
      "default_prices_include_vat": true,
      "default_saw_blade_width": 3.0,
+     "default_sheet_kerf": 5,
+     "default_sheet_sizes": [
+      {
+       "height": 2440,
+       "width": 1220
+      },
+      {
+       "height": 1800,
+       "width": 900
+      }
+     ],
      "default_vat_rate": 25.0,
      "id": "<id:1>",
      "preferred_algorithm": "auto",
@@ -314,6 +327,17 @@
      "default_currency": "NOK",
      "default_prices_include_vat": true,
      "default_saw_blade_width": 3.0,
+     "default_sheet_kerf": 5,
+     "default_sheet_sizes": [
+      {
+       "height": 2440,
+       "width": 1220
+      },
+      {
+       "height": 1800,
+       "width": 900
+      }
+     ],
      "default_vat_rate": 25.0,
      "id": "<id:1>",
      "preferred_algorithm": "auto",
@@ -347,6 +371,56 @@
       {
        "loc": [
         "body",
+        "default_sheet_sizes",
+        0,
+        "width"
+       ],
+       "msg": "Input should be a valid integer",
+       "type": "int_type"
+      }
+     ]
+    }
+   },
+   {
+    "request": "PUT /settings/",
+    "status": 422,
+    "body": {
+     "detail": [
+      {
+       "loc": [
+        "body",
+        "default_sheet_sizes"
+       ],
+       "msg": "Value error, Sheet dimensions must be distinct",
+       "type": "value_error"
+      }
+     ]
+    }
+   },
+   {
+    "request": "PUT /settings/",
+    "status": 422,
+    "body": {
+     "detail": [
+      {
+       "loc": [
+        "body",
+        "default_sheet_kerf"
+       ],
+       "msg": "Input should be less than or equal to 50",
+       "type": "less_than_equal"
+      }
+     ]
+    }
+   },
+   {
+    "request": "PUT /settings/",
+    "status": 422,
+    "body": {
+     "detail": [
+      {
+       "loc": [
+        "body",
         "spare_margin_percent"
        ],
        "msg": "Input should be less than or equal to 100",
@@ -368,6 +442,17 @@
      "default_currency": "NOK",
      "default_prices_include_vat": true,
      "default_saw_blade_width": 3.0,
+     "default_sheet_kerf": 5,
+     "default_sheet_sizes": [
+      {
+       "height": 2440,
+       "width": 1220
+      },
+      {
+       "height": 1800,
+       "width": 900
+      }
+     ],
      "default_vat_rate": 25.0,
      "id": "<id:1>",
      "preferred_algorithm": "auto",
@@ -390,6 +475,8 @@
      "default_currency": "NOK",
      "default_prices_include_vat": false,
      "default_saw_blade_width": 3.0,
+     "default_sheet_kerf": null,
+     "default_sheet_sizes": [],
      "default_vat_rate": 25.0,
      "id": "<id:1>",
      "preferred_algorithm": "auto",
@@ -412,6 +499,8 @@
      "default_currency": "NOK",
      "default_prices_include_vat": false,
      "default_saw_blade_width": 3.0,
+     "default_sheet_kerf": null,
+     "default_sheet_sizes": [],
      "default_vat_rate": 25.0,
      "id": "<id:1>",
      "preferred_algorithm": "auto",

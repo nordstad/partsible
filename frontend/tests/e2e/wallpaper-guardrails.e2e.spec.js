@@ -4,7 +4,7 @@ const API = process.env.PLAYWRIGHT_API_URL || 'http://localhost:8002';
 
 test.describe('Wallpaper planner guardrails', () => {
   // One shared sign-in in a single worker keeps clear of the auth rate limit.
-  // Plan creation is limited to 10 a minute and this file makes 6, so wait a
+  // Plan creation is limited to 10 a minute and this file makes 9, so wait a
   // minute before re-running it.
   test.describe.configure({ mode: 'serial' });
 
@@ -31,6 +31,8 @@ test.describe('Wallpaper planner guardrails', () => {
     for (const [index, width] of widths.entries()) {
       if (index) await page.getByRole('button', { name: 'Add wall' }).click();
       await page.getByLabel('Wall width (mm)').fill(String(width));
+      // Wall measurements start empty, height included.
+      await page.getByLabel('Wall height (mm)').fill('2400');
     }
   };
   // Decided corners are folded to one line until "Change" opens them.
@@ -43,6 +45,23 @@ test.describe('Wallpaper planner guardrails', () => {
     const selects = page.getByLabel('Hanging decision');
     for (let index = 0; index < await selects.count(); index += 1) await selects.nth(index).selectOption(decision);
   };
+  // The closed-room switch lives in the collapsed Room settings disclosure.
+  const markClosed = async (page) => {
+    const settings = page.getByRole('button', { name: /^Room settings/ });
+    if (await settings.getAttribute('aria-expanded') === 'false') await settings.click();
+    await page.getByLabel(/closed room/).check();
+  };
+  // On the result, the room drawing sits in a collapsed Room overview disclosure.
+  const openRoomOverview = async (page) => {
+    const overview = page.getByRole('button', { name: /^Room overview/ });
+    if (await overview.getAttribute('aria-expanded') === 'false') await overview.click();
+  };
+  // Create plan stays actionable; a blocked attempt stays on the measuring step.
+  const expectBlocked = async (page) => {
+    await page.getByRole('button', { name: /Create plan/ }).click();
+    await expect(page.getByRole('heading', { name: 'Measure the room' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your wallpaper plan' })).toHaveCount(0);
+  };
   const createPlan = async (page) => {
     await page.getByRole('button', { name: /Create plan/ }).click();
     await expect(page.getByRole('heading', { name: 'Your wallpaper plan' })).toBeVisible();
@@ -52,7 +71,8 @@ test.describe('Wallpaper planner guardrails', () => {
     await setWidths(page, [3000]);
     await createPlan(page);
 
-    await expect(page.getByText(/Buy \d+ rolls/)).toBeVisible();
+    await expect(page.getByRole('term').filter({ hasText: /^Rolls to buy$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /\d+ rolls to buy/ })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
@@ -61,44 +81,45 @@ test.describe('Wallpaper planner guardrails', () => {
     await createPlan(page);
 
     const start = page.getByTestId('start-options');
-    await expect(start).toContainText('Every wall run starts with a full-width strip');
-    await expect(start).toContainText('Full-width strip first');
-    await expect(start).toContainText('1 strip cut lengthwise');
+    const facts = start.locator('.wallpaper-strategy-facts');
+    await expect(start.getByRole('radio', { name: /^Recommended/ })).toBeChecked();
+    await expect(start.getByTestId('start-summary')).toHaveText('Every wall run starts with a full-width strip, so only the last strip of a run is cut to width.');
+    await expect(facts).toContainText('Lengthwise cuts1');
 
-    await page.getByRole('button', { name: /^01/ }).click();
-    await page.getByRole('combobox', { name: /^Start each wall with/ }).selectOption('even');
-    await page.getByRole('button', { name: 'Measure the room →' }).click();
-    await createPlan(page);
-
-    await expect(start).toContainText('Pieces are balanced at both ends, as you chose');
-    await expect(start).toContainText('345 mm first strip');
-    await expect(start).toContainText('2 strips cut lengthwise');
+    // Choosing a strategy on the result recalculates the plan in place.
+    await start.getByRole('radio', { name: /^Balanced ends/ }).click();
+    await expect(start.getByTestId('start-summary')).toHaveText('Pieces are balanced at both ends, as you chose.');
+    await expect(start.getByRole('radio', { name: /^Balanced ends/ })).toBeChecked();
+    await expect(facts).toContainText('Narrowest strip345 mm');
+    await expect(facts).toContainText('Lengthwise cuts2');
   });
 
   test('walls that do not close are an invalid draft with a visible gap', async ({ page }) => {
     await setWidths(page, [2400, 1000, 2400, 900]);
-    await page.getByLabel(/closed room/).check();
+    await markClosed(page);
     await decideCorners(page);
     await createPlan(page);
 
     await expect(page.getByRole('alert').first()).toContainText('100 mm gap');
     await expect(page.getByText(/Invalid draft/)).toBeVisible();
     // A vertical SVG line has no width, so Playwright never reports it as visible.
+    await openRoomOverview(page);
     await expect(page.getByTestId('closure-gap')).toHaveCount(1);
-    await expect(page.getByText(/Buy \d+ rolls/)).toHaveCount(0);
+    // An invalid draft explains itself instead of telling the user what to buy.
+    await expect(page.getByText('Invalid draft: the measured walls do not close into a room. Correct the measurements before ordering.', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Prepare cut sheets →' })).toBeDisabled();
     await expect(page.getByRole('button', { name: /Review\s*Choose a plan/ })).toBeDisabled();
   });
 
   test('walls that close are accepted as a closed room', async ({ page }) => {
     await setWidths(page, [2400, 1000, 2400, 1000]);
-    await page.getByLabel(/closed room/).check();
+    await markClosed(page);
     await decideCorners(page);
     await createPlan(page);
 
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.getByTestId('closure-gap')).toHaveCount(0);
-    await expect(page.getByText(/Closed room/)).toBeVisible();
+    await expect(page.getByText(/Closed room/).first()).toBeVisible();
   });
 
   test('a wall run can be started without a corner', async ({ page }) => {
@@ -109,8 +130,8 @@ test.describe('Wallpaper planner guardrails', () => {
     await decideCorners(page);
     await createPlan(page);
 
-    await expect(page.getByText(/2 separate wall runs/)).toBeVisible();
-    await expect(page.getByText(/separate wall runs\.$/)).toBeVisible();
+    await openRoomOverview(page);
+    await expect(page.getByText(/2 separate wall runs\./)).toBeVisible();
   });
 
   test('fifteen walls use a numbered legend instead of overlapping labels', async ({ page }) => {
@@ -123,8 +144,9 @@ test.describe('Wallpaper planner guardrails', () => {
     await decideCorners(page);
     await createPlan(page);
 
+    await openRoomOverview(page);
     await expect(page.getByLabel('Wall numbers').getByRole('listitem')).toHaveCount(15);
-    await expect(page.getByText(/Open wall run/)).toBeVisible();
+    await expect(page.locator('figcaption').filter({ hasText: /Open wall run/ })).toBeVisible();
   });
 
   test('a corner carried onto the next wall reports its corner pieces', async ({ page }) => {
@@ -150,6 +172,8 @@ test.describe('Wallpaper planner guardrails', () => {
     await createPlan(page);
 
     await expect(page.getByTestId('corner-overlap-out')).toContainText('wraps 15 mm onto Wall B');
+    // One wall is drawn at a time; the wrapped strip shows on Wall B.
+    await page.getByRole('radio', { name: /Wall B/ }).click();
     await expect(page.getByTestId('corner-overlap-in')).toContainText('covers 15 mm');
     await expect(page.getByTestId('corner-quality')).toHaveCount(0);
   });
@@ -164,14 +188,15 @@ test.describe('Wallpaper planner guardrails', () => {
     await page.getByLabel('Wall height (mm)').fill('1200');
 
     await expect(page.getByRole('alert')).toContainText('900 mm too tall');
-    await expect(page.getByRole('button', { name: /Create plan/ })).toBeDisabled();
+    await expectBlocked(page);
   });
 
   test('invalid dimensions are explained before submitting', async ({ page }) => {
     await page.getByLabel('Wall width (mm)').fill('-5');
 
     await expect(page.getByRole('alert')).toContainText('Width must be between');
-    await expect(page.getByRole('button', { name: /Create plan/ })).toBeDisabled();
+    await expectBlocked(page);
+    await expect(page.getByLabel('Wall width (mm)')).toBeFocused();
   });
 
   test('a wall that lands on an earlier wall blocks the plan', async ({ page }) => {
@@ -179,7 +204,7 @@ test.describe('Wallpaper planner guardrails', () => {
 
     await expect(page.getByRole('alert')).toContainText('Wall E runs into Wall A');
     await expect(page.getByRole('alert')).toContainText('The room already closes after Wall D');
-    await expect(page.getByRole('button', { name: /Create plan/ })).toBeDisabled();
+    await expectBlocked(page);
   });
 
   test('an implausibly small wall is warned about but not blocked', async ({ page }) => {

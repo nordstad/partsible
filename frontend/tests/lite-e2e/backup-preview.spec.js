@@ -30,42 +30,32 @@ const database = async (page, operation, stores = {}) => page.evaluate(async ({ 
   } finally { db.close(); }
 }, { operation, stores });
 
-// Language persistence validates through the cold Python runtime, including
-// after a reload. Use the runtime startup budget, not the UI assertion default.
-const waitForStartupLanguage = (page, language = 'en-GB') =>
-  expect.poll(async () => (await database(page, 'read')).settings[0]?.preferred_language, { timeout: 120000 })
-    .toBe(language);
-
 const start = async (page) => {
   await page.goto('/#/dashboard');
   await expect(page.getByRole('heading', { name: 'Backup', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Backup', exact: true }).click();
   await expect(page.getByText(/^Storage:/)).toBeVisible({ timeout: 120000 });
-  // Initial locale persistence is an ordinary startup write, not an import.
-  // Finish it before seeding synthetic work or measuring no-write guarantees.
-  await waitForStartupLanguage(page);
 };
 
 const choose = (page, backup = fixture, name = 'backup.json') => page.getByLabel('Backup file', { exact: true })
   .setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
 
-test('backup waits for cold runtime language persistence before reading saved work', async ({ page }) => {
-  await page.route('**/pyodide/runtime/pyodide.asm.wasm', async route => {
-    // Initial language persistence validates through Python. Keep startup past
-    // the default five-second assertion timeout, as cold Linux WebKit can be.
-    await new Promise(resolve => setTimeout(resolve, 6000));
-    await route.continue();
+test('a cold launcher and backup view work without starting the calculation engine', async ({ page }) => {
+  const downloads = [];
+  await page.route('**/pyodide/runtime/**', route => {
+    downloads.push(route.request().url());
+    return route.abort();
   });
+  await page.goto('/');
+  await expect(page.locator('.hp-h1')).toBeVisible();
   await start(page);
-  expect((await database(page, 'read')).settings[0].preferred_language).toBe('en-GB');
+  expect(downloads).toEqual([]);
 });
 
-test('committed restore refreshes mounted Defaults without reload and failed restore retains its draft', async ({ page }) => {
+test('a committed restore shows in Settings and a stale restore writes nothing', async ({ page }) => {
+  // Backup lives on the dashboard and the defaults on Settings, so a restore
+  // is checked by opening Settings afterwards rather than in a mounted form.
   await start(page);
-  await page.getByRole('button', { name: 'Defaults', exact: true }).click();
-  const lengths = page.getByLabel('Default board lengths, mm', { exact: true });
-  await expect(lengths).toBeVisible();
-  await lengths.fill('6600');
   const toggle = page.getByRole('button', { name: 'Backup', exact: true });
   if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
   const backup = structuredClone(fixture);
@@ -79,18 +69,20 @@ test('committed restore refreshes mounted Defaults without reload and failed res
   await review.getByRole('checkbox').check();
   await review.getByRole('button', { name: 'Replace and restore' }).click();
   await expect(page.getByText('Restored 0 plans and 0 projects.')).toBeVisible();
-  await expect(lengths).toHaveValue('7200, 8400');
-  await expect(page.getByLabel('Default cut width (kerf), mm')).toHaveValue('4');
   await expect(page.getByRole('button', { name: 'Import backup', exact: true })).toBeFocused();
-  await lengths.fill('9000');
+  await page.goto('/#/settings');
+  await expect(page.getByLabel('Board length in millimetres, row 1')).toHaveValue('7200');
+  await expect(page.getByLabel('Board length in millimetres, row 2')).toHaveValue('8400');
+  await expect(page.getByLabel('Board cut width (kerf) (mm)')).toHaveValue('4');
+  await page.goto('/#/dashboard');
+  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
   await choose(page, backup);
-  await expect(review).toBeVisible();
+  await expect(review).toBeVisible({ timeout: 120000 });
   await review.getByRole('checkbox').check();
   // Make the reviewed snapshot stale using synthetic storage in this disposable context.
   await database(page, 'write', { settings: [{ ...backup.stores.settings[0], default_board_lengths: [9600] }] });
   await review.getByRole('button', { name: 'Replace and restore' }).click();
   await expect(page.getByText(en.lite.backup.importFailed.stale)).toBeVisible();
-  await expect(lengths).toHaveValue('9000');
   expect((await database(page, 'read')).settings[0].default_board_lengths).toEqual([9600]);
 });
 
@@ -121,7 +113,7 @@ test('Backup stays secondary with empty and many projects, and fresh or overdue 
   expect((await database(page, 'read')).groups).toEqual(expect.arrayContaining(groups));
 });
 
-test('Backup disclosure preserves warnings, cancels approval, and works on Projects and Defaults', async ({ page, browserName }) => {
+test('Backup disclosure preserves warnings, cancels approval, and survives a visit to Settings', async ({ page, browserName }) => {
   await start(page);
   await database(page, 'write', fixture.stores);
   await page.reload();
@@ -130,7 +122,6 @@ test('Backup disclosure preserves warnings, cancels approval, and works on Proje
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(panel.getByRole('note')).toBeVisible();
   await expect(panel.getByText(/^Storage:/)).toBeVisible();
-  await waitForStartupLanguage(page);
   const before = await database(page, 'read');
   // Safari on macOS uses Option-Tab to include buttons in keyboard navigation.
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
@@ -160,7 +151,9 @@ test('Backup disclosure preserves warnings, cancels approval, and works on Proje
   await expect(review.getByRole('button', { name: 'Replace and restore' })).toBeDisabled();
   await toggle.click();
   expect(await database(page, 'read')).toEqual(before);
-  await page.getByRole('button', { name: 'Defaults', exact: true }).click();
+  await page.goto('/#/settings');
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  await page.goto('/#/dashboard');
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.click();
@@ -301,7 +294,6 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await page.goto('/#/dashboard');
       const copy = locale.lite.backup;
       await expect(page.getByRole('heading', { name: copy.title })).toBeVisible();
-      await waitForStartupLanguage(page, language);
       const group = { ...fixture.stores.groups[0], name: 'Existing project' };
       await database(page, 'write', { groups: [group] });
       await page.reload();

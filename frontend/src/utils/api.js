@@ -6,6 +6,14 @@ import { readMillimetres } from './measurementInput';
 import { serializeStockOptions } from './sheetStock';
 import { createLocalTransport } from '../runtime/localTransport';
 import { sourceFields, partDiagramName } from './partSource';
+import { ALL_SIDES, EMPTY_SIDE_GAPS, perimeterFields } from './tilePerimeter';
+
+const tilePerimeterFields = (joint) => perimeterFields({
+  perimeterGap: joint.perimeterGap,
+  perimeterSides: joint.perimeterSides ?? ALL_SIDES,
+  perimeterAdvanced: !!joint.perimeterAdvanced,
+  perimeterSideGaps: joint.perimeterSideGaps ?? EMPTY_SIDE_GAPS,
+});
 
 /*
   Where the API lives, worked out from how you reached the app.
@@ -185,7 +193,7 @@ export const getCurrentUser = async () => {
     return response.data;
   } catch (error) {
     if (error?.name === 'AuthStorageError') throw error;
-    throw new Error(extractErrorMessage(error));
+    throw savedLoadError(error);
   }
 };
 
@@ -461,7 +469,7 @@ export const getTileProject = async (id) => {
    the user names it here. The saved export is redrawn from surface_data and
    layout_result geometry, with its optional translated diagram-label snapshot. */
 export const saveTileProject = async ({
-  id, name, projectGroupId, surfaceWidth, surfaceHeight, cutouts, tile, joint, bond,
+  id, name, projectGroupId, surfaceKind = 'wall', surfaceWidth, surfaceHeight, cutouts, tile, joint, bond,
   minEdgeCut, reuseOffcuts, wastePercent, candidateCount, candidate, pricing,
 }) => {
   try {
@@ -469,6 +477,7 @@ export const saveTileProject = async ({
       name,
       project_group_id: projectGroupId || null,
       surface_data: {
+        kind: surfaceKind,
         width: readMillimetres(surfaceWidth, 100, 20000),
         height: readMillimetres(surfaceHeight, 100, 20000),
         cutouts: cutouts
@@ -490,7 +499,7 @@ export const saveTileProject = async ({
         pattern: bond.pattern,
         offset_fraction: parseFloat(bond.offsetFraction),
         joint_width: readMillimetres(joint.jointWidth, 0, 50),
-        perimeter_gap: readMillimetres(joint.perimeterGap, 0, 200),
+        ...tilePerimeterFields(joint),
       },
       options_data: {
         min_edge_cut: minEdgeCut === '' || minEdgeCut === undefined ? null : readMillimetres(minEdgeCut, 0, 3000),
@@ -830,7 +839,7 @@ export const optimizeTileLayout = async ({
     },
     joint: {
       joint_width: readMillimetres(joint.jointWidth, 0, 50),
-      perimeter_gap: readMillimetres(joint.perimeterGap, 0, 200),
+      ...tilePerimeterFields(joint),
     },
     bond: {
       pattern: bond.pattern,

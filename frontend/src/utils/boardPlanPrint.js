@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { boardSummaryRows } from '../components/BoardPlanDocument';
+import { boardCutHeading, boardSummaryRows } from '../components/BoardPlanDocument';
 import { restoreBoardParts } from './boardParts';
 import { printProjectPlans } from './printProject';
 import { formatMillimetres } from './measurements';
@@ -17,7 +17,7 @@ const BoardPlanPrint = ({ project, t, language }) => {
     h('section', { key: 'summary' }, [h('h2', { key: 'title' }, t('wallpaperUi.summaryTitle')), h('dl', { key: 'rows', className: 'plan-summary' }, boardSummaryRows(project, t, language).map(([term, value]) => h('div', { key: term }, [h('dt', { key: 'term' }, term), h('dd', { key: 'value' }, value)])))]),
     parts.length > 0 && h('section', { key: 'parts' }, [
       h('h2', { key: 'title' }, t('workflow.partsToCut')),
-      h('table', { key: 'table' }, [
+      h('table', { key: 'table', className: 'board-plan-parts' }, [
         h('thead', { key: 'head' }, h('tr', null, [
           h('th', { key: 'name' }, t('workflow.name')),
           h('th', { key: 'length' }, t('workflow.lengthMm')),
@@ -32,7 +32,7 @@ const BoardPlanPrint = ({ project, t, language }) => {
     ]),
     result.visualization && h('section', { key: 'diagram' }, [h('h2', { key: 'title' }, t('ui.cuttingPlan')), h('img', { key: 'image', src: result.visualization, alt: '' })]),
     ...(result.cut_list || []).map((board, index) => h('section', { key: index }, [
-      h('h2', { key: 'title' }, t('workflow.boardNumber', { number: index + 1 })),
+      h('h2', { key: 'title' }, boardCutHeading(result, index, t)),
       h('table', { key: 'table' }, [
         h('thead', { key: 'head' }, h('tr', null, [
           h('th', { key: 'order' }, t('workflow.cutOrder')),

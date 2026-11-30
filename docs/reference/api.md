@@ -166,6 +166,13 @@ Longer 1D board cutting requests can use the async endpoint:
 | `/settings` | User preferences such as units and defaults. |
 | `/admin` | User management and instance statistics for admins. |
 
+`PUT /settings/` accepts partial updates. `default_sheet_sizes` is an ordered
+list of up to ten distinct `{width, height}` pairs (whole millimetres, 100 to
+10000 per side). An empty list restores the 1200 × 2500 mm starting sheet.
+`default_sheet_kerf` accepts 1–50 whole millimetres; `null` restores the 3 mm
+starting kerf. Omitting either field preserves its value. Board kerf remains
+`default_saw_blade_width`.
+
 The exact request and response schemas are easiest to inspect in Swagger UI
 because they are generated from the Pydantic models used by the running
 backend.
@@ -177,6 +184,15 @@ trust a supplied image as the saved export. Omitted labels retain the English
 defaults for older clients. The browser supplies the current locale's labels
 when saving; existing saved records and images are not migrated or retranslated.
 The local/Lite saved-diagram operation uses the same renderer.
+
+New tile saves include `surface_data.kind`: `"wall"`, `"floor"` or `"ceiling"`.
+It only changes how the page words and defaults the plan; the calculation is the
+same for every kind. Records without it are walls.
+
+The tile `joint` accepts optional `perimeter_top`, `perimeter_right`,
+`perimeter_bottom` and `perimeter_left` (whole millimetres, 0–200; top and
+bottom as drawn). A side left out uses `perimeter_gap`, so requests and saved
+`bond_data` without them keep one gap on every side.
 
 ## Products
 

@@ -239,6 +239,7 @@ class SavedTileDiagram(BaseModel):
     name: str
     surface_data: dict | None = None
     layout_result: dict | None = None
+    bond_data: dict | None = None
 
 
 class SavedWallpaperDiagram(BaseModel):
@@ -278,7 +279,7 @@ def _saved_diagram(payload: dict) -> dict:
         )
     else:
         image = render_saved_tile_layout(
-            request.surface_data, request.layout_result, request.name
+            request.surface_data, request.layout_result, request.name, request.bond_data
         )
     return {"image": image}
 

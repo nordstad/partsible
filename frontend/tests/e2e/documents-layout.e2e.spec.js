@@ -7,7 +7,7 @@ import nb from '../../src/i18n/locales/nb-NO.js';
 const image = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="600" viewBox="0 0 1400 600"><rect width="1400" height="600" fill="#fafaf7"/><rect x="30" y="40" width="1200" height="60" fill="#ddd"/><text x="40" y="80" font-size="18">Synthetic rail: 1200 mm — Ägare</text></svg>').toString('base64')}`;
 const name = 'SyntheticLongName'.repeat(12);
 const base = { id: 'synthetic', name, project_group_id: 'synthetic', updated_at: '2026-11-27T12:00:00Z', created_at: '2026-11-27T12:00:00Z', has_svg_image: true };
-const board = { ...base, board_width: 95, board_thickness: 45, material_type: 'Oak', parts_data: [{ name: 'Synthetic rail', length: 1200, quantity: 2 }], board_lengths: [3000], optimization_result: { visualization: image, cut_list: [[1200, 1200]], board_lengths_used: [3000] } };
+const board = { ...base, board_width: 94.5, board_thickness: 44.5, material_type: 'Oak', parts_data: [{ name: 'AssemblyDoorAdjuster'.repeat(7), length: 1200, quantity: 2 }], board_lengths: [2999.75], optimization_result: { visualization: image, cut_list: [[1200, 1200]], board_lengths_used: [2999.75] } };
 const sheet = { ...base, sheet_width: 1200, sheet_height: 2400, sheet_thickness: 18, material_type: 'Plywood', parts_data: [{ name: 'Synthetic shelf', width: 600, height: 300, quantity: 1 }], optimization_result: { visualization: image, sheet_visualizations: [image], total_sheets: 1, sheets: [{ sheet_width: 1200, sheet_height: 2400, parts_count: 1, efficiency: 6.25, parts: [{ part_id: 'SyntheticShelf'.repeat(10), width: 600, height: 300, x: 0, y: 0, rotated: false }] }] } };
 const wall = { name: 'Synthetic wall', profile: 'rectangle', width_top: 2400, width_middle: 2400, width_bottom: 2400, height_left: 2400, height_middle: 2400, height_right: 2400, cutouts: [] };
 const wallpaper = { ...base, has_svg_image: false, wallpaper_data: { name: 'Synthetic patterned wallpaper', manufacturer: 'Synthetic maker', roll_width: 530, roll_length: 10050, repeat: 640, match: 'half_drop', price_per_roll: 100.30, currency: 'SEK' }, room_data: { walls: [wall], corners: [], closed: false }, plan_result: { rolls_to_buy: 4, rolls_needed: 3, strips: [], pieces: [], rolls: [] } };
@@ -31,7 +31,7 @@ const setup = async (page, language) => {
       '/api/sheet-projects/synthetic': sheet,
       '/api/wallpaper-projects/synthetic': wallpaper,
       '/api/project-groups': [{ ...base }],
-      '/api/projects': [{ ...board, id: 'synthetic-board', optimization_result: { ...board.optimization_result, cost_analysis: { currency: 'SEK', total_cost: 150, board_costs: [] } } }],
+      '/api/projects': [{ ...board, id: 'synthetic-board', has_svg_image: false, optimization_result: { ...board.optimization_result, visualization: null, cost_analysis: { currency: 'SEK', total_cost: 150, board_costs: [] } } }],
       '/api/sheet-projects': [],
       '/api/tile-projects': [],
       '/api/wallpaper-projects': [{ ...wallpaper, id: 'synthetic-wallpaper' }],
@@ -204,6 +204,7 @@ test('project actions, shopping costs and homepage footer stay reachable without
   await page.goto('/dashboard/project/synthetic');
   const list = page.getByTestId('project-shopping-list');
   await expect(list).toBeVisible();
+  await expect(list).toContainText('44,5 × 94,5 × 2\u00a0999,75');
   for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const overflow = await page.locator('body *').evaluateAll((elements) => elements.filter((element) => element.getBoundingClientRect().right > innerWidth).map((element) => element.className).slice(0, 15));
@@ -223,6 +224,54 @@ test('project actions, shopping costs and homepage footer stay reachable without
     await expect(page.locator('.hp-footer a')).toHaveCount(4);
   }
   expect(writes).toEqual([]);
+});
+
+test('project opens on plans and can print a schedule without an image on a Norwegian phone', async ({ page }) => {
+  await setup(page, 'nb-NO');
+  await page.addInitScript(() => localStorage.setItem('darkMode', 'true'));
+  await page.route('**/api/project-groups/', route => route.fulfill({ json: [{ ...base, name: 'Verksted' }] }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/dashboard/project/synthetic');
+  const manage = page.getByRole('button', { name: nb.projectUi.manageProject });
+  const open = page.locator('.plan-item-acts').first().getByRole('button', { name: nb.projectUi.openPlan });
+  await expect(open).toBeInViewport();
+  await expect(page.locator('.proj-head-meta')).toHaveText(/^2 planer · /);
+  await expect(page.getByRole('button', { name: nb.projectUi.deleteProject })).toHaveCount(0);
+  await manage.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('textbox', { name: nb.projectUi.projectName })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(manage).toBeFocused();
+  await page.locator('.plan-item-acts').first().getByRole('button', { name: nb.projectUi.printOne }).click();
+  const print = page.frameLocator('iframe[aria-hidden="true"]');
+  await expect(print.locator('.board-plan-print h2').last()).toContainText('2\u00a0999,75 mm');
+  const html = await print.locator('html').innerHTML();
+  // Lay out the generated print document at A4's usable width (210 mm minus two 12 mm margins).
+  await page.setContent(html);
+  await page.emulateMedia({ media: 'print' });
+  await page.setViewportSize({ width: 703, height: 1032 });
+  const cells = page.locator('.board-plan-parts tbody td');
+  await expect(cells).toHaveText([board.parts_data[0].name, '1\u00a0200 mm', '2']);
+  const quantity = await cells.last().boundingBox();
+  expect(quantity.x + quantity.width).toBeLessThanOrEqual(703);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(703);
+});
+
+test('saved wallpaper hanging instructions retain fractional measurements on screen and paper', async ({ page }) => {
+  await setup(page, 'en-GB');
+  const strip = { wall_index: 0, number: 1, width: 529.5, x_start: 0, x_end: 529.5, top_height: 2400 };
+  const piece = { id: 'strip1', wall_index: 0, strip_number: 1, length: 2399.5, cut_length: 2433.25, y_start: 0.25, y_end: 2399.75 };
+  await page.route('**/api/wallpaper-projects/synthetic', route => route.fulfill({
+    json: { ...wallpaper, plan_result: { ...wallpaper.plan_result, strips: [strip], pieces: [piece] } },
+  }));
+  await page.goto('/wallpaper/plan/synthetic');
+  const dimensions = ['529,5 mm', '2433,25 mm', '0,25–2399,75'];
+  for (const dimension of dimensions) await expect(page.locator('.strip-table tbody')).toContainText(dimension);
+  await expect(page.locator('.wallpaper-strip-key')).toContainText('529,5 mm');
+  await page.getByRole('button', { name: en.projectUi.printOne }).click();
+  const paper = page.frameLocator('iframe[aria-hidden="true"]');
+  for (const dimension of dimensions) await expect(paper.locator('.strip-table tbody')).toContainText(dimension);
+  await expect(paper.locator('.wallpaper-strip-key')).toContainText('529,5 mm');
 });
 
 test('fresh tile images, names and new-save annotations follow locale without recalculation', async ({ page }) => {

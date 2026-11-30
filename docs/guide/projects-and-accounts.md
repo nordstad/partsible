@@ -62,7 +62,7 @@ product, details, dimensions and stock size) across all its plans.
 
 - **Needed** is what the plans cut; **To buy** adds a spare margin.
 - The spare margin is **10%** by default, rounded up so every purchased board or
-  sheet size gets at least one spare. Change your default under **Defaults**, or
+  sheet size gets at least one spare. Change your default under **Settings**, or
   override it per project from the pencil beside the project name. `0` turns it
   off. Tile plans keep their own waste setting and get no extra margin.
 - Prices come from the plans themselves. Totals show currency and VAT basis.
@@ -73,16 +73,22 @@ product, details, dimensions and stock size) across all its plans.
 
 ## Admin panel
 
-Admins get an **Admin** link in the navigation, leading to `/admin`: a list of
-every user on the instance, with per-user actions.
+Settings (`/settings`) holds your defaults: board lengths, saw blade, spare
+margin, currency and VAT, language and product catalogue country. Open it from
+the account menu, or from the gear icon in Partsible Lite and single-user mode.
+The product catalogue is edited there too, by an admin (or the one user of Lite
+and single-user mode).
+
+Admins on a multi-user instance also get an **Admin** link in the navigation,
+leading to `/admin`: a list of every user on the instance, with per-user
+actions.
 
 ![Admin panel](../assets/screenshots/admin.png)
 
-The **Catalogue** tab next to **Users** manages this instance's product
-catalogue; see
+The instance's product catalogue is managed under **Settings**; see
 [Changing the catalogue for your instance](../reference/configuration.md#changing-the-catalogue-for-your-instance).
 
-From the Users tab an admin can, per user:
+From the Admin page an admin can, per user:
 
 - Promote/demote admin status
 - Activate/deactivate the account

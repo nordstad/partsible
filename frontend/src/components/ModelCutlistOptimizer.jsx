@@ -54,11 +54,12 @@ const ModelCutlistOptimizer = () => {
   const [file, setFile] = useState(null), [dragActive, setDragActive] = useState(false);
   const [reading, setReading] = useState(false), [error, setError] = useState('');
   const [warnings, setWarnings] = useState([]), [limitsOpen, setLimitsOpen] = useState(false);
+  const [skippedOpen, setSkippedOpen] = useState(false);
   const [groups, setGroups] = useState([]), [configs, setConfigs] = useState({});
   const [selectedIds, setSelectedIds] = useState(new Set()), [expandedIds, setExpandedIds] = useState(new Set());
   const [highlightedGroupId, setHighlightedGroupId] = useState(null), [highlightedPartKey, setHighlightedPartKey] = useState(null);
   const [money, setMoney] = useState(DEFAULT_MONEY);
-  const defaults = useRef({});
+  const defaultsRequest = useRef(null);
   const [attempted, setAttempted] = useState(false), [notice, setNotice] = useState('');
   const [plans, setPlans] = useState({}), [calculationErrors, setCalculationErrors] = useState({});
   const [calculationStarted, setCalculationStarted] = useState(false), [calculating, setCalculating] = useState(false);
@@ -110,18 +111,20 @@ const ModelCutlistOptimizer = () => {
   }, [lookup, selectedGroupId, step]);
   useEffect(() => {
     let current = true;
-    if (user) getUserSettings().then(settings => {
+    defaultsRequest.current = user ? getUserSettings().then(settings => {
       if (!current) return;
-      defaults.current = {
-        ...(settings?.default_board_lengths?.length ? { boards: settings.default_board_lengths.map(String) } : {}),
-        ...(settings?.default_saw_blade_width > 0 ? { boardKerf: String(settings.default_saw_blade_width) } : {}),
-      };
       setMoney({
         currency: settings?.default_currency || DEFAULT_MONEY.currency,
         vatRate: Number.isFinite(settings?.default_vat_rate) ? settings.default_vat_rate : DEFAULT_MONEY.vatRate,
         pricesIncludeVat: typeof settings?.default_prices_include_vat === 'boolean' ? settings.default_prices_include_vat : true,
       });
-    }).catch(() => {});
+      return {
+        sheetSize: settings?.default_sheet_sizes?.[0],
+        sheetKerf: settings?.default_sheet_kerf,
+        ...(settings?.default_board_lengths?.length ? { boards: settings.default_board_lengths.map(String) } : {}),
+        ...(settings?.default_saw_blade_width > 0 ? { boardKerf: String(settings.default_saw_blade_width) } : {}),
+      };
+    }).catch(() => ({})) : null;
     return () => { current = false; };
   }, [user?.id]);
   useEffect(() => {
@@ -171,6 +174,7 @@ const ModelCutlistOptimizer = () => {
     setReading(false);
     retirePlans();
     setWarnings([]);
+    setSkippedOpen(false);
     setGroups([]);
     setConfigs({});
     setSelectedIds(new Set());
@@ -212,12 +216,12 @@ const ModelCutlistOptimizer = () => {
       const data = extensionOf(file.name) === '.stl' ? await process3DCutlist(file) : await processStepCutlist(file);
       if (!isCurrent()) return;
       setWarnings(data.warnings || []);
-      const catalogue = await loadCatalogue().catch(() => null);
+      const [catalogue, defaults] = await Promise.all([loadCatalogue().catch(() => null), defaultsRequest.current]);
       if (!isCurrent()) return;
       const found = [...groupBoards(data.boards || [], catalogue), ...groupSheets(data.sheets || [], catalogue)];
       if (!found.length) { setError(t('ui.noModelComponents')); return; }
       setGroups(found);
-      setConfigs(Object.fromEntries(found.map(group => [group.id, initialConfig(group, defaults.current, catalogue)])));
+      setConfigs(Object.fromEntries(found.map(group => [group.id, initialConfig(group, defaults ?? {}, catalogue)])));
       setSelectedIds(new Set(found.map(group => group.id)));
       setExpandedIds(new Set());
       setNotice('');
@@ -403,17 +407,20 @@ const ModelCutlistOptimizer = () => {
     { label: t('modelFlow.plans'), reachable: calculationStarted, summary: allCalculated ? t('modelFlow.readyReview') : t('modelFlow.waitingPlans'), locked: t('modelFlow.calculateFirst') },
     { label: t('workflow.save'), reachable: allCalculated && !calculating, summary: allSaved ? t('modelUi.savedCount', { saved: savedCount, total: selectedGroups.length }) : t('modelFlow.notSaved'), locked: t('modelFlow.calculateFirst') },
   ];
+  const skippedNote = warnings.length > 0 && <div className="model-warnings">
+    <Disclosure title={t('modelUi.skippedSummary', { count: warnings.length })} hint={t('modelUi.skippedHint')}
+      open={skippedOpen} onToggle={() => setSkippedOpen(value => !value)}>
+      <ul>{warnings.map((warning, index) => <li key={index}>{warning.name}: {t(warning.reason === 'zero_thickness' ? 'modelUi.skippedZeroThickness' : warning.reason === 'too_few_points' ? 'modelUi.skippedTooFewPoints' : 'modelUi.skippedGeometry')}</li>)}</ul>
+    </Disclosure>
+  </div>;
 
   return <CatalogPage bodyClassName="model-cutlist">
     <PlanSteps steps={steps} current={step} onSelect={navigateStep} disabled={busy} compact />
     {notice && <p className="synthetic model-notice" role="status">{notice}</p>}
-    {warnings.length > 0 && step <= 1 && <div role="alert" className="model-warnings">
-      <p>{t('modelUi.skippedParts', { count: warnings.length, names: warnings.map(warning => warning.name).join(', ') })}</p>
-      <ul>{warnings.map((warning, index) => <li key={index}>{warning.name}: {t(warning.reason === 'zero_thickness' ? 'modelUi.skippedZeroThickness' : warning.reason === 'too_few_points' ? 'modelUi.skippedTooFewPoints' : 'modelUi.skippedGeometry')}</li>)}</ul>
-    </div>}
     {step === 0 && <div className="step-view">
       <div className="step-head"><div><h1 className="step-h1">{t('workflow.uploadModel')}</h1><p className="step-lede">{t('workflow.uploadModelIntroCorrect')}</p></div></div>
       {error && <div className="alert-danger" role="alert"><h2 ref={errorHeading} tabIndex={-1}>{t('modelFlow.importFailed')}</h2><p>{error}</p></div>}
+      {skippedNote}
       <div className={`model-upload${dragActive ? ' is-dragging' : ''}`}
         onDragOver={event => { event.preventDefault(); setDragActive(true); }}
         onDragLeave={() => setDragActive(false)}
@@ -443,6 +450,7 @@ const ModelCutlistOptimizer = () => {
       <Suspense fallback={<p role="status">{t('modelUi.partsPreviewLoading')}</p>}>
         <ModelPartsPreview groups={groups} selectedIds={selectedIds} highlightedGroupId={highlightedGroupId} highlightedPartKey={highlightedPartKey} />
       </Suspense>
+      {skippedNote}
       <div className="model-catalogue"><CatalogueChoice kind={groups.some(group => group.kind === 'board') ? 'board' : 'sheet'} /></div>
       <div className="model-settings-grid">{groups.map(group => {
         const config = configs[group.id], label = labelOf(group), included = selectedIds.has(group.id);
@@ -530,8 +538,8 @@ const ModelCutlistOptimizer = () => {
       {allSaved ? <>
         <div className="step-head"><div><h1 className="step-h1" tabIndex={-1} ref={saveHeading}>{t('modelUi.cutlistsSaved')}</h1></div></div>
         <p>{savedDestination?.name ? t('boardSaveUi.inProject', { group: savedDestination.name }) : t('ui.unfiled')}</p>
-        <ul className="model-batch-list">{selectedGroups.map(group => <li key={group.id}><strong>{savedPlans[group.id].name}</strong>
-          <Link to={planPath(savedPlans[group.id])} className="btn-text">{t('projectUi.openPlan')}</Link></li>)}</ul>
+        <ul className="model-batch-list">{selectedGroups.map(group => <li key={group.id}>
+          <Link to={planPath(savedPlans[group.id])} className="btn-text">{savedPlans[group.id].name}</Link></li>)}</ul>
         <Link className="btn-order" to={savedDestination?.id ? `/dashboard/project/${savedDestination.id}` : '/dashboard'}>{t(savedDestination?.id ? 'modelUi.openProject' : 'ui.openDashboard')} <ArrowRight /></Link>
         <div className="model-result-actions"><Link className="btn-text" to="/dashboard">{t('common.myProjects')}</Link><button type="button" className="btn-text" onClick={() => { removeFile(); setStep(0); }}>{t('ui.startAnotherPlan')}</button></div>
       </> : <form noValidate onSubmit={submitSave}>

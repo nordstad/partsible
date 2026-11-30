@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import FormField from './FormField';
 import ProductPicker from './ProductPicker';
-import { Plus, Strike } from './icons';
+import { Plus } from './icons';
+import SheetSizeRow from './SheetSizeRow';
 import { MAX_SHEET_FORMATS } from '../utils/sheetStock';
 import { formatMillimetres as mm } from '../utils/measurements';
 
@@ -20,21 +21,8 @@ const SheetStockFields = ({
     {message && <p className="sheet-change-message" role="status">{message}</p>}
     <div className="sheet-stock-sizes">
       <h3>{t('sheetStock.sizes')}</h3>
-      {formats.map((format, index) => <div className="sheet-stock-row" key={format.id}>
-        <span className="sheet-row-number">{String(index + 1).padStart(2, '0')}</span>
-        <FormField label={t('workflow.width')} unit="mm" required error={errors[index]?.width}>
-          <input id={`sheet-width-${format.id}`} className="form-input dimension-input" type="number" min="100" max="10000" step="1"
-            aria-label={t('sheetStock.widthAria', { number: index + 1 })}
-            value={format.width} onChange={event => onFormat(format.id, 'width', event.target.value)} />
-        </FormField>
-        <span className="sheet-stock-times" aria-hidden="true">×</span>
-        <FormField label={t('workflow.height')} unit="mm" required error={errors[index]?.height}>
-          <input id={`sheet-height-${format.id}`} className="form-input dimension-input" type="number" min="100" max="10000" step="1"
-            aria-label={t('sheetStock.heightAria', { number: index + 1 })}
-            value={format.height} onChange={event => onFormat(format.id, 'height', event.target.value)} />
-        </FormField>
-        <span>{formats.length > 1 && <button type="button" className="cell-strike" aria-label={t('sheetStock.removeAria', { number: index + 1 })} onClick={() => onRemove(format.id)}><Strike /></button>}</span>
-      </div>)}
+      {formats.map((format, index) => <SheetSizeRow key={format.id} format={format} number={index + 1}
+        errors={errors[index]} onFormat={onFormat} onRemove={formats.length > 1 ? onRemove : undefined} />)}
       <div className="sheet-stock-actions">
         <button type="button" className="btn-primary" onClick={() => onAdd()} disabled={formats.length >= MAX_SHEET_FORMATS}><Plus /> {t('sheetStock.addSize')}</button>
         {standards.length > 0 && <select className="form-select" value="" aria-label={t('sheetStock.addStandard')}

@@ -94,17 +94,42 @@ class Tile:
             raise ValueError("Tile width and height must be positive")
 
 
+PERIMETER_SIDES = ("top", "right", "bottom", "left")
+
+
 @dataclass(frozen=True)
 class JointSpec:
     """Spacing configuration: grout/joint between tiles, and a perimeter gap
-    (e.g. an expansion gap) between the tile field and the surface edge."""
+    (e.g. an expansion gap) between the tile field and the surface edge.
+
+    `perimeter_gap` applies to every side; `perimeter_gaps` (top, right,
+    bottom, left — top/bottom as drawn, y grows downwards) overrides it per
+    side when given, so one side can be tight to the edge."""
 
     joint_width: float = 3.0
     perimeter_gap: float = 0.0
+    perimeter_gaps: tuple[float, float, float, float] | None = None
 
     def __post_init__(self):
-        if self.joint_width < 0 or self.perimeter_gap < 0:
+        gaps = self.perimeter_gaps or ()
+        if self.joint_width < 0 or self.perimeter_gap < 0 or any(g < 0 for g in gaps):
             raise ValueError("joint_width and perimeter_gap must not be negative")
+        if self.perimeter_gaps is not None and len(self.perimeter_gaps) != 4:
+            raise ValueError("perimeter_gaps needs top, right, bottom and left")
+
+    def side_gap(self, side: str) -> float:
+        if self.perimeter_gaps is None:
+            return self.perimeter_gap
+        return self.perimeter_gaps[PERIMETER_SIDES.index(side)]
+
+    def usable_rect(self, surface: "Surface") -> tuple[float, float, float, float]:
+        """The surface interior tiles may cover: (x, y, width, height)."""
+        left, top = self.side_gap("left"), self.side_gap("top")
+        width = surface.width - left - self.side_gap("right")
+        height = surface.height - top - self.side_gap("bottom")
+        if width <= 0 or height <= 0:
+            raise ValueError("perimeter_gap leaves no usable surface area")
+        return left, top, width, height
 
 
 @dataclass(frozen=True)
@@ -202,12 +227,7 @@ def place_and_clip(
     """
     w, h = (tile.height, tile.width) if rotated else (tile.width, tile.height)
 
-    gap = joint.perimeter_gap
-    usable_x, usable_y = gap, gap
-    usable_w = surface.width - 2 * gap
-    usable_h = surface.height - 2 * gap
-    if usable_w <= 0 or usable_h <= 0:
-        raise ValueError("perimeter_gap leaves no usable surface area")
+    usable_x, usable_y, usable_w, usable_h = joint.usable_rect(surface)
 
     clipped = _rect_intersection(x, y, w, h, usable_x, usable_y, usable_w, usable_h)
     if clipped is None:
@@ -419,12 +439,7 @@ def place_and_clip_at_angle(
     Returns None if the piece falls entirely outside the usable surface,
     or entirely inside a cutout.
     """
-    gap = joint.perimeter_gap
-    usable_x, usable_y = gap, gap
-    usable_w = surface.width - 2 * gap
-    usable_h = surface.height - 2 * gap
-    if usable_w <= 0 or usable_h <= 0:
-        raise ValueError("perimeter_gap leaves no usable surface area")
+    usable_x, usable_y, usable_w, usable_h = joint.usable_rect(surface)
 
     rect = _rotated_rect_vertices(cx, cy, width, height, angle_deg)
     nominal_area = width * height

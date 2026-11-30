@@ -433,6 +433,13 @@ stretching controls to fill a card. Arrange sections for the task: full-width
 stacked sections or meaningful columns, not identical topology for every planner.
 Save forms retain a 620px measure; this rule does not widen them or redesign
 saved documents. Diagrams use the full 1080px content container.
+
+Settings uses the same full-width workspace. In Defaults, keep each material's
+stock and kerf together. Use individual stock-length and width × height rows,
+with add/remove actions, rather than asking users to type a list. Follow
+these groups with purchasing and regional preferences. The
+shared catalogue editor follows personal defaults for users who can edit it.
+
 Sheet entry uses the approved full-width, stacked material-and-sizes layout,
 not Board's one-dimensional workbench. One optional material identity and actual
 thickness apply to every offered sheet size. Its optional species, grade and
@@ -457,18 +464,34 @@ New Tile surface and tile width/height fields start empty. The Surface step
 summary prompts for input until complete; never format missing measurements as
 a string of dashes, units or partial geometry. Sample geometry is never an
 implicit default or placeholder: the quiet **Try an example** action
-explicitly fills a 2400 × 1200 mm surface and 300 × 600 mm tiles. Its associated
+explicitly fills a 2400 × 1200 mm surface and 300 × 600 mm tiles. A floor
+fills a 4200 × 3100 mm floor and 1200 × 190 mm planks; a ceiling fills a
+3600 × 2400 mm ceiling and 1200 × 600 mm panels. Its associated
 information tip explains the sample and that openings, material, prices and
 other settings stay unchanged. Loading the example retires completed/pending
 layouts like any geometry edit; it does not calculate or save. Retain editable
 setup defaults (including 10 mm thickness, joint and perimeter gap), required
 cues, and the existing saved-input load behavior.
+The Surface section starts with a **Wall / Floor / Ceiling** segmented radio
+group using the `WallPicker` styling and arrow-key behaviour; Wall is the
+default and plans saved without a kind load as Wall. The surface measurements
+are **Length** and **Width** for every kind. The kind adapts only wording
+(opening position label, measuring and gap hints, joint and perimeter labels),
+the offered materials and opening types, the example
+and the material/joint/perimeter defaults; the calculation is the same for all
+kinds. Switching kind moves only fields still at the previous kind's default,
+plus a material the new kind does not offer; typed values and custom materials
+stay. The saved plan and its print show the surface kind.
 Material gets a full-width phone row, followed by compact thickness. Keep physical
 gaps, bond, conditional running-row offset and rotation permission visible, with
 directional-face guidance beside rotation. Section titles use the same 17px
 hierarchy and shared Board status badges as the approved planners. Group optional
 tile price in its own disclosure with currency/VAT context; preserve prices when
 closed.
+
+Keep the bond swatch visible on phones without narrowing the pattern selector.
+Number openings in editing order. Adding one focuses its type; removing one
+focuses a remaining opening, or Add opening when none remain.
 The existing edge-width/breakage/candidate/reuse disclosure stays tile-specific;
 its controls use shared required/optional labels, units and field-linked errors.
 Use shared `PlanningReadiness` for an operable Calculate layout action (disabled
@@ -509,9 +532,9 @@ breakpoint the same DOM returns to one column. Inputs stay compact, not stretche
 to fill space.
 Optional board pricing/strategy uses `Disclosure`; stock and kerf never collapse.
 
-**Approved Model batch flow — 2026-11-29:** use **Model → Cutlists → Plans →
+**Model batch flow — 2026-11-29:** use **Model → Cutlists → Plans →
 Save**. Cutlists owns selection, material, stock, kerf, disclosed optional prices
-and visible sheet rotation/grain guidance. The schematic lineup starts collapsed.
+and visible sheet rotation/grain guidance. The schematic lineup starts open.
 Calculate without persistence; Plans reviews one selected result at a time through
 the shared Board/Sheet inspection, purchase, pricing and export patterns.
 Source-reference tables retain names, CAD IDs and assembly paths alongside
@@ -529,6 +552,7 @@ successful rows, and retry only failed writes without recalculation. Source
 edits retire calculated/saved status; late extraction, calculation, lookup or
 save completions must not revive an obsolete view. Plan-alone handoff retains
 source metadata, stock, kerf and sheet rotation.
+On completion, each saved plan name links directly to its document.
 
 The global menu is always sticky at the viewport top. The step rail starts in
 normal document flow and sticks beneath the menu only when scrolling reaches
@@ -1122,6 +1146,19 @@ They omit repeated dimensions and labels on notched pieces; the cut list and
 templates carry those details. Dense or diagonal diagrams must not let labels
 overlap or cross tile edges.
 
+A perimeter gap above 0 mm is uncovered surface, never plain margin: hatch
+only the sides that have a gap, give each of those a dashed inner edge, label
+each side with its width ("Perimeter gap 190 mm", using the surface kind's
+label; left and right read vertically) when the band is tall enough, or once
+on top when all four are equal, add a legend entry, and repeat it beside the
+joint in the header line. No gap, no marking.
+
+The gap starts as one width for every side. Once it is above 0 mm, side
+tick boxes (top, right, bottom, left, as drawn) appear under it; **Different
+width per side** swaps the single field for four required width fields and
+**Same width on every side** returns, carrying the current values across both
+ways.
+
 The live tile diagram puts the surface dimensions and matching secondary
 enlarge / PNG actions above the drawing, with a legible HTML legend below it.
 Its on-screen SVG is cropped to the surface; the downloadable image retains
@@ -1155,6 +1192,10 @@ selection. It is not a substitute for view tabs: project views remain
 A plan card has one primary action, **Open plan**, then **Print**. Modify,
 download, move, and delete actions live under `⋯` so the card stays scannable.
 Multi-select controls appear only when a project contains more than one plan.
+Keep the plan list directly reachable on phones. Group paper size and bulk
+actions under **Print / export**, and keep deletion in project management.
+Text-only schedules are printable; an image is optional. Cut tables must wrap
+long names and keep the dimensions and quantities visible on paper.
 
 ### Project Shopping List
 
@@ -1178,6 +1219,8 @@ thickness must not inherit a known thickness by merging. Identical tile rows
 still aggregate under the existing pricing rules and retain the planner's
 purchase quantity without applying the project spare allowance a second time.
 The screen, CSV, and generated shopping Print use the same purchase rows.
+Retain fractional measurements from existing plans across the shopping list,
+CSV, printed schedules, and wallpaper cutting instructions.
 
 Wallpaper purchases include each known product code in structured identity,
 alongside the existing name, manufacturer, and roll dimensions. Shopping labels
@@ -1228,6 +1271,13 @@ Public content and language/theme controls remain available. A failed logout
 must not claim success if token removal failed. This does not change credential
 storage policy, IndexedDB behavior, or introduce an ephemeral work-store fallback.
 
+A temporary identity-check failure keeps the session token and offers retry.
+Board, Sheet, and Wallpaper Modify wait for the requested job and distinguish
+a missing plan from a failed read. Board and Sheet Load only report an empty
+library after a successful read. Board preferences initialize untouched drafts;
+saved quotes keep their currency, and Save uses the stock and kerf calculated.
+Lite opens the launcher without starting the calculation engine.
+
 Optional catalogue/release caches and last-project preferences must not turn a
 successful fetch, save, or move into an apparent failure when their write fails.
 Model handoff is different: a failed transfer write keeps the source model and
@@ -1248,10 +1298,12 @@ planner retires completion handling and prevents an unsent plan write after
 project creation; it cannot cancel a write already sent. A secondary wallpaper-
 library failure must not imply that the completed plan save failed.
 Skipped model geometry retains its part name and a localized explanation for
-known reasons, with a safe correction hint for unrecognized reasons. Keep these
-diagnostics available even when no usable cutlists remain; replacing or removing
-the source file clears them. A geometry warning alone does not prove that an
-assembly container was intended as a physical part.
+known reasons, with a safe correction hint for unrecognized reasons. Show them
+as one collapsed `Disclosure` line ("N parts were left out"), below the parts
+lineup once cutlists are found, never as an alert box above the content. Keep
+these diagnostics available even when no usable cutlists remain; replacing or
+removing the source file clears them. A geometry warning alone does not prove
+that an assembly container was intended as a physical part.
 
 Registration and password reset explain the server's actual policy: at least
 eight Unicode characters, ASCII uppercase/lowercase, a digit and a special
@@ -1291,7 +1343,7 @@ of affected IDs plus referenced retained groups. The write transaction rechecks
 those records before enqueueing any writes, including absent IDs that might have
 become replacements. A relevant mismatch aborts without writes and requires a
 fresh preview and new approval. Unrelated record changes do not invalidate it.
-Backup maintenance stays below the dashboard's project/Defaults content behind a
+Backup maintenance stays below the dashboard's project content behind a
 collapsed-by-default **Backup** button disclosure, not a competing full-width
 card. Export history, transfer controls, storage details, and persistence requests
 are disclosed inline. Backup reminders, unprotected/unknown storage warnings,
@@ -1305,6 +1357,16 @@ project/Defaults/catalogue views to reload their stored data. Failure/rollback
 does not emit a success notification. Keep the backup disclosure mounted so its
 feedback and focus recovery survive. This is same-document refresh, not a promise
 of automatic cross-tab synchronization or crash durability.
+
+**Settings page (`/settings`).** The dashboard is projects only; there is no
+My projects / Defaults tab row. The rarely changed things live on Settings: the
+Defaults form first, then the product catalogue editor for whoever may edit it
+(Lite's user, a single-user owner, or an instance admin). Other users pick only
+the catalogue country, inside Defaults. Accounts reach Settings from the account
+menu; Lite and single-user mode use a gear icon beside Help, which replaces the
+old catalogue book icon. `/admin` is user management on a multi-user instance
+only; single-user `/admin` and Lite `/catalogue` redirect to Settings. The Lite
+Backup panel stays on the dashboard with the projects it protects.
 
 Defaults are editable and saveable only after a successful read for the current
 user. A pending read shows the existing loader; a failed read shows the load error
@@ -1387,7 +1449,7 @@ guidance stay inline.
 
 **Accessible interaction contract (2026-11-27).** `CatalogPage` owns exactly one
 `main#main-content` and a visible-on-focus skip link; saved-plan shells must not
-nest another main. Projects, Defaults and administration retain meaningful h1
+nest another main. Projects, Settings and administration retain meaningful h1
 headings, including project rename mode. Route titles are localized and identify
 the current tool or supplied saved/loading/error state, never an obsolete plan.
 
@@ -1467,7 +1529,8 @@ opening fields may share one explanation without repeating live alerts.
   breakpoint resets it and recovers focus if a desktop link becomes hidden.
   The panel is in document flow, not a modal or floating overlay.
 - **Account:** A 44px account-icon button opens an ordinary disclosure containing
-  the full wrapping email, **My projects** link and **Sign out** button. Its
+  the full wrapping email, **My projects** and **Settings** links and a
+  **Sign out** button. Its
   localized accessible name/title includes the email. Closed actions are absent
   from the tab order; Enter/Space opens it, Tab follows normal link/button order,
   Escape closes it and returns focus to its trigger. Outside clicks, focus leaving,
@@ -1477,7 +1540,8 @@ opening fields may share one explanation without repeating live alerts.
   right, on desktop and in the mobile menu; long emails must not widen it. A
   current dashboard uses the account button's orange boundary.
   Lite and single-user mode retain a direct, localized **My projects** folder-icon
-  link instead of inventing account actions. Only explicit recovery-status text
+  link instead of inventing account actions, and a gear-icon **Settings** link
+  beside Help. Only explicit recovery-status text
   may move tools to a second desktop row to keep the explanation readable.
 - **Modal header (`.masthead`):** A quieter, separate pattern reused only
   for the Load sheet — plate-paper background, plain title,

@@ -1,8 +1,8 @@
 const locale = {
   adminUi: {
-    title: 'Administration', intro: 'Manage access and the product catalogue on this instance.',
-    catalogueIntro: 'Manage the products available to your planners.',
-    products: 'Products', catalogueHelp: 'Changes stay on this instance. Built-in products can be restored.',
+    title: 'Administration', intro: 'Manage users and their access to this instance.', refreshUsers: 'Refresh users',
+    
+    products: 'Products', catalogueHelp: 'Changes here affect the catalogue for everyone on this instance. Built-in products can be restored.',
     catalogueHelp_lite: 'Changes are saved in this browser only. Built-in products can be restored.',
     usingCatalogue: 'Currently using {{country}}', manageAccess: 'Manage access', moreActions: 'More actions',
     you: 'You', selfHelp: 'You cannot remove your own administrator access, deactivate or delete your own account.',
@@ -203,6 +203,7 @@ const locale = {
     batch: 'Batch {{value}}', straight: 'Straight match', half_drop: 'Half-drop match',
   },
   recoveryUi: {
+    libraryUnavailable: 'Could not load your saved plans.',
     retry: 'Try again',
     loadFailed: 'Could not load this plan. It may still be saved. Try again.',
     access: 'This plan could not be accessed. Check that you are signed in to the right account, then try again.',
@@ -284,10 +285,14 @@ const locale = {
   },
   settings: {
     title: 'Defaults',
-    boardLengths: 'Default board lengths, mm',
-    boardLengthsPlaceholder: '3000, 3600, 5000',
-    boardLengthsHelp: 'Comma-separated, filled in automatically on /cutting',
-    sawBladeWidth: 'Default cut width (kerf), mm',
+    boardLengths: 'Stock lengths',
+    purchasing: 'Purchasing',
+    region: 'Language and catalogue',
+    sawBladeWidth: 'Board cut width (kerf) (mm)',
+    sheetKerf: 'Sheet cut width (kerf) (mm)',
+    sheetKerfHelp: 'Leave blank to use 3 mm for new sheet plans.',
+    sheetSizes: 'Preferred sheet sizes',
+    sheetSizesHelp: 'Without custom sizes, new plans use 1200 × 2500 mm. Model cutlists use the first size.',
     currency: 'Default currency',
     vatRate: 'VAT rate, %',
     pricesIncludeVat: 'Prices include VAT',
@@ -298,7 +303,7 @@ const locale = {
     loadError: 'Failed to load settings: {{message}}',
     retryLoad: 'Retry loading settings',
     saveError: 'Failed to save settings: {{message}}',
-    catalogueCountry: 'Product catalogue',
+    catalogueCountry: 'Catalogue for my plans',
     catalogueCountryHelp: "Which country's standard timber and sheet sizes Partsible suggests. Automatic follows your language.",
   },
   access: {
@@ -332,6 +337,7 @@ const locale = {
     haveAccount: 'Already have an account?',
   },
   help: {
+    saveFailText_lite: 'Check the save message. Lite stores plans in this browser on this device. If its storage was cleared, you can restore an exported backup from Projects.',
     fewestSheets: 'The sheet optimiser aims to fit your parts onto as few sheets as possible.',
     sheetPlacement: 'Each sheet diagram shows where to place and cut the parts. Coordinates are measured from the top-left corner.',
     turnedParts: 'A dashed outline marks a part rotated 90° to fit. Disable rotation if the grain or pattern must run in one direction.',
@@ -429,6 +435,10 @@ const locale = {
     account: 'Account', projectPreview: 'Project preview', close: 'Close', loadingPreview: 'Loading preview…', users: 'Users', active: 'Active', admins: 'Admins', boardPlans: 'Board plans', sheetPlans: 'Sheet plans', usersInstance: 'Users on this instance', status: 'Status', role: 'Role', created: 'Created', inactive: 'Inactive', user: 'User', removeAdmin: 'Remove admin', makeAdmin: 'Make admin', deactivate: 'Deactivate', activate: 'Activate', resetPasscode: 'Reset password', resetPasswordPrompt: 'New password for "{{email}}" (at least 6 characters):', noUsers: 'No users yet.', ownAdminTitle: "Can't change your own admin status", ownActiveTitle: 'You cannot change your own account\'s active status', ownDeleteTitle: "Can't delete your own account", resetPasswordTitle: "Reset this user's password", deleteUserConfirm: 'Delete user "{{email}}"? This cannot be undone.', noDiagramSaved: 'No diagram saved', modelFileRequired: 'Please select a model file', noModelComponents: 'No board or sheet parts found. Partsible needs solids it can recognise as these types of part.', modelReadFailed: 'Failed to read this model', noFileYet: 'No file yet', readsFromModel: 'Reads from your model', planAndKeep: 'Plan and keep them', waitsForCutlists: 'Waits for selected cutlists', cutlistsFound: 'Cutlists found', cutlistsIntro: 'Every distinct size in {{model}}, grouped so you can plan them together or send just one to its own optimiser.', include: 'Include', cutlist: 'Cutlist', planAlone: 'Plan alone', chooseFile: 'Choose a different file', pieceMeta: 'Piece {{label}} - {{width}}×{{height}} mm tile', finalSize: 'Final size: {{width}}×{{height}} mm', edges: 'Edges', kind: 'Kind', fromOffcut: 'From offcut', sliver: 'sliver', sliverCount: '{{count}} narrow pieces', openingDiagram: 'Cut around an opening — see diagram', cutListDescription: 'Sizes are the piece as it leaves the saw, in millimetres — no joint or perimeter gap added. The colour of each row matches that size’s tiles in the diagram above, so a busy layout stays readable without every tile needing its own printed dimensions.', notchedDescription: '"Cut around an opening" pieces have a notch: open "View cut" to see its exact size and position.', reusedDescription: 'From offcut counts pieces made from another tile\'s leftover material rather than a new tile.', diagonalDescription: 'Diagonal rows show the polygon edge measurements; View cut shows the full tile, waste, and saw line.', offcutExplanation: 'In the offcut is the cost of material left after cutting. Per metre of parts is the total material cost divided by the total length of the finished parts.', diagramRedrawn: 'A change in boards or offcut means the cut diagram above was redrawn too.', noPrices: "The plan on screen has no prices in it yet. Price it and the cost appears here, and beside the plan's other figures at the top of this step."
   },
   projectUi: {
+    manageProject: 'Manage project',
+    printExport: 'Print / export',
+    printShopping: 'Print shopping list',
+    selectionScope: 'Selection applies to plan documents. The shopping list and CSV include all project materials. Print project includes all materials and the selected plans.',
     badgeQuick: 'Quick', badgeSpecified: 'Specified', badgePriced: 'Priced', planStatus: 'Plan detail level', whatMissing: 'Add missing details or prices', addDetails: 'Add details', addOptionalPrices: 'Add optional prices', exportCsv: 'CSV',
     andPlansInIt_one: 'and the {{count}} plan in it',
     andPlansInIt_other: 'and the {{count}} plans in it',
@@ -469,7 +479,7 @@ const locale = {
     sliverSummary_one: 'Minimum edge width {{value}} · {{waste}}% breakage allowance · {{count}} candidate',
     sliverSummary_other: 'Minimum edge width {{value}} · {{waste}}% breakage allowance · {{count}} candidates',
 
-    surfaceWidth: 'Surface width', surfaceHeight: 'Surface height', tileWidth: 'Tile width', tileHeight: 'Tile height', jointWidth: 'Joint width', perimeterGap: 'Perimeter gap', sliverThreshold: 'Minimum edge piece width', breakageAllowance: 'Breakage allowance', candidateCount: 'Candidates to show', openingFromTop: 'From top edge', openingPositionHint: 'Position is measured from the surface’s top-left corner to the opening’s top-left corner.', numberRequired: '{{label}} must be a number', greaterThan: '{{label}} must be greater than {{min}}', cannotExceed: '{{label}} cannot exceed {{max}}', xMinimum: 'x must be 0 or more', yMinimum: 'y must be 0 or more', positiveWidth: 'Width must be a positive number', positiveHeight: 'Height must be a positive number', rightEdge: 'Runs past the right edge of the surface', topEdge: 'Runs past the top edge of the surface', measureSurface: 'Measure the actual wall or floor — the grid start depends on it.', tileRange: '10–3000 mm on each side.', jointBondHint: 'The grout gap, and how each row shifts from the last', joint: 'Joint', bondPattern: 'Bond pattern', rowOffsetUnit: '% of tile width', stack: 'Stack - straight grid', running: 'Running - staggered rows', diagonal: 'Diagonal - tiles rotated 45°', herringbone: 'Herringbone - tiles at right angles', diagonalHerringbone: 'Diagonal herringbone - pattern rotated 45°', doubleHerringbone: 'Double herringbone - paired tiles', diagonalDoubleHerringbone: 'Diagonal double herringbone - paired tiles, pattern rotated 45°', herringboneHint: 'Tiles meet at right angles to form a herringbone pattern. No row offset is needed.', diagonalHint: 'Each tile is rotated 45° relative to the surface edges. No row offset is needed.', diagonalHerringboneHint: 'The whole herringbone pattern is rotated 45°. No row offset is needed.', doubleHerringboneHint: 'Each arm of the herringbone pattern uses two tiles side by side. No row offset is needed.', diagonalDoubleHerringboneHint: 'The whole double herringbone pattern is rotated 45°. No row offset is needed.', defaultBondHint: '50% is a standard brick bond; 33% is a third bond. The perimeter gap is expansion room against the wall, not grout.', sliverSummary: 'Minimum edge width {{value}} · {{waste}}% breakage allowance · {{count}} candidates', off: 'off', thresholdUnit: 'mm — a cut piece narrower than this is flagged', ruleOfThumb: "A common rule of thumb is a third of the tile's own width.", extraTiles: '% extra tiles to allow for breakage and mistakes', reuseHint: 'An offcut from one tile may fit elsewhere in the layout, reducing the number of whole tiles to buy.', fixFields: 'Correct the highlighted fields before calculating the layout.', pickLayout: 'Pick a layout', pickLayoutIntro: 'Compare ranked alternatives by edge piece width, tile count, and symmetry. Choose the balance that suits this job.', tilesToBuy: 'tiles to buy', fullTiles: 'Full tiles', cutTiles: 'Cut tiles', used: 'Used', changeSurface: 'Change the surface', nameIt: 'Name it', layoutSaved: 'Layout saved', saveLayout: 'Save this layout', keptLayout: 'Saved on this instance under your account. Sign in to this instance to open it from another browser.', nameLayout: 'Name the layout, choose a project if needed, then press Save layout.', savedAs: 'Saved as {{name}}', filedUnder: 'Filed under {{group}}. Open it any time from your dashboard.', notFiled: 'Not in a project. Open it any time from your dashboard.', saveAs: 'Save as', createPlan: 'Create a new plan', updatePlan: 'Update existing plan', planToUpdate: 'Plan to update', planName: 'Plan name', planPlaceholder: 'Kitchen splashback', layoutNameHint: 'The name appears on the saved layout.', openDashboard: 'Open My projects', loadSaved: 'Load a saved plan', savedPlans: 'YOUR SAVED PLANS', nothingSaved: 'Nothing saved yet. Calculate a layout, name it, then press Save layout.', name: 'Name', surface: 'Surface', actions: 'Actions', load: 'Load', renameDelete: 'To rename or delete a saved plan, use your dashboard.'
+    tileWidth: 'Tile width', tileHeight: 'Tile height', jointWidth: 'Joint width', perimeterGap: 'Perimeter gap', sliverThreshold: 'Minimum edge piece width', breakageAllowance: 'Breakage allowance', candidateCount: 'Candidates to show', openingFromTop: 'From top edge', openingPositionHint: 'Position is measured from the surface’s top-left corner to the opening’s top-left corner.', numberRequired: '{{label}} must be a number', greaterThan: '{{label}} must be greater than {{min}}', cannotExceed: '{{label}} cannot exceed {{max}}', xMinimum: 'x must be 0 or more', yMinimum: 'y must be 0 or more', positiveWidth: 'Width must be a positive number', positiveHeight: 'Height must be a positive number', rightEdge: 'Runs past the right edge of the surface', topEdge: 'Runs past the top edge of the surface', measureSurface: 'Measure the actual wall or floor — the grid start depends on it.', tileRange: '10–3000 mm on each side.', jointBondHint: 'The grout gap, and how each row shifts from the last', joint: 'Joint', bondPattern: 'Bond pattern', rowOffsetUnit: '% of tile width', stack: 'Stack - straight grid', running: 'Running - staggered rows', diagonal: 'Diagonal - tiles rotated 45°', herringbone: 'Herringbone - tiles at right angles', diagonalHerringbone: 'Diagonal herringbone - pattern rotated 45°', doubleHerringbone: 'Double herringbone - paired tiles', diagonalDoubleHerringbone: 'Diagonal double herringbone - paired tiles, pattern rotated 45°', herringboneHint: 'Tiles meet at right angles to form a herringbone pattern. No row offset is needed.', diagonalHint: 'Each tile is rotated 45° relative to the surface edges. No row offset is needed.', diagonalHerringboneHint: 'The whole herringbone pattern is rotated 45°. No row offset is needed.', doubleHerringboneHint: 'Each arm of the herringbone pattern uses two tiles side by side. No row offset is needed.', diagonalDoubleHerringboneHint: 'The whole double herringbone pattern is rotated 45°. No row offset is needed.', defaultBondHint: '50% is a standard brick bond; 33% is a third bond. The perimeter gap is expansion room against the wall, not grout.', sliverSummary: 'Minimum edge width {{value}} · {{waste}}% breakage allowance · {{count}} candidates', off: 'off', thresholdUnit: 'mm — a cut piece narrower than this is flagged', ruleOfThumb: "A common rule of thumb is a third of the tile's own width.", extraTiles: '% extra tiles to allow for breakage and mistakes', reuseHint: 'An offcut from one tile may fit elsewhere in the layout, reducing the number of whole tiles to buy.', fixFields: 'Correct the highlighted fields before calculating the layout.', pickLayout: 'Pick a layout', pickLayoutIntro: 'Compare ranked alternatives by edge piece width, tile count, and symmetry. Choose the balance that suits this job.', tilesToBuy: 'tiles to buy', fullTiles: 'Full tiles', cutTiles: 'Cut tiles', used: 'Used', changeSurface: 'Change the surface', nameIt: 'Name it', layoutSaved: 'Layout saved', saveLayout: 'Save this layout', keptLayout: 'Saved on this instance under your account. Sign in to this instance to open it from another browser.', nameLayout: 'Name the layout, choose a project if needed, then press Save layout.', savedAs: 'Saved as {{name}}', filedUnder: 'Filed under {{group}}. Open it any time from your dashboard.', notFiled: 'Not in a project. Open it any time from your dashboard.', saveAs: 'Save as', createPlan: 'Create a new plan', updatePlan: 'Update existing plan', planToUpdate: 'Plan to update', planName: 'Plan name', planPlaceholder: 'Kitchen splashback', layoutNameHint: 'The name appears on the saved layout.', openDashboard: 'Open My projects', loadSaved: 'Load a saved plan', savedPlans: 'YOUR SAVED PLANS', nothingSaved: 'Nothing saved yet. Calculate a layout, name it, then press Save layout.', name: 'Name', surface: 'Surface', actions: 'Actions', load: 'Load', renameDelete: 'To rename or delete a saved plan, use your dashboard.'
   },
   auditUi: { kerfWide: 'This cut width is unusually large. Check the value; 2 to 4 mm is typical.', priceRequired: 'Enter a price per metre before pricing the plan', stockPriceRequired: 'Every stock length needs a price before pricing the plan', unknownError: 'Unknown error', nameRequired: 'Give the plan a name so you can find it again', createProjectFailed: 'Could not create that project', saveFailed: 'Could not save this plan', pricesChanged: 'Prices changed — this plan is still costed at the old ones', priceStock: 'Price your stock to see what this plan costs', ungrouped: 'Not in a project', fixLayout: 'Correct the highlighted rows before planning.', sheetKerfHint: 'Width of material removed by each cut. The plan includes this loss.', sheetStockHint: 'Check the sheet dimensions before planning. The placement depends on these measurements.' },
 };
@@ -567,7 +577,7 @@ Object.assign(locale, {
     genericPrompt: "No country is selected, so no standard timber sizes are shown. Choose one:", genericSheetPrompt: "No country is selected, so no standard sheet sizes are shown. Choose one:", otherCountry: "Another country?", requestCountry: "Ask for it",
   },
   catalogueAdmin: {
-    tab: { users: "Users", catalogue: "Catalogue" },
+    tab: { users: "Users" },
     intro: "The product catalogue this instance serves ({{country}}). Changes here are stored in this instance only; the built-in data is never edited, and hidden or changed built-in entries can be restored.", intro_lite: "The product catalogue Lite shows ({{country}}). Changes here are saved in this browser only; the built-in data is never edited, and hidden or changed built-in entries can be restored.",
     genericCountry: "generic",
     search: "Search products",
@@ -971,6 +981,7 @@ Object.assign(locale, {
     fillToPlan: "Fill in {{fields}} to plan the sheet cuts.",
   },
   tileForm: {
+    openingNumber: 'Opening {{number}}',
     enterDetails: "Enter surface and tile details",
     exampleHint: "Fills a sample 2400 × 1200 mm surface and 300 × 600 mm tiles. Openings and other settings are unchanged.",
     pricesTitle: "Tile price",
@@ -993,9 +1004,6 @@ Object.assign(locale, {
     priced: "Priced",
   },
   lite: {
-    catalogue: {
-      title: "Catalogue",
-    },
     backup: {
       title: "Backup",
       intro: "Your projects are stored only in this browser on this device. Export a backup file to keep them safe, or to move them to another browser.",
@@ -1105,6 +1113,39 @@ Object.assign(locale.wallpaperUi, {
   backendClosureGap: "The walls leave a {{gap}} mm gap where the last wall should meet the first. Check the wall measurements before ordering.",
 });
 
-Object.assign(locale.modelUi, { skippedParts: 'These parts could not be measured and are not in this list: {{names}}.' });
+Object.assign(locale.modelUi, { skippedSummary_one: '{{count}} part was left out', skippedSummary_other: '{{count}} parts were left out', skippedHint: 'Could not be measured' });
+
+locale.tileSurface = {
+  legend: 'What are you covering?',
+  wall: 'Wall', floor: 'Floor', ceiling: 'Ceiling',
+  length: 'Length', width: 'Width',
+  measureFloor: 'Measure the floor wall to wall — the grid start depends on it.',
+  measureCeiling: 'Measure the ceiling wall to wall — the grid start depends on it.',
+  fromTopAsDrawn: 'From top edge (as drawn)',
+  openingsHintFloor: 'Floor drains, columns, fixed cabinets, a hearth',
+  openingsHintCeiling: 'Light fittings, vents, hatches, columns',
+  expansionGap: 'Expansion gap at the walls',
+  jointGrid: 'Joint / grid',
+  gapsHintFloor: 'Joint: grout for tiles, 0 for click planks. Expansion gap: room for the floor to move at the walls.',
+  gapsHintCeiling: 'Joint: the gap or grid between panels. Perimeter gap: space at the walls, for example for an edge trim.',
+  exampleHintFloor: 'Fills a sample 4200 × 3100 mm floor and 1200 × 190 mm planks. Openings and other settings are unchanged.',
+  exampleHintCeiling: 'Fills a sample 3600 × 2400 mm ceiling and 1200 × 600 mm panels. Openings and other settings are unchanged.',
+  materialWood: 'Wood / parquet', materialLaminate: 'Laminate', materialVinyl: 'Vinyl',
+  materialCeilingPanel: 'Ceiling panel', materialWoodPanel: 'Wood panel', materialPlasterboard: 'Plasterboard',
+  kindFloorDrain: 'Floor drain', kindColumn: 'Column', kindFixedCabinet: 'Fixed cabinet or island', kindHearth: 'Hearth',
+  kindLightFitting: 'Light fitting', kindVent: 'Vent', kindHatch: 'Hatch',
+};
+
+locale.tilePerimeter = {
+  asDrawn: 'Top and bottom as drawn.',
+  appliesTo: 'Applies to',
+  top: 'Top', right: 'Right', bottom: 'Bottom', left: 'Left',
+  sidesHint: 'Top and bottom as drawn. Untick a side where the tiles run tight to the edge.',
+  perSide: 'Different width per side',
+  sameWidth: 'Same width on every side',
+  sideWidth: '{{side}} (mm)',
+};
+
+Object.assign(locale.common, { settings: 'Settings' });
 
 export default locale;

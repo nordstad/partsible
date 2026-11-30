@@ -1,8 +1,8 @@
 const locale = {
   adminUi: {
-    title: 'Administrasjon', intro: 'Administrer tilgang og produktkatalogen på denne instansen.',
-    catalogueIntro: 'Administrer produktene som er tilgjengelige i planleggerne dine.',
-    products: 'Produkter', catalogueHelp: 'Endringer lagres bare på denne instansen. Innebygde produkter kan gjenopprettes.',
+    title: 'Administrasjon', intro: 'Administrer brukere og tilgangen deres til denne instansen.', refreshUsers: 'Oppdater brukerlisten',
+    
+    products: 'Produkter', catalogueHelp: 'Endringer her påvirker katalogen for alle på denne instansen. Innebygde produkter kan gjenopprettes.',
     catalogueHelp_lite: 'Endringer lagres bare i denne nettleseren. Innebygde produkter kan gjenopprettes.',
     usingCatalogue: 'Bruker for øyeblikket {{country}}', manageAccess: 'Administrer tilgang', moreActions: 'Flere handlinger',
     you: 'Du', selfHelp: 'Du kan ikke fjerne din egen administratortilgang, deaktivere eller slette din egen konto.',
@@ -203,6 +203,7 @@ const locale = {
     batch: 'Parti {{value}}', straight: 'Rett mønstertilpasning', half_drop: 'Halvforskjøvet mønstertilpasning',
   },
   recoveryUi: {
+    libraryUnavailable: 'Kunne ikke laste inn de lagrede planene dine.',
     retry: 'Prøv igjen',
     loadFailed: 'Planen kunne ikke lastes inn. Den kan fortsatt være lagret. Prøv igjen.',
     access: 'Planen kunne ikke åpnes. Kontroller at du er logget inn på riktig konto, og prøv igjen.',
@@ -284,10 +285,14 @@ const locale = {
   },
   settings: {
     title: 'Standardverdier',
-    boardLengths: 'Standardlengder for bord, mm',
-    boardLengthsPlaceholder: '3000, 3600, 5000',
-    boardLengthsHelp: 'Kommaseparerte, fylles automatisk inn på /cutting',
-    sawBladeWidth: 'Standard sagsporbredde, mm',
+    boardLengths: 'Lagerlengder',
+    purchasing: 'Innkjøp',
+    region: 'Språk og katalog',
+    sawBladeWidth: 'Sagspor for trelast (mm)',
+    sheetKerf: 'Sagspor for plater (mm)',
+    sheetKerfHelp: 'La feltet stå tomt for å bruke 3 mm i nye plateplaner.',
+    sheetSizes: 'Foretrukne plateformater',
+    sheetSizesHelp: 'Uten egne formater bruker nye planer 1200 × 2500 mm. Modellens kapplister bruker det første formatet.',
     currency: 'Standardvaluta',
     vatRate: 'MVA-sats, %',
     pricesIncludeVat: 'Prisene inkluderer MVA',
@@ -297,7 +302,7 @@ const locale = {
     loadError: 'Kunne ikke laste inn innstillingene: {{message}}',
     retryLoad: 'Prøv å laste inn innstillingene på nytt',
     saveError: 'Kunne ikke lagre innstillingene: {{message}}',
-    catalogueCountry: 'Produktkatalog',
+    catalogueCountry: 'Katalog for mine planer',
     catalogueCountryHelp: 'Hvilket lands standardmål for trelast og plater Partsible foreslår. Automatisk følger språket ditt.',
   },
   access: {
@@ -331,6 +336,7 @@ const locale = {
     haveAccount: 'Har du allerede en konto?',
   },
   help: {
+    saveFailText_lite: 'Sjekk meldingen når du lagrer. Lite lagrer planer i denne nettleseren på denne enheten. Hvis nettleserdataene er slettet, kan du gjenopprette en eksportert sikkerhetskopi fra Prosjekter.',
     fewestSheets: 'Plateoptimereren prøver å plassere delene på færrest mulig plater.',
     sheetPlacement: 'Hvert platediagram viser hvor delene plasseres og kappes. Koordinatene måles fra øvre venstre hjørne.',
     turnedParts: 'Et stiplet omriss markerer en del som er rotert 90° for å få plass. Slå av rotasjon hvis fiberretningen eller mønsteret må følge en bestemt retning.',
@@ -464,6 +470,10 @@ const locale = {
     deleteUserConfirm: 'Slett brukeren "{{email}}"? Dette kan ikke angres.',
     cancel: 'Avbryt', delete: 'Slett', project: 'Prosjekt', notInProject: 'Uten prosjekt', newProject: 'Nytt prosjekt…', defaultProjectName: 'Mine planer', load: 'Last inn', close: 'Lukk', name: 'Navn', parts: 'Deler', actions: 'Handlinger', board: 'bord', boards: 'bord', length: 'lengde', lengths: 'lengder', stock: 'Råmateriale', materialBought: 'Innkjøpt materiale', offcut: 'Restbit', efficiency: 'Utnyttelse', cost: 'Kostnad', saveAs: 'Lagre som', createNewPlan: 'Opprett ny plan', updateExistingPlan: 'Oppdater eksisterende plan', openDashboard: 'Åpne Mine planer', pricePlan: 'Prislegg planen', applyChangedPrices: 'Bruk endrede priser', priceAgain: 'Prislegg planen på nytt', total: 'Totalt', before: 'Før', now: 'Nå', change: 'Endring', users: 'Brukere', active: 'Aktive', admins: 'Administratorer', status: 'Status', role: 'Rolle', created: 'Opprettet', inactive: 'Inaktiv', user: 'Bruker', resetPasscode: 'Tilbakestill passord', noUsers: 'Ingen brukere ennå.', fullTiles: 'Hele fliser', cutTiles: 'Kappede fliser', used: 'Brukt', cutList: 'Kappliste', straightCut: 'Rett kutt', noCutNeeded: 'Ingen kapping nødvendig', viewCut: 'Vis kutt {{label}}', howToCut: 'Slik kapper du:', noDiagramSaved: 'Ikke noe lagret diagram', pieceMeta: 'Del {{label}} – {{width}}×{{height}} mm flis', finalSize: 'Ferdig størrelse: {{width}}×{{height}} mm', edges: 'Kanter', kind: 'Type', fromOffcut: 'Fra restbit', sliver: 'smal bit', sliverCount: '{{count}} smale biter', openingDiagram: 'Kapp rundt en åpning – se diagrammet', cutListDescription: 'Størrelsene er delene når de forlater sagen, i millimeter – uten fuge eller kantavstand. Fargen på hver rad samsvarer med flisene i diagrammet.', notchedDescription: '«Kapp rundt en åpning» betyr at delen har et hakk: åpne «Vis kutt» for å se nøyaktig størrelse og plassering.', reusedDescription: 'Fra restbit angir antallet deler som lages av restmaterialet fra en annen flis i stedet for en ny flis.', diagonalDescription: 'Diagonale rader viser polygonens kantmål; Vis kutt viser hele flisen, svinnet og saglinjen.' },
   projectUi: {
+    manageProject: 'Administrer prosjekt',
+    printExport: 'Utskrift / eksport',
+    printShopping: 'Skriv ut handlelisten',
+    selectionScope: 'Utvalget gjelder plandokumentene. Handlelisten og CSV-filen omfatter alt materiale i prosjektet. Skriv ut prosjekt tar med alt materiale og de valgte planene.',
     badgeQuick: 'Rask', badgeSpecified: 'Spesifisert', badgePriced: 'Prissatt', planStatus: 'Detaljnivå for plan', whatMissing: 'Legg til manglende detaljer eller priser', addDetails: 'Legg til detaljer', addOptionalPrices: 'Legg til valgfrie priser', exportCsv: 'CSV',
     andPlansInIt_one: 'og {{count}} plan i det',
     andPlansInIt_other: 'og de {{count}} planene i det',
@@ -490,7 +500,7 @@ const locale = {
   tileUi: {
     sliverSummary_one: 'Minste kantbredde {{value}} · {{waste}} % reserve for skader · {{count}} alternativ',
     sliverSummary_other: 'Minste kantbredde {{value}} · {{waste}} % reserve for skader · {{count}} alternativer',
-    surfaceWidth: 'Overflatens bredde', surfaceHeight: 'Overflatens høyde', tileWidth: 'Flisens bredde', tileHeight: 'Flisens høyde', jointWidth: 'Fugevidde', perimeterGap: 'Kantavstand', sliverThreshold: 'Minste bredde på kantbiter', breakageAllowance: 'Reserve for skadede fliser', candidateCount: 'Antall alternativer', openingFromTop: 'Fra overkant', openingPositionHint: 'Posisjonen måles fra overflatens øvre venstre hjørne til åpningens øvre venstre hjørne.', numberRequired: '{{label}} må være et tall', greaterThan: '{{label}} må være større enn {{min}}', cannotExceed: '{{label}} kan ikke overstige {{max}}', xMinimum: 'x må være 0 eller større', yMinimum: 'y må være 0 eller større', positiveWidth: 'Bredden må være et positivt tall', positiveHeight: 'Høyden må være et positivt tall', rightEdge: 'Går forbi overflatens høyre kant', topEdge: 'Går forbi overflatens øvre kant', measureSurface: 'Mål den faktiske veggen eller gulvet – rutenettets start avhenger av det.', tileRange: '10–3000 mm på hver side.', jointBondHint: 'Fugevidden og hvordan hver rad forskyves fra den forrige', joint: 'Fuge', bondPattern: 'Forband', rowOffsetUnit: '% av flisens bredde', stack: 'Rett forband - rett rutenett', running: 'Forskjøvet forband - forskjøvede rader', diagonal: 'Diagonal - fliser rotert 45°', herringbone: 'Fiskebein - fliser i rett vinkel', diagonalHerringbone: 'Diagonalt fiskebein - mønsteret rotert 45°', doubleHerringbone: 'Dobbelt fiskebein - parvise fliser', diagonalDoubleHerringbone: 'Dobbelt diagonalt fiskebein - parvise fliser, mønsteret rotert 45°', herringboneHint: 'Flisene møtes i rett vinkel og danner et fiskebeinsmønster. Ingen radforskyvning er nødvendig.', diagonalHint: 'Hver flis roteres 45° i forhold til overflatens kanter. Ingen radforskyvning er nødvendig.', diagonalHerringboneHint: 'Hele fiskebeinsmønsteret roteres 45°. Ingen radforskyvning er nødvendig.', doubleHerringboneHint: 'Hver arm i fiskebeinsmønsteret består av to fliser side ved side. Ingen radforskyvning er nødvendig.', diagonalDoubleHerringboneHint: 'Hele det doble fiskebeinsmønsteret roteres 45°. Ingen radforskyvning er nødvendig.', defaultBondHint: '50 % er et vanlig teglforband; 33 % er en tredjedelsforskyvning. Kantavstanden er ekspansjonsrom mot veggen, ikke fuge.', off: 'av', thresholdUnit: 'mm – en kappet bit som er smalere enn dette markeres', ruleOfThumb: 'En vanlig tommelfingerregel er en tredjedel av flisens egen bredde.', extraTiles: '% ekstra fliser for skader og feil', reuseHint: 'En restbit fra en flis kan passe et annet sted i layouten og redusere antallet hele fliser du trenger å kjøpe.', fixFields: 'Rett de markerte feltene før du beregner layouten.', pickLayout: 'Velg en layout', tilesToBuy: 'fliser å kjøpe', fullTiles: 'Hele fliser', cutTiles: 'Kappede fliser', used: 'Brukt', changeSurface: 'Endre overflaten', nameIt: 'Gi den navn', layoutSaved: 'Layout lagret', saveLayout: 'Lagre denne layouten', saveAs: 'Lagre som', createPlan: 'Opprett ny plan', updatePlan: 'Oppdater eksisterende plan', planToUpdate: 'Plan som skal oppdateres', planName: 'Plannavn', planPlaceholder: 'Kjøkkenets sprutplate', openDashboard: 'Åpne Mine planer', loadSaved: 'Last inn lagret plan', savedPlans: 'DINE LAGREDE PLANER', nothingSaved: 'Ingenting er lagret ennå. Beregn en layout, gi den et navn og trykk på Lagre layout.', name: 'Navn', surface: 'Overflate', actions: 'Handlinger', load: 'Last inn', renameDelete: 'Gi nytt navn eller slett en lagret plan fra dashbordet ditt.' },
+    tileWidth: 'Flisens bredde', tileHeight: 'Flisens høyde', jointWidth: 'Fugevidde', perimeterGap: 'Kantavstand', sliverThreshold: 'Minste bredde på kantbiter', breakageAllowance: 'Reserve for skadede fliser', candidateCount: 'Antall alternativer', openingFromTop: 'Fra overkant', openingPositionHint: 'Posisjonen måles fra overflatens øvre venstre hjørne til åpningens øvre venstre hjørne.', numberRequired: '{{label}} må være et tall', greaterThan: '{{label}} må være større enn {{min}}', cannotExceed: '{{label}} kan ikke overstige {{max}}', xMinimum: 'x må være 0 eller større', yMinimum: 'y må være 0 eller større', positiveWidth: 'Bredden må være et positivt tall', positiveHeight: 'Høyden må være et positivt tall', rightEdge: 'Går forbi overflatens høyre kant', topEdge: 'Går forbi overflatens øvre kant', measureSurface: 'Mål den faktiske veggen eller gulvet – rutenettets start avhenger av det.', tileRange: '10–3000 mm på hver side.', jointBondHint: 'Fugevidden og hvordan hver rad forskyves fra den forrige', joint: 'Fuge', bondPattern: 'Forband', rowOffsetUnit: '% av flisens bredde', stack: 'Rett forband - rett rutenett', running: 'Forskjøvet forband - forskjøvede rader', diagonal: 'Diagonal - fliser rotert 45°', herringbone: 'Fiskebein - fliser i rett vinkel', diagonalHerringbone: 'Diagonalt fiskebein - mønsteret rotert 45°', doubleHerringbone: 'Dobbelt fiskebein - parvise fliser', diagonalDoubleHerringbone: 'Dobbelt diagonalt fiskebein - parvise fliser, mønsteret rotert 45°', herringboneHint: 'Flisene møtes i rett vinkel og danner et fiskebeinsmønster. Ingen radforskyvning er nødvendig.', diagonalHint: 'Hver flis roteres 45° i forhold til overflatens kanter. Ingen radforskyvning er nødvendig.', diagonalHerringboneHint: 'Hele fiskebeinsmønsteret roteres 45°. Ingen radforskyvning er nødvendig.', doubleHerringboneHint: 'Hver arm i fiskebeinsmønsteret består av to fliser side ved side. Ingen radforskyvning er nødvendig.', diagonalDoubleHerringboneHint: 'Hele det doble fiskebeinsmønsteret roteres 45°. Ingen radforskyvning er nødvendig.', defaultBondHint: '50 % er et vanlig teglforband; 33 % er en tredjedelsforskyvning. Kantavstanden er ekspansjonsrom mot veggen, ikke fuge.', off: 'av', thresholdUnit: 'mm – en kappet bit som er smalere enn dette markeres', ruleOfThumb: 'En vanlig tommelfingerregel er en tredjedel av flisens egen bredde.', extraTiles: '% ekstra fliser for skader og feil', reuseHint: 'En restbit fra en flis kan passe et annet sted i layouten og redusere antallet hele fliser du trenger å kjøpe.', fixFields: 'Rett de markerte feltene før du beregner layouten.', pickLayout: 'Velg en layout', tilesToBuy: 'fliser å kjøpe', fullTiles: 'Hele fliser', cutTiles: 'Kappede fliser', used: 'Brukt', changeSurface: 'Endre overflaten', nameIt: 'Gi den navn', layoutSaved: 'Layout lagret', saveLayout: 'Lagre denne layouten', saveAs: 'Lagre som', createPlan: 'Opprett ny plan', updatePlan: 'Oppdater eksisterende plan', planToUpdate: 'Plan som skal oppdateres', planName: 'Plannavn', planPlaceholder: 'Kjøkkenets sprutplate', openDashboard: 'Åpne Mine planer', loadSaved: 'Last inn lagret plan', savedPlans: 'DINE LAGREDE PLANER', nothingSaved: 'Ingenting er lagret ennå. Beregn en layout, gi den et navn og trykk på Lagre layout.', name: 'Navn', surface: 'Overflate', actions: 'Handlinger', load: 'Last inn', renameDelete: 'Gi nytt navn eller slett en lagret plan fra dashbordet ditt.' },
   modelUi: {
     skippedZeroThickness: 'Ingen målbar tykkelse. Eksporter delen som et solid i stedet for en flate eller skisse.',
     skippedTooFewPoints: 'For lite geometri til å måle et solid. Konstruksjonsgeometri eller en sammenstillingsbeholder er ikke nødvendigvis en kappedel; kontroller at alle tilsiktede solider ble eksportert.',
@@ -653,7 +663,7 @@ Object.assign(locale, {
     genericPrompt: "Ingen land er valgt, så det vises ingen standardmål for trelast. Velg ett:", genericSheetPrompt: "Ingen land er valgt, så det vises ingen standardmål for plater. Velg ett:", otherCountry: "Et annet land?", requestCountry: "Be om det",
   },
   catalogueAdmin: {
-    tab: { users: "Brukere", catalogue: "Katalog" },
+    tab: { users: "Brukere" },
     intro: "Produktkatalogen denne instansen viser ({{country}}). Endringer lagres bare på denne instansen; de innebygde dataene endres aldri, og skjulte eller endrede innebygde oppføringer kan gjenopprettes.", intro_lite: "Produktkatalogen Lite viser ({{country}}). Endringer her lagres bare i denne nettleseren; de innebygde dataene endres aldri, og skjulte eller endrede innebygde oppføringer kan gjenopprettes.",
     genericCountry: "generisk",
     search: "Søk i produkter",
@@ -1057,6 +1067,7 @@ Object.assign(locale, {
     fillToPlan: "Fyll ut {{fields}} for å planlegge platekappingen.",
   },
   tileForm: {
+    openingNumber: 'Åpning {{number}}',
     enterDetails: "Angi opplysninger om flaten og flisene",
     exampleHint: "Fyller inn en eksempelflate på 2400 × 1200 mm og fliser på 300 × 600 mm. Åpninger og andre innstillinger endres ikke.",
     pricesTitle: "Flispris",
@@ -1079,9 +1090,6 @@ Object.assign(locale, {
     priced: "Priset",
   },
   lite: {
-    catalogue: {
-      title: "Produktkatalog",
-    },
     backup: {
       title: "Sikkerhetskopi",
       intro: "Prosjektene dine lagres bare i denne nettleseren på denne enheten. Eksporter en sikkerhetskopi for å holde dem trygge, eller for å flytte dem til en annen nettleser.",
@@ -1191,6 +1199,39 @@ Object.assign(locale.wallpaperUi, {
   backendClosureGap: "Veggene etterlater en åpning på {{gap}} mm der siste vegg skal møte den første. Kontroller veggmålene før du bestiller.",
 });
 
-Object.assign(locale.modelUi, { skippedParts: 'Disse delene kunne ikke måles og er ikke med i denne listen: {{names}}.' });
+Object.assign(locale.modelUi, { skippedSummary_one: '{{count}} del ble utelatt', skippedSummary_other: '{{count}} deler ble utelatt', skippedHint: 'Kunne ikke måles' });
+
+locale.tileSurface = {
+  legend: 'Hva skal dekkes?',
+  wall: 'Vegg', floor: 'Gulv', ceiling: 'Tak',
+  length: 'Lengde', width: 'Bredde',
+  measureFloor: 'Mål gulvet fra vegg til vegg – starten på rutenettet avhenger av det.',
+  measureCeiling: 'Mål taket fra vegg til vegg – starten på rutenettet avhenger av det.',
+  fromTopAsDrawn: 'Fra øvre kant (som tegnet)',
+  openingsHintFloor: 'Sluk, søyler, faste skap, en ildfast plate',
+  openingsHintCeiling: 'Lamper, ventiler, luker, søyler',
+  expansionGap: 'Ekspansjonsfuge mot veggene',
+  jointGrid: 'Fuge / skinne',
+  gapsHintFloor: 'Fuge: fugemasse for fliser, 0 for klikkgulv. Ekspansjonsfuge: plass til at gulvet kan bevege seg ved veggene.',
+  gapsHintCeiling: 'Fuge: mellomrommet eller skinnen mellom platene. Kantavstand: plass ved veggene, for eksempel til en kantlist.',
+  exampleHintFloor: 'Fyller inn et eksempelgulv på 4200 × 3100 mm og bord på 1200 × 190 mm. Åpninger og andre innstillinger endres ikke.',
+  exampleHintCeiling: 'Fyller inn et eksempeltak på 3600 × 2400 mm og plater på 1200 × 600 mm. Åpninger og andre innstillinger endres ikke.',
+  materialWood: 'Tre / parkett', materialLaminate: 'Laminat', materialVinyl: 'Vinyl',
+  materialCeilingPanel: 'Takplate', materialWoodPanel: 'Trepanel', materialPlasterboard: 'Gipsplate',
+  kindFloorDrain: 'Sluk', kindColumn: 'Søyle', kindFixedCabinet: 'Fast skap eller kjøkkenøy', kindHearth: 'Ildfast plate',
+  kindLightFitting: 'Lampe', kindVent: 'Ventil', kindHatch: 'Luke',
+};
+
+locale.tilePerimeter = {
+  asDrawn: 'Topp og bunn som tegnet.',
+  appliesTo: 'Gjelder',
+  top: 'Topp', right: 'Høyre', bottom: 'Bunn', left: 'Venstre',
+  sidesHint: 'Topp og bunn som tegnet. Fjern haken der flisene går helt inntil kanten.',
+  perSide: 'Ulik bredde per side',
+  sameWidth: 'Samme bredde på alle sider',
+  sideWidth: '{{side}} (mm)',
+};
+
+Object.assign(locale.common, { settings: 'Innstillinger' });
 
 export default locale;

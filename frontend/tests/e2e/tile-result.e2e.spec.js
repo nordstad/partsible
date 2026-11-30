@@ -247,9 +247,11 @@ test('opening pieces expose their actual notch templates and hover previews', as
   await calculate(page, en, 'openings');
   const candidate = solutions.openings.candidates[solutions.openings.recommended_index];
   const notched = candidate.tiles.filter(tile => tile.kind === 'notched');
-  expect(notched).toHaveLength(4);
-  expect(candidate.full_tile_count).toBe(5);
-  expect(candidate.tiles).toHaveLength(17);
+  // Portrait 300 × 600 tiles in running bond stagger vertically (along their
+  // long side), which sets the piece counts; the purchase counts are unchanged.
+  expect(notched).toHaveLength(3);
+  expect(candidate.full_tile_count).toBe(4);
+  expect(candidate.tiles).toHaveLength(24);
   expect(candidate.tiles_to_purchase).toBe(16);
   expect(candidate.tiles_to_purchase_with_waste).toBe(18);
   const diagramLetters = await page.locator('.tile-diagram img').evaluate(image => {

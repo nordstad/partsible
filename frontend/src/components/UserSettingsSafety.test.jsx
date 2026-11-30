@@ -14,6 +14,7 @@ vi.mock('../utils/catalogueChoice', async (original) => ({ ...(await original())
 
 const defaults = {
   default_board_lengths: [4200, 5400], default_saw_blade_width: 4,
+  default_sheet_sizes: [], default_sheet_kerf: null,
   default_currency: 'EUR', default_vat_rate: 20, default_prices_include_vat: false,
   preferred_language: 'en-GB', spare_margin_percent: 5, catalogue_country: 'NO',
 };
@@ -38,19 +39,20 @@ const finishLoad = async (request, { failure = false, data = defaults } = {}) =>
   if (failure) request.reject(new Error('Synthetic load failed'));
   else request.resolve(data);
 });
-const submit = () => fireEvent.submit(screen.getByLabelText('Default board lengths, mm').closest('form'));
+const firstLength = 'Board length in millimetres, row 1';
+const submit = () => fireEvent.submit(screen.getByLabelText(firstLength).closest('form'));
 const expectLocked = () => {
-  expect(screen.queryByLabelText('Default board lengths, mm')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText(firstLength)).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Save settings' })).not.toBeInTheDocument();
 };
-const expectDefaults = (lengths = '4200, 5400') => {
-  expect(screen.getByLabelText('Default board lengths, mm')).toHaveValue(lengths);
-  expect(screen.getByLabelText('Default cut width (kerf), mm')).toHaveValue(4);
+const expectDefaults = (lengths = [4200, 5400]) => {
+  expect(screen.getAllByLabelText(/Board length in millimetres/).map(input => input.valueAsNumber)).toEqual(lengths);
+  expect(screen.getByLabelText('Board cut width (kerf) (mm)')).toHaveValue(4);
   expect(screen.getByLabelText('Default currency')).toHaveValue('EUR');
   expect(screen.getByLabelText('VAT rate, %')).toHaveValue(20);
   expect(screen.getByLabelText('Prices include VAT')).not.toBeChecked();
   expect(screen.getByLabelText('Default spare margin, %')).toHaveValue(5);
-  expect(screen.getByLabelText('Product catalogue')).toHaveValue('NO');
+  expect(screen.getByLabelText('Catalogue for my plans')).toHaveValue('NO');
 };
 
 beforeEach(() => {
@@ -63,13 +65,13 @@ describe('Defaults load/save safety', () => {
   it('reloads a mounted form after restore and ignores a superseded pending load', async () => {
     const state = setup();
     await finishLoad(state.loads[0]);
-    fireEvent.change(screen.getByLabelText('Default board lengths, mm'), { target: { value: '6000' } });
+    fireEvent.change(screen.getByLabelText(firstLength), { target: { value: '6000' } });
     act(() => window.dispatchEvent(new Event(LOCAL_DATA_RESTORED)));
     expectLocked();
     act(() => window.dispatchEvent(new Event(LOCAL_DATA_RESTORED)));
     await finishLoad(state.loads[2], { data: { ...defaults, default_board_lengths: [7200] } });
     await finishLoad(state.loads[1]);
-    expectDefaults('7200');
+    expectDefaults([7200]);
     expect(updateUserSettings).not.toHaveBeenCalled();
   });
 
@@ -129,11 +131,12 @@ describe('Defaults load/save safety', () => {
   it('keeps the loaded draft editable after save failure and retries its exact values', async () => {
     const state = setup();
     await finishLoad(state.loads[0]);
-    fireEvent.change(screen.getByLabelText('Default board lengths, mm'), { target: { value: '4800, 6000' } });
+    fireEvent.change(screen.getByLabelText(firstLength), { target: { value: '4800' } });
+    fireEvent.change(screen.getByLabelText('Board length in millimetres, row 2'), { target: { value: '6000' } });
     updateUserSettings.mockRejectedValueOnce(new Error('Synthetic save failed'));
     submit();
     expect(await screen.findByRole('alert')).toHaveTextContent('Synthetic save failed');
-    expectDefaults('4800, 6000');
+    expectDefaults([4800, 6000]);
     expect(screen.getByRole('button', { name: 'Save settings' })).toBeEnabled();
     expect(language.changeLanguage).not.toHaveBeenCalled();
     expect(setCatalogueChoice).not.toHaveBeenCalled();
@@ -168,10 +171,10 @@ describe('Defaults load/save safety', () => {
   it('does not reload an edited draft for a refreshed user object with the same ID', async () => {
     const state = setup();
     await finishLoad(state.loads[0]);
-    fireEvent.change(screen.getByLabelText('Default board lengths, mm'), { target: { value: '4800' } });
+    fireEvent.change(screen.getByLabelText(firstLength), { target: { value: '4800' } });
     state.changeUser({ id: 'A', email: 'new@example.invalid' });
     expect(state.loads).toHaveLength(1);
-    expect(screen.getByLabelText('Default board lengths, mm')).toHaveValue('4800');
+    expect(screen.getByLabelText(firstLength)).toHaveValue(4800);
   });
 
   for (const order of ['old-first', 'new-first']) {
@@ -187,7 +190,7 @@ describe('Defaults load/save safety', () => {
           await finishLoad(state.loads[1], { data: { ...defaults, default_board_lengths: [7200] } });
           await finishLoad(state.loads[0], { failure });
         }
-        expectDefaults('7200');
+        expectDefaults([7200]);
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       });
     }
@@ -211,7 +214,7 @@ describe('Defaults load/save safety', () => {
     expectLocked();
     await finishLoad(state.loads[2], { data: { ...defaults, default_board_lengths: [7200] } });
     await finishLoad(state.loads[1]);
-    expectDefaults('7200');
+    expectDefaults([7200]);
   });
 
   for (const failure of [false, true]) {

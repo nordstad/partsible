@@ -146,8 +146,8 @@ export const initialConfig = (group, defaults = {}, catalogue = null) => {
   }
   return {
     ...base,
-    sheetWidth: SHEET_DEFAULTS.width,
-    sheetHeight: SHEET_DEFAULTS.height,
+    sheetWidth: String(defaults.sheetSize?.width ?? SHEET_DEFAULTS.width),
+    sheetHeight: String(defaults.sheetSize?.height ?? SHEET_DEFAULTS.height),
     kerf: String(defaults.sheetKerf ?? SHEET_DEFAULTS.kerf),
     allowRotation: SHEET_DEFAULTS.allowRotation,
     sheetPrice: '',

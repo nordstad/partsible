@@ -41,7 +41,7 @@ def test_create_backup_uses_sqlite_backup_api_and_writes_manifest(tmp_path: Path
     assert manifest["format"] == BACKUP_FORMAT
     assert "source_path" not in manifest["database"]
     assert manifest["database"]["type"] == "sqlite"
-    assert manifest["database"]["alembic_revision"] == "021_sheet_stock_options"
+    assert manifest["database"]["alembic_revision"] == "022_sheet_preferences"
     assert len(manifest["database"]["sha256"]) == 64
 
 
@@ -212,7 +212,7 @@ def _create_database(path: Path, *, project_name: str) -> None:
         connection.execute("CREATE TABLE alembic_version (version_num TEXT NOT NULL)")
         connection.execute(
             "INSERT INTO alembic_version (version_num) VALUES (?)",
-            ("021_sheet_stock_options",),
+            ("022_sheet_preferences",),
         )
         connection.commit()
     finally:
@@ -229,7 +229,7 @@ def _project_names(path: Path) -> list[str]:
 
 
 def _manifest(
-    sha256: str, *, alembic_revision: str = "021_sheet_stock_options"
+    sha256: str, *, alembic_revision: str = "022_sheet_preferences"
 ) -> dict[str, object]:
     return {
         "format": BACKUP_FORMAT,

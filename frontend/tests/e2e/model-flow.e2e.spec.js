@@ -86,6 +86,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
     await page.getByRole('button', { name: locale.workflow.readModel, exact: true }).click();
     await expect(page.locator('.model-settings-grid > section')).toHaveCount(3);
     await expect(page.getByRole('region', { name: locale.modelUi.partsPreviewTitle, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: locale.modelUi.hidePartsPreview, exact: true })).toHaveAttribute('aria-expanded', 'true');
     await inspect('cutlists');
     const first = page.locator('.model-settings-grid > section').first();
     await first.getByRole('button', { name: locale.modelUi.showLengths, exact: true }).click();
@@ -139,7 +140,11 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
     expect(sheetSave.parts_data[0].source.cad_id).toBe('back-a');
     expect(sheetSave.material_type).toBe('');
     expect(sheetSave.allow_rotation).toBe(true);
-    await expect(page.getByRole('link', { name: locale.projectUi.openPlan, exact: true })).toHaveCount(3);
+    for (const [index, { path, body }] of writes.entries()) {
+      if (path === '/api/project-groups') continue;
+      const planner = path === '/api/projects' ? 'cutting' : 'sheet-cutting';
+      await expect(page.getByRole('link', { name: body.name, exact: true })).toHaveAttribute('href', `/${planner}/plan/synthetic-${index + 1}`);
+    }
     await inspect('saved');
     expect(unexpected).toEqual([]);
     expect(errors).toEqual([]);

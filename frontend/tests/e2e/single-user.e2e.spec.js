@@ -71,11 +71,12 @@ test.describe('Simple install (single user)', () => {
     }
   });
 
-  test('shows only the catalogue on the admin page', async ({ page }) => {
+  test('sends the admin page to Settings, which holds the catalogue', async ({ page }) => {
     await page.goto('/admin');
 
+    await expect(page).toHaveURL(/\/settings$/);
     await expect(page.getByLabel('Search products')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Catalogue' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
     await expect(page.getByRole('tab')).toHaveCount(0);
     await expect(page.getByRole('columnheader', { name: 'Board plans' })).toHaveCount(0);
   });

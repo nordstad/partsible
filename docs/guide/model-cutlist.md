@@ -34,7 +34,8 @@ is used if it has one.
 1. Drop or browse to your file and click **Read the model**.
 2. Partsible measures every solid, classifies each as a board-shaped or
    sheet-shaped part, and groups them into cutlists by size. Any solid it
-   cannot measure is left out, and a warning lists those parts by name.
+   cannot measure is left out. A collapsed note below the parts lineup, such
+   as "8 parts were left out", lists those parts by name when you open it.
 3. Review the cutlists. For each one you can rename it, choose a product
    (or leave it empty), and expand the list of lengths or sizes it contains.
    Untick any you don't want. Partsible matches each measured cross-section to the
@@ -128,8 +129,8 @@ tell apart.
 - Untick a cutlist and its parts fade out of the lineup.
 - Every part is drawn, up to 500. Beyond that, repeated parts are combined into
   one box per size, and the page says so.
-- The lineup starts collapsed. **Show lineup** opens it and **Hide lineup**
-  collapses it again.
+- The lineup starts open. **Hide lineup** collapses it and **Show lineup**
+  opens it again.
 
 The lineup is arranged for inspection. Parts are laid out in rows by cutlist, so
 it does not preserve assembly placement or reconstruct the assembled CAD model

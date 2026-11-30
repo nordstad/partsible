@@ -271,7 +271,7 @@ def validate_records(payload: dict) -> dict:
                         if (
                             name in record
                             and record[name] is None
-                            and name != "preferred_language"
+                            and name not in ("preferred_language", "default_sheet_kerf")
                         ):
                             raise ValueError("A stored preference cannot be null")
                     continue

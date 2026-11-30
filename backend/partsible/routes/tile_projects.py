@@ -105,7 +105,10 @@ async def create_tile_project(
         await _get_owned_group(project_data.project_group_id, current_user, session)
 
     svg_data_url = render_saved_tile_layout(
-        project_data.surface_data, project_data.layout_result, project_data.name
+        project_data.surface_data,
+        project_data.layout_result,
+        project_data.name,
+        project_data.bond_data,
     )
 
     project = UserTileProject(
@@ -184,6 +187,9 @@ async def update_tile_project(
             expected=dict,
         ),
         project.name,
+        load_saved_json(
+            project.bond_data, field="tile bond", default={}, expected=dict
+        ),
     )
     project.cutlist_image = svg_data_url
     project.cutlist_image_svg = svg_data_url

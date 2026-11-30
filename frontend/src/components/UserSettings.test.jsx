@@ -29,25 +29,30 @@ const renderSettings = () =>
 describe('UserSettings', () => {
   it('loads and displays the saved defaults', async () => {
     renderSettings();
-    expect(await screen.findByLabelText(/Default board lengths/i)).toHaveValue('2500, 3600');
-    expect(screen.getByLabelText(/Default cut width \(kerf\)/i)).toHaveValue(3);
-    expect(screen.getByLabelText(/Default cut width \(kerf\)/i)).toHaveClass('dimension-input');
+    expect(await screen.findByLabelText('Board length in millimetres, row 1')).toHaveValue(2500);
+    expect(screen.getByLabelText('Board length in millimetres, row 2')).toHaveValue(3600);
+    expect(screen.getByLabelText(/Board cut width/i)).toHaveValue(3);
+    expect(screen.getByLabelText(/Board cut width/i)).toHaveClass('dimension-input');
     expect(screen.getByLabelText(/Default spare margin/i)).toHaveClass('dimension-input');
     expect(screen.getByLabelText(/VAT rate/i)).toHaveClass('dimension-input');
   });
 
   it('saves the edited defaults', async () => {
     renderSettings();
-    await screen.findByLabelText(/Default board lengths/i);
-
-    fireEvent.change(screen.getByLabelText(/Default board lengths/i), {
-      target: { value: '3000, 4200' },
-    });
+    fireEvent.change(await screen.findByLabelText('Board length in millimetres, row 1'), { target: { value: '3000' } });
+    fireEvent.change(screen.getByLabelText('Board length in millimetres, row 2'), { target: { value: '4200' } });
+    for (const [index, [width, height]] of [[1220, 2440], [900, 1800]].entries()) {
+      fireEvent.click(screen.getByRole('button', { name: 'Add sheet size' }));
+      fireEvent.change(screen.getByLabelText(`Sheet width in millimetres, size ${index + 1}`), { target: { value: width } });
+      fireEvent.change(screen.getByLabelText(`Sheet height in millimetres, size ${index + 1}`), { target: { value: height } });
+    }
+    fireEvent.change(screen.getByLabelText(/Sheet cut width/), { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: /Save settings/i }));
 
     await waitFor(() => {
       expect(updateUserSettings).toHaveBeenCalledWith(
-        expect.objectContaining({ default_board_lengths: [3000, 4200] })
+        expect.objectContaining({ default_board_lengths: [3000, 4200], default_sheet_kerf: 5,
+          default_sheet_sizes: [{ width: 1220, height: 2440 }, { width: 900, height: 1800 }] })
       );
     });
     expect(await screen.findByText('Settings saved')).toBeInTheDocument();
@@ -55,7 +60,7 @@ describe('UserSettings', () => {
 
   it('saves the catalogue country and applies it at once', async () => {
     renderSettings();
-    const select = await screen.findByLabelText('Product catalogue');
+    const select = await screen.findByLabelText('Catalogue for my plans');
     expect(select).toHaveValue('auto');
 
     fireEvent.change(select, { target: { value: 'NO' } });
@@ -65,21 +70,19 @@ describe('UserSettings', () => {
     expect(localStorage.getItem('partsible-catalogue-country-v1')).toBe('NO');
   });
 
-  it('allows typing a comma-separated board length', async () => {
+  it('accepts a pasted stock list into individual rows', async () => {
     const user = userEvent.setup();
     renderSettings();
-    const input = await screen.findByLabelText(/Default board lengths/i);
-
-    await user.clear(input);
-    await user.type(input, '3000, 4200');
-
-    expect(input).toHaveValue('3000, 4200');
+    const input = await screen.findByLabelText('Board length in millimetres, row 2');
+    await user.click(input);
+    await user.paste('3000, 4200');
+    expect(screen.getByLabelText('Board length in millimetres, row 3')).toHaveValue(4200);
 
     updateUserSettings.mockClear();
     await user.click(screen.getByRole('button', { name: /Save settings/i }));
     await waitFor(() => {
       expect(updateUserSettings).toHaveBeenCalledWith(
-        expect.objectContaining({ default_board_lengths: [3000, 4200] })
+        expect.objectContaining({ default_board_lengths: [2500, 3000, 4200] })
       );
     });
   });

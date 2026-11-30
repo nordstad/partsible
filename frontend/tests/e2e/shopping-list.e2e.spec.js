@@ -70,8 +70,9 @@ test.describe('Project shopping list', () => {
     const merged = list.getByRole('row', { name: /Träreglar 45 × 95 mm/ });
     await expect(merged).toHaveCount(1);
     // 2 + 1 boards needed; 10% spare rounds up to one extra board.
-    await expect(merged.getByRole('cell').nth(2)).toHaveText('3');
-    await expect(merged.getByRole('cell').nth(3)).toHaveText('4');
+    // To buy is the anchor; Needed is secondary context in the same cell.
+    await expect(merged.locator('td.shopping-buy strong')).toHaveText('4');
+    await expect(merged.locator('td.shopping-buy small')).toHaveText('Needed: 3');
     await expect(list.getByRole('row', { name: /Furu räcke/ })).toContainText('Not priced');
 
     const [download] = await Promise.all([

@@ -6,6 +6,8 @@ and joint dimensions chosen so the expected tile counts and cut sizes can be
 verified by arithmetic, not just by re-running the code under test).
 """
 
+from itertools import pairwise
+
 import pytest
 
 from partsible.tile_layout.bonds import (
@@ -32,6 +34,7 @@ from partsible.tile_layout.geometry import (
 )
 from partsible.tile_layout.offcuts import match_diagonal_offcuts, match_offcuts
 from partsible.tile_layout.scoring import score_layout
+from partsible.tile_layout.solver import solve_tile_layout
 
 # ── Surface / Cutout validation ──────────────────────────────────────────
 
@@ -442,23 +445,62 @@ def test_stack_bond_produces_one_cut_column_when_width_does_not_divide_evenly():
 
 
 def test_running_bond_shifts_alternate_rows_by_offset_fraction():
-    surface = Surface(width=1000, height=1206)  # 2 rows at pitch 603
-    tile = Tile(width=300, height=600)
+    surface = Surface(width=1206, height=1000)  # 2 rows at pitch 303
+    tile = Tile(width=600, height=300)
     joint = JointSpec(joint_width=3)
 
     bond = RunningBond(offset_fraction=0.5)
     positions = list(bond.raw_positions(surface, tile, joint, offset_x=0, offset_y=0))
 
-    pitch_x = 300 + 3
+    pitch_x = 600 + 3
     row0_xs = sorted({p.x for p in positions if abs(p.y - 0) < 1e-6})
-    row1_xs = sorted({p.x for p in positions if abs(p.y - 603) < 1e-6})
+    row1_xs = sorted({p.x for p in positions if abs(p.y - 303) < 1e-6})
 
     # The shift is defined as a fraction of the tile width (not the pitch,
     # which would also fold in the joint) — see RunningBond's docstring.
     # Since both rows are arithmetic progressions at the same pitch, x mod
     # pitch is constant across an entire row, so any element demonstrates it.
     shift = (row1_xs[0] - row0_xs[0]) % pitch_x
-    assert shift == pytest.approx(300 * 0.5)
+    assert shift == pytest.approx(600 * 0.5)
+
+
+def test_running_bond_staggers_portrait_planks_along_their_long_side():
+    surface = Surface(width=600, height=3000)
+    tile = Tile(width=190, height=1200)
+    joint = JointSpec(joint_width=0)
+
+    bond = RunningBond(offset_fraction=0.5)
+    positions = list(bond.raw_positions(surface, tile, joint, offset_x=0, offset_y=0))
+
+    xs = sorted({p.x for p in positions})
+    assert len({p.y % 1200 for p in positions if p.x == xs[0]}) == 1
+    shift = (
+        min(p.y for p in positions if p.x == xs[1])
+        - min(p.y for p in positions if p.x == xs[0])
+    ) % 1200
+    assert shift == pytest.approx(600)
+
+
+@pytest.mark.parametrize(
+    ("tile", "row_axis"),
+    [(Tile(width=1200, height=190), "y"), (Tile(width=190, height=1200), "x")],
+)
+def test_running_bond_end_joints_never_line_up_between_neighbouring_rows(
+    tile, row_axis
+):
+    surface = Surface(width=3000, height=3000)
+    positions = list(
+        RunningBond(offset_fraction=0.5).raw_positions(
+            surface, tile, JointSpec(joint_width=0), offset_x=0, offset_y=0
+        )
+    )
+    along = "x" if row_axis == "y" else "y"
+    rows: dict[float, set[float]] = {}
+    for p in positions:
+        rows.setdefault(getattr(p, row_axis), set()).add(getattr(p, along))
+    keys = sorted(rows)
+    for first, second in pairwise(keys):
+        assert not rows[first] & rows[second]
 
 
 def test_running_bond_rejects_offset_fraction_out_of_range():
@@ -1294,3 +1336,51 @@ def test_diagonal_offcuts_does_not_match_a_triangle_to_itself():
 
     assert result.reused_count == 0
     assert result.tiles_to_purchase == 1
+
+
+def test_perimeter_gap_can_differ_per_side():
+    surface = Surface(width=1000, height=600)
+    joint = JointSpec(joint_width=0, perimeter_gaps=(0, 0, 0, 10))
+
+    assert joint.usable_rect(surface) == (10, 0, 990, 600)
+    placed = place_and_clip(
+        x=0,
+        y=0,
+        rotated=False,
+        tile=Tile(width=300, height=600),
+        surface=surface,
+        joint=joint,
+    )
+    assert (placed.x, placed.y, placed.width, placed.height) == pytest.approx(
+        (10, 0, 290, 600)
+    )
+
+
+def test_per_side_gaps_override_the_uniform_gap():
+    joint = JointSpec(perimeter_gap=99, perimeter_gaps=(25, 5, 40, 0))
+    assert joint.usable_rect(Surface(width=1000, height=600)) == (0, 25, 995, 535)
+
+
+def test_uniform_gap_still_applies_to_every_side():
+    joint = JointSpec(perimeter_gap=25)
+    assert joint.usable_rect(Surface(width=1000, height=600)) == (25, 25, 950, 550)
+
+
+def test_per_side_gaps_must_be_four_non_negative_values():
+    with pytest.raises(ValueError):
+        JointSpec(perimeter_gaps=(1, 2, 3))
+    with pytest.raises(ValueError):
+        JointSpec(perimeter_gaps=(1, 2, 3, -1))
+
+
+def test_flush_corner_candidate_respects_a_one_sided_gap():
+    result = solve_tile_layout(
+        Surface(width=1000, height=600),
+        Tile(width=200, height=200),
+        JointSpec(joint_width=0, perimeter_gaps=(0, 50, 0, 0)),
+        "stack",
+        candidate_count=20,
+    )
+    tiles = [t for c in result.candidates for t in c.tiles]
+    assert min(t.x for t in tiles) == pytest.approx(0)
+    assert max(t.x + t.width for t in tiles) == pytest.approx(950)

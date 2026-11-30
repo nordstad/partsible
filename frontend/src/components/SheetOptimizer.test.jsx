@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { LanguageProvider } from '../contexts/LanguageContext';
 import SheetOptimizer from './SheetOptimizer';
@@ -69,7 +69,28 @@ beforeEach(() => {
   });
 });
 
+const sheetPreferences = { default_sheet_sizes: [{ width: 1220, height: 2440 }, { width: 900, height: 1800 }], default_sheet_kerf: 5 };
+
+it('starts with the preferred sizes in order and the sheet-specific kerf', async () => {
+  getUserSettings.mockResolvedValue(sheetPreferences);
+  renderSheetOptimizer({ loadExample: false });
+  await waitFor(() => expect(document.getElementById('sheet-width-sheet_2')).toHaveValue(900));
+  expect(document.getElementById('sheet-width-sheet_1')).toHaveValue(1220);
+  expect(document.getElementById('sheet-kerf')).toHaveValue(5);
+});
+
+it('keeps edited stock when account preferences arrive late', async () => {
+  let resolve;
+  getUserSettings.mockReturnValue(new Promise(done => { resolve = done; }));
+  renderSheetOptimizer({ loadExample: false });
+  fireEvent.change(document.getElementById('sheet-width-sheet_1'), { target: { value: '1800' } });
+  await act(async () => resolve(sheetPreferences));
+  expect(document.getElementById('sheet-width-sheet_1')).toHaveValue(1800);
+  expect(document.getElementById('sheet-kerf')).toHaveValue(3);
+});
+
 it('restores a saved sheet plan addressed by the edit query', async () => {
+  getUserSettings.mockResolvedValue(sheetPreferences);
   getUserSheetProjects.mockResolvedValue([{
     id: 'sheet-1',
     name: 'Saved sheet',

@@ -1,7 +1,7 @@
 # Tile layout
 
-For laying rectangular tiles on a wall, floor, roof, or other rectangular
-surface. Route: `/tile-layout`.
+For laying rectangular tiles, planks or panels on a wall, floor, ceiling, or
+other rectangular surface. Route: `/tile-layout`.
 
 Tile layout starts with a repeating laying pattern and chooses a good grid
 offset, rather than nesting unrelated rectangles. It returns several ranked
@@ -12,9 +12,26 @@ cuts.
 
 ### Surface
 
-Enter the surface width and height in millimetres. Add openings for windows,
-doors, sockets, extractor hoods, or other areas that must remain uncovered.
-Each opening has an x/y position, width, height, and optional label.
+First choose what you are covering: **Wall**, **Floor** or **Ceiling**. The
+calculation is the same for all three. The choice adapts the page to the job:
+
+- **Wall:** ceramic, porcelain, natural stone and glass tiles; openings such as
+  doors, windows, sockets, radiators and pipes. Starts with a 3 mm joint and
+  no perimeter gap.
+- **Floor:** ceramic, porcelain, natural stone, wood/parquet, laminate and
+  vinyl; openings such as floor drains, columns, fixed cabinets, hearths and
+  pipes. Starts with a 0 mm joint and a 10 mm expansion gap.
+- **Ceiling:** ceiling panels, wood panels and plasterboard; openings such as
+  light fittings, vents, hatches, columns and pipes. Starts with a 0 mm joint
+  and no perimeter gap.
+
+Every kind also offers a custom material. Switching kind changes only the
+values you have not edited. The saved plan remembers the kind.
+
+Enter the surface length and width in millimetres, as seen in the drawing:
+length runs left to right and width top to bottom. Add openings for anything
+that must remain uncovered. Each opening has an x/y position, width, height,
+and optional label.
 
 ### Tile
 
@@ -24,11 +41,19 @@ orientation is acceptable.
 
 ### Joint and bond
 
-- **Joint** is the grout gap between tiles, in millimetres.
-- **Perimeter gap** is expansion room at the surface edge, not grout.
+- **Joint** is the gap between tiles, in millimetres: grout for tiles, 0 for
+  click planks, or the gap or grid between ceiling panels.
+- **Perimeter gap** is expansion room at the surface edge, not grout. On a
+  floor it is called the expansion gap. Once it is above 0 mm, tick the sides
+  it applies to (top and bottom as drawn); untick a side where the tiles run
+  tight to the edge, such as a countertop or a door threshold. **Different
+  width per side** sets a separate width for each side instead. The diagram
+  shows the gap as a hatched band on those sides with its width, and the header
+  line repeats it beside the joint.
 - **Stack** places tiles in a straight grid.
-- **Running** offsets each row, like brickwork. The row offset can be set as a
-  percentage of tile width.
+- **Running** offsets each row, like brickwork. Rows run along the tile's long
+  side, so planks entered lengthwise in either direction stagger their end
+  joints. The row offset is a percentage of that long side.
 - **Diagonal** rotates the straight grid 45 degrees.
 - **Herringbone** alternates tile direction by 90 degrees.
 - **Diagonal herringbone** rotates the herringbone weave 45 degrees.

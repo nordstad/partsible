@@ -50,7 +50,7 @@ const denyStorage = ({ kind, token = false, language = 'en-GB', dark = false }) 
 
 for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) {
   for (const dark of [false, true]) {
-    test(`Lite: single-row header retains catalogue and projects: ${language}, dark=${dark}`, async ({ page }) => {
+    test(`Lite: single-row header retains settings and projects: ${language}, dark=${dark}`, async ({ page }) => {
       await mockApi(page, origins.lite);
       await page.addInitScript(({ language, dark }) => {
         localStorage.setItem('partsible_language', language);
@@ -68,7 +68,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
         // the rendered navigation mode rather than guessing it from the width.
         const compact = await menu.isVisible();
         if (compact && await menu.getAttribute('aria-expanded') === 'false') await menu.click();
-        await expect(page.locator('.app-nav a[href$="/catalogue"]')).toBeVisible();
+        await expect(page.locator('.app-nav a[href$="/settings"]')).toBeVisible();
         const layout = await page.evaluate(compact => {
           const last = document.querySelector('.app-nav-links').lastElementChild.getBoundingClientRect();
           const controls = document.querySelector('.app-nav-right').getBoundingClientRect();

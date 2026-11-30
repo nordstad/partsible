@@ -246,7 +246,6 @@
   .model-file-name { overflow-wrap: anywhere; font-size: 15px; font-weight: 700; margin-bottom: 8px; }
   .model-upload .file-picker { display: inline-flex; margin: 16px; cursor: pointer; position: relative; }
   .model-notice, .model-warnings, .model-catalogue { margin-block: 20px; overflow-wrap: anywhere; }
-  .model-warnings { border: 1px solid var(--interactive-line); border-radius: 8px; padding: 16px; background: var(--ground-2); }
   .model-cutlist .sec-card-title { font-size: 17px; }
   .model-cutlist .board-readiness { margin-top: 24px; }
   .model-cutlist .sec-card-head { flex-wrap: wrap; }
@@ -1627,6 +1626,7 @@
   .tile-legend-full { background: #c5d8bd; }
   .tile-legend-notched { background: repeating-linear-gradient(135deg, #ecebe4 0 3px, #8f8d80 3px 4px); }
   .tile-legend-sliver { background: var(--card); border: 2px solid var(--revision) !important; }
+  .tile-legend-perimeter { background: repeating-linear-gradient(45deg, #ecebe4 0 5px, #b4b1a3 5px 6px); }
   .tile-layout-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
   .tile-layout-visual, .tile-cut-panel { min-width: 0; }
   .tile-cut-scroll { margin-top: 14px; }
@@ -1729,18 +1729,22 @@
 
   /* ── the project you opened ───────────────────────────────────────────── */
   .proj-head {
-    display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px;
     padding-bottom: 16px; margin-bottom: 22px; border-bottom: 1px solid var(--rule-hair);
   }
+  .proj-head-info { flex: 1 1 16rem; min-width: 0; }
   .proj-head-name {
     display: flex; align-items: center; font-size: 26px; font-weight: 800;
     letter-spacing: -.02em; line-height: 1.1; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere;
   }
   .proj-head-meta {
-    flex: 1 1 100%; order: 3; margin: 0;
+    margin: 4px 0 0;
     font-size: 13px; color: var(--ink-2);
   }
   .proj-head-act { flex: 0 1 auto; min-width: 0; align-self: center; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+  .project-group-edit { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; width: 100%; }
+  .project-group-edit label { display: grid; gap: 4px; max-width: 100%; font-size: 13px; font-weight: 600; }
+  .project-group-edit .name-edit { width: min(100%, 20rem); }
 
   .project-view-nav {
     display: flex; gap: 4px; margin: -4px 0 22px; padding: 4px;
@@ -1758,6 +1762,31 @@
   .wall-picker-tab:hover { color: var(--ink); }
   .wall-picker-tab.is-active { background: var(--accent); color: var(--accent-ink); }
   .wall-picker-letter { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid currentColor; border-radius: 50%; font-size: 12px; }
+  .tile-surface-kind { display: grid; gap: 8px; margin-bottom: 18px; }
+  .settings-page > .step-h1 { margin-bottom: 24px; }
+  .settings-page .sec-card + .sec-card { margin-top: 24px; }
+  .settings-page .sec-card-title { font-size: 17px; }
+  .settings-form { display: grid; gap: 24px; }
+  .settings-form .form-legend { margin: 0; }
+  .settings-group { min-width: 0; padding: 0 0 24px; border-bottom: 1px solid var(--rule-hair); }
+  .settings-group > legend { margin-bottom: 12px; font-size: 15px; font-weight: 700; }
+  .settings-sheet-sizes { min-width: 0; }
+  .settings-lengths { min-width: 0; }
+  .settings-lengths .cat-table { width: 100%; max-width: 360px; min-width: 0; }
+  .settings-lengths .cell-input { max-width: 112px; text-align: left; }
+  .settings-stock-row, .settings-region-row, .settings-purchasing-row { display: grid; gap: 16px 24px; }
+  .settings-stock-row { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .settings-purchasing-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .settings-region-row { grid-template-columns: auto minmax(0, 1fr); }
+  .settings-group .form-select { width: auto; max-width: 100%; }
+  @media (max-width: 640px) {
+    .settings-stock-row, .settings-region-row, .settings-purchasing-row { grid-template-columns: minmax(0, 1fr); }
+    .settings-page .admin-catalogue-toolbar { grid-template-columns: minmax(0, 1fr); }
+  }
+  .tile-perimeter-sides { min-width: 0; margin: 14px 0 0; padding: 0; border: 0; }
+  .tile-perimeter-sides > legend { margin-bottom: 8px; padding: 0; }
+  .tile-perimeter-checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .tile-perimeter-mode { margin-top: 10px; }
   .plan-more-menu { position: absolute; z-index: 2; right: 0; top: calc(100% + 4px); display: grid; gap: 4px; min-width: 150px; padding: 8px; border: 1px solid var(--rule-hair); border-radius: 10px; background: var(--card); box-shadow: 0 6px 16px -10px rgba(22, 21, 15, .18); }
    .wallpaper-plan-document { display: grid; gap: 32px; }
    .wallpaper-plan-document > section, .sheet-plan-document > section, .board-plan-document > section, .tile-plan-document > section { min-width: 0; }
@@ -1790,7 +1819,9 @@
     .board-plan-diagram, .tile-plan-diagram { display: block; width: 100%; max-height: 620px; margin: 16px auto 0; object-fit: contain; }
     .board-plan-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
     .board-plan-picker .sheet-plan-thumbnail { flex-basis: auto; }
-    .board-plan-cuts { margin-top: 16px; max-width: 460px; }
+     .board-plan-cuts { margin-top: 16px; max-width: 460px; }
+     .board-plan-parts td:first-child { overflow-wrap: anywhere; white-space: normal; }
+     .board-plan-parts td:not(:first-child) { white-space: nowrap; }
   .plan-summary { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 16px 0 0; }
   .plan-summary > div { min-width: 140px; }
   .plan-summary dt { color: var(--ink-3); font-size: 12px; }
@@ -1813,6 +1844,7 @@
   .strip-table td:nth-child(2), .strip-table td:nth-child(3), .strip-table td:nth-child(4) { font-variant-numeric: tabular-nums; }
   @media (max-width: 899px) { .plan-overview { grid-template-columns: 1fr; } }
   .project-shopping { margin: 0 0 24px; }
+  .plan-list + .project-shopping { margin-top: 32px; }
   .project-shopping-sheet {
     margin-top: 14px; overflow-x: auto; border: 1px solid var(--rule-hair);
     border-radius: 12px; background: var(--card);
@@ -1845,7 +1877,8 @@
   .project-diagram-note { margin: 22px 0 0; }
 
   /* ── print the whole project: paper size sits with its one button ─────── */
-  .print-set { display: inline-flex; flex-wrap: wrap; min-width: 0; max-width: 100%; align-items: center; gap: 6px; }
+  .print-set { display: flex; flex-wrap: wrap; width: 100%; align-items: center; gap: 8px; }
+  .print-set .synthetic { flex-basis: 100%; }
   .print-paper {
     width: auto; min-height: 30px; padding: 4px 36px 4px 9px; font-size: 12.5px;
     border-radius: 8px; border-width: 1px;
@@ -2122,6 +2155,7 @@
 .sheet-stock-sizes h3 { font-size: 15px; font-weight: 700; }
 .sheet-stock-row { display: grid; grid-template-columns: 32px 150px 20px 150px 40px; gap: 16px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--rule-hair); }
 .sheet-stock-row > span { margin-top: 30px; }
+.settings-sheet-sizes .sheet-stock-row { grid-template-columns: auto minmax(0, 112px) auto minmax(0, 112px) 28px; gap: 6px; justify-content: start; }
 .sheet-row-number, .sheet-stock-times { color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
 .sheet-stock-times { text-align: center; }
 .sheet-stock-row .form-input { width: 100%; text-align: right; }
@@ -2171,8 +2205,14 @@
 .tile-example-action { display: flex; align-items: center; gap: 4px; margin-top: 16px; }
 .tile-checkbox { display: flex; align-items: start; gap: 10px; margin-top: 24px; font-weight: 600; cursor: pointer; }
 .tile-checkbox input { flex: none; margin-top: 3px; }
+.tile-perimeter-checks .tile-checkbox { margin: 0; align-items: center; min-height: 44px; }
+.tile-perimeter-checks input { margin-top: 0; }
+.tile-opening { min-width: 0; margin-top: 16px; }
+.tile-opening legend { font-weight: 700; }
+.tile-opening select, #tile-openings .btn-primary { scroll-margin-block-start: calc(var(--app-nav-height, 0px) + var(--plan-steps-height, 0px) + 24px); }
 .tile-checkbox-hint { max-width: 65ch; margin: 8px 0 0 26px; font-size: 13px; color: var(--ink-2); }
 .tile-bond { display: grid; gap: 20px; max-width: 780px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--rule-hair); }
+.tile-bond-picker { position: relative; display: flex; align-items: end; gap: 12px; max-width: 480px; }
 .tile-options { margin-top: 24px; }
 .tile-options .fold-body > .form-field { margin-top: 16px; }
 .tile-advanced-fields { display: grid; gap: 20px; }
@@ -2185,7 +2225,9 @@
 @media (max-width: 640px) {
   .tile-planner .sec-card-head, .tile-planner .sec-card-body { padding: 16px; }
   .tile-specification { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .tile-bond .bond-preview { display: none; }
+  .tile-bond-picker .form-field-head { min-height: 40px; padding-right: 48px; align-items: center; }
+  .tile-bond .bond-preview { position: absolute; top: 0; right: 0; width: 40px; height: 40px; }
+  .tile-bond .bond-preview svg { width: 32px; height: 32px; }
   .tile-dimensions { gap: 16px; }
   .tile-readiness { display: block; }
   .tile-readiness .btn-order { width: 100%; min-width: 0; margin-top: 20px; }

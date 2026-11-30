@@ -5,6 +5,7 @@ import nb from '../../src/i18n/locales/nb-NO.js';
 
 const defaults = (language) => ({
   default_board_lengths: [4200, 5400], default_saw_blade_width: 4,
+  default_sheet_sizes: [], default_sheet_kerf: null,
   default_currency: 'EUR', default_vat_rate: 20, default_prices_include_vat: false,
   preferred_language: language, spare_margin_percent: 5, catalogue_country: 'SE',
 });
@@ -58,15 +59,15 @@ const setup = async (page, language, locale, dark) => {
   await expect.poll(() => bootstrapReads).toBe(2);
   if (dark) await page.getByRole('button', { name: locale.common.nightEdition }).click();
   holdSettings = true;
-  await page.getByRole('button', { name: locale.common.defaults, exact: true }).click();
+  await page.getByRole('link', { name: locale.common.settings, exact: true }).click();
   await expect.poll(() => reads.length).toBe(1);
   const reopen = async (count) => {
     const previousReads = bootstrapReads;
     holdSettings = false;
-    await page.getByRole('button', { name: locale.common.myProjects, exact: true }).click();
+    await page.getByRole('link', { name: locale.common.myProjects, exact: true }).click();
     await expect.poll(() => bootstrapReads).toBe(previousReads + 1);
     holdSettings = true;
-    await page.getByRole('button', { name: locale.common.defaults, exact: true }).click();
+    await page.getByRole('link', { name: locale.common.settings, exact: true }).click();
     await expect.poll(() => reads.length).toBe(count);
   };
   return { reads, writes, release, reopen, unexpectedWrites, errors };
@@ -80,8 +81,10 @@ const pending = async (page, locale) => {
   await expect(page.getByRole('status', { name: locale.ui.working })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 };
-const expectDefaults = async (page, language, lengths = '4200, 5400') => {
-  await expect(page.locator('#board-lengths')).toHaveValue(lengths);
+const expectDefaults = async (page, language, lengths = ['4200', '5400']) => {
+  const inputs = page.locator('#board-lengths input');
+  await expect(inputs).toHaveCount(lengths.length);
+  for (const [index, length] of lengths.entries()) await expect(inputs.nth(index)).toHaveValue(length);
   await expect(page.locator('#kerf')).toHaveValue('4');
   await expect(page.locator('#currency')).toHaveValue('EUR');
   await expect(page.locator('#vat-rate')).toHaveValue('20');
@@ -107,7 +110,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
         });
         await expect(page.getByRole('alert')).toContainText(locale.settings.loadError.split('{{message}}')[0]);
         // Try direct form submission if a fallback form has accidentally survived.
-        await page.evaluate(() => document.getElementById('board-lengths')?.form?.dispatchEvent(
+        await page.evaluate(() => document.querySelector('#board-lengths input')?.form?.dispatchEvent(
           new Event('submit', { bubbles: true, cancelable: true }),
         ));
         await expectLocked(page, locale);
@@ -130,7 +133,8 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
     test(`Defaults current save failure retains draft and retries: ${label}`, async ({ page }) => {
       const state = await setup(page, language, locale, dark);
       await state.release(state.reads[0], { json: defaults(language) });
-      await page.locator('#board-lengths').fill('4800, 6000');
+      await page.locator('#board-lengths input').nth(0).fill('4800');
+      await page.locator('#board-lengths input').nth(1).fill('6000');
       await page.getByRole('button', { name: locale.common.saveSettings, exact: true }).click();
       await expect.poll(() => state.writes.length).toBe(1);
       await expect(page.getByRole('button', { name: locale.common.saving, exact: true })).toBeDisabled();
@@ -141,7 +145,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       expect(state.writes).toHaveLength(1);
       await state.release(state.writes[0], { status: 503, json: { detail: 'Synthetic save failed' } });
       await expect(page.getByRole('alert')).toContainText('Synthetic save failed');
-      await expectDefaults(page, language, '4800, 6000');
+      await expectDefaults(page, language, ['4800', '6000']);
       await page.getByRole('button', { name: locale.common.saveSettings, exact: true }).click();
       await expect.poll(() => state.writes.length).toBe(2);
       expect(state.writes[1].body).toEqual({ ...defaults(language), default_board_lengths: [4800, 6000] });
@@ -164,10 +168,10 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
             await state.release(state.reads[1], { json: defaults(language) });
           } else {
             await state.release(state.reads[1], { json: defaults(language) });
-            await page.locator('#board-lengths').fill('6600');
+            await page.locator('#board-lengths input').first().fill('6600');
             await obsolete();
           }
-          await expectDefaults(page, language, order === 'new-first' ? '6600' : '4200, 5400');
+          await expectDefaults(page, language, [order === 'new-first' ? '6600' : '4200', '5400']);
           await expect(page.getByRole('alert')).toHaveCount(0);
           expect(state.writes).toEqual([]);
           clean(state);
@@ -192,9 +196,9 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
             await expect(page.getByText(locale.common.settingsSaved, { exact: true })).toHaveCount(0);
           }
           await state.release(state.writes[1], { json: state.writes[1].body });
-          await page.locator('#board-lengths').fill('6600');
+          await page.locator('#board-lengths input').first().fill('6600');
           if (order === 'new-first') await obsolete();
-          await expectDefaults(page, language, '6600');
+          await expectDefaults(page, language, ['6600', '5400']);
           await expect(page.locator('#language-select')).toHaveValue(language);
           expect(await page.evaluate(() => localStorage.getItem('partsible-catalogue-country-v1'))).toBe('SE');
           await expect(page.getByRole('alert')).toHaveCount(0);

@@ -86,6 +86,11 @@ describe('grouping', () => {
 });
 
 describe('product and names', () => {
+  it('uses the preferred sheet size and each material’s own kerf', () => {
+    const defaults = { boardKerf: '2', sheetKerf: 5, sheetSize: { width: 1220, height: 2440 } };
+    expect(initialConfig(sheet(), defaults)).toMatchObject({ sheetWidth: '1220', sheetHeight: '2440', kerf: '5' });
+    expect(initialConfig(board(), defaults).kerf).toBe('2');
+  });
   it('starts with no product when there is no catalogue, and never invents a placeholder', () => {
     const config = initialConfig(board());
     expect(isEmptySelection(config.product)).toBe(true);

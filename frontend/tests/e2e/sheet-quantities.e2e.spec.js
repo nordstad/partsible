@@ -71,7 +71,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await page.goto('/cutting');
       await expect(page.locator('#language-select')).toHaveValue(language);
       if (dark) await page.getByRole('button', { name: locale.common.nightEdition }).click();
-      await page.getByRole('button', { name: locale.workflow.addPart, exact: true }).click();
+      // Board starts with one blank part row.
       await page.getByLabel(locale.ui.partLengthAria.replace('{{item}}', '1'), { exact: true }).fill('100');
       await page.getByLabel(locale.workflow.thicknessMm, { exact: true }).fill('45');
       await page.getByLabel(locale.workflow.widthMm, { exact: true }).fill('45');
@@ -81,7 +81,8 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       const demand = page.locator('tr.is-sum td').nth(1);
       for (const value of ['1.5', '0', '-1', '10001', '1e5', '']) {
         await quantity.fill(value);
-        await expect(plan).toBeDisabled();
+        // Board planning stays operable; an invalid attempt never reaches the solver.
+        await expect(plan).toBeEnabled();
         await expect(total).toHaveText('0');
         await expect(demand).toHaveText('0');
         if (value) {

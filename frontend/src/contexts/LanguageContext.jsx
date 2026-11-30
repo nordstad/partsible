@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n, { changeLanguage as setLanguage } from '../i18n';
 import { getAuthToken, updateUserSettings } from '../utils/api';
+import { isStaticMode } from '../utils/mode';
 
 const LanguageContext = createContext({
   language: i18n.language,
@@ -19,7 +20,7 @@ export const LanguageProvider = ({ children }) => {
   const changeLanguage = async (language, { persistAccount = true } = {}) => {
     await setLanguage(language);
     try {
-      if (persistAccount && getAuthToken()) {
+      if (persistAccount && (isStaticMode() || getAuthToken())) {
         await updateUserSettings({ preferred_language: i18n.language });
       }
     } catch {

@@ -36,7 +36,7 @@ export const AuthProvider = ({ children }) => {
         setCatalogueChoice(['SE', 'NO', 'generic'].includes(settings.catalogue_country) ? settings.catalogue_country : null);
         if (settings.preferred_language) {
           await changeLanguage(settings.preferred_language, { persistAccount: false });
-        } else {
+        } else if (!lite) {
           await updateUserSettings({ preferred_language: language });
         }
       } catch {
@@ -67,14 +67,14 @@ export const AuthProvider = ({ children }) => {
         } catch (error) {
           if (error?.name === 'AuthStorageError') {
             setAuthStorageError(true);
-          } else {
-            // Token expired or invalid
+          } else if (error?.status === 401 || error?.status === 400) {
+            // /auth/me returns 401 for invalid credentials and 400 for a deactivated user.
             try {
               logoutUser();
             } catch {
               setAuthStorageError(true);
             }
-          }
+          } else setSetupCheckError(true);
           setUser(null);
         }
       } else {

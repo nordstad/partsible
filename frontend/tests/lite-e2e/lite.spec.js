@@ -4,8 +4,19 @@
 // fetched from outside Lite's own origin, and that no request 404s.
 
 import { expect, test } from "@playwright/test";
+import en from "../../src/i18n/locales/en-GB.js";
+import nb from "../../src/i18n/locales/nb-NO.js";
+import sv from "../../src/i18n/locales/sv-SE.js";
 
 const APP = "/";
+
+for (const [language, locale] of [['en-GB', en], ['nb-NO', nb], ['sv-SE', sv]]) {
+  test(`Lite troubleshooting explains local saves in ${language}`, async ({ page }) => {
+    await page.addInitScript(language => localStorage.setItem('partsible_language', language), language);
+    await page.goto('/#/help');
+    await expect(page.getByText(locale.help.saveFailText_lite, { exact: true })).toBeVisible();
+  });
+}
 
 const watchRequests = (page) => {
   const seen = { outside: [], failed: [] };
@@ -134,7 +145,7 @@ test("a plan is solved in the browser, saved, and still there after a reload", a
   expect(seen.failed, "nothing may 404").toEqual([]);
 });
 
-test("a deep link survives a reload", async ({ page }) => {
+test("the Tile deep link and opening editor work on a narrow screen after reload", async ({ page }) => {
   await page.goto(`${APP}#/tile-layout`);
   await expect(page.getByRole("link", { name: "Tile layout" }).first()).toHaveAttribute("aria-current", "page");
 
@@ -142,6 +153,14 @@ test("a deep link survives a reload", async ({ page }) => {
 
   await expect(page).toHaveURL(/#\/tile-layout$/);
   await expect(page.getByRole("link", { name: "Tile layout" }).first()).toHaveAttribute("aria-current", "page");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".tile-bond .bond-preview")).toBeVisible();
+  const add = page.getByRole("button", { name: "Add opening", exact: true });
+  await add.click();
+  const opening = page.getByRole("group", { name: "Opening 1" });
+  await expect(opening.getByRole("combobox")).toBeFocused();
+  await opening.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(add).toBeFocused();
 });
 
 test("Help contents links stay on the Help page", async ({ page }) => {
@@ -193,8 +212,8 @@ test("a backup of what was saved can be downloaded", async ({ page }) => {
 
 test("the user's own products can be edited", async ({ page }) => {
   await page.goto(`${APP}#/`);
-  await page.getByRole("link", { name: "Catalogue" }).click();
-  await expect(page).toHaveURL(/#\/catalogue$/);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/#\/settings$/);
   await expect(page.getByText(/saved in this browser only/i)).toBeVisible({ timeout: 15_000 });
 });
 

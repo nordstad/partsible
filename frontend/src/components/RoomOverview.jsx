@@ -1,3 +1,4 @@
+import { formatDrawingMillimetres as dimension } from '../utils/measurements';
 import { useTranslation } from 'react-i18next';
 import { layOutWalls } from '../utils/wallpaperValidation';
 
@@ -71,7 +72,7 @@ const RoomOverview = ({ walls, corners = [], plan, closed = false, activeWallInd
             ? <g><circle cx={lx} cy={ly} r="8" fill="var(--paper, #fff)" stroke="var(--ink)" /><text x={lx} y={ly} textAnchor="middle" dominantBaseline="central" className="wallpaper-svg-small" style={{ fontWeight: 700 }}>{index + 1}</text></g>
             : <g style={walls[index].skip ? { opacity: 0.6 } : undefined}>
               <text x={lx} y={ly} textAnchor={anchor} dominantBaseline="middle" className="wallpaper-svg-small" style={selectable ? { fontWeight: 700, cursor: 'pointer' } : { fontWeight: 700 }} {...(selectable ? { role: 'button', tabIndex: 0, 'aria-label': t('wallpaperUi.selectWall', { name: walls[index].name }), 'aria-pressed': index === activeWallIndex, onClick: selectWall, onKeyDown: selectWallOnKeyDown } : {})}>{walls[index].name}</text>
-              <text x={lx} y={ly + 18} textAnchor={anchor} dominantBaseline="middle" className="wallpaper-svg-small" data-testid="wall-length">{Math.round(item.length)} mm{walls[index].skip ? ` · ${t('wallpaperUi.noWallpaperShort')}` : ''}</text>
+              <text x={lx} y={ly + 18} textAnchor={anchor} dominantBaseline="middle" className="wallpaper-svg-small" data-testid="wall-length">{dimension(item.length)} mm{walls[index].skip ? ` · ${t('wallpaperUi.noWallpaperShort')}` : ''}</text>
             </g>}
           {showStart && index === 0 && (() => {
             const [dx, dy] = at(item, 0, 0);
@@ -90,7 +91,7 @@ const RoomOverview = ({ walls, corners = [], plan, closed = false, activeWallInd
         return <line data-testid="closure-gap" x1={gx1} y1={gy1} x2={gx2} y2={gy2} stroke="#c0392b" strokeWidth="3" strokeDasharray="5 4" />;
       })()}
     </svg>
-    {useLegend && <ol className="synthetic" aria-label={t('wallpaperUi.wallNumbersAria')} style={{ columnCount: 2, margin: '8px 0', paddingLeft: '24px' }}>{walls.map((wall, index) => <li key={index}>{wall.name} · {Math.round(placed[index].length)} mm{wall.skip ? ` · ${t('wallpaperUi.noWallpaperShort')}` : ''}</li>)}</ol>}
+    {useLegend && <ol className="synthetic" aria-label={t('wallpaperUi.wallNumbersAria')} style={{ columnCount: 2, margin: '8px 0', paddingLeft: '24px' }}>{walls.map((wall, index) => <li key={index}>{wall.name} · {dimension(placed[index].length)} mm{wall.skip ? ` · ${t('wallpaperUi.noWallpaperShort')}` : ''}</li>)}</ol>}
     <figcaption className="synthetic" style={{ textAlign: 'center' }}>{showStart ? t('wallpaperUi.captionStart') : null}{showStart ? null : <>{closed ? t('wallpaperUi.closedRoom') : runCount > 1 ? t('wallpaperUi.separateRuns', { runs: runCount }) : t('wallpaperUi.openRun')}. {t('wallpaperUi.captionTail')}{closed ? ` ${t('wallpaperUi.captionGap')}` : ''} {t('wallpaperUi.captionColoured')}</>}</figcaption>
   </figure>;
 };

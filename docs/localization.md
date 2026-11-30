@@ -19,7 +19,7 @@ A country's catalogue is data you can help build, see
 - Explicit browser choices are stored in `localStorage`.
 - Signed-in users also store the choice in `user_settings.preferred_language`.
 - The navigation selector changes language immediately.
-- The Defaults selector applies its staged choice when settings are saved.
+- The Settings language selector applies its staged choice when settings are saved.
 - Language names are shown in their native form: English, Svenska, Norsk.
 - Number and date formatting follows the selected locale. Measurements remain
   in millimetres.
