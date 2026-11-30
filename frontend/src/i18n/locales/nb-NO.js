@@ -271,7 +271,7 @@ const locale = {
     lede: 'Se hva du trenger å kjøpe, og få en visuell plan for kutt og plassering.',
     boardDescription: 'Skriv inn dellengder og tilgjengelige lagerlengder. For bord, trelast og rør.',
     sheetDescription: 'Plasser rektangulære deler på kryssfiner, MDF, metall eller glass.',
-    tileDescription: 'Legg fliser, bord eller paneler på en overflate — hvor rutenettet skal begynne og hvor mange du må kjøpe.',
+    tileDescription: 'Legg fliser, bord eller paneler på gulv, vegg, tak eller annen overflate — hvor rutenettet skal begynne og hvor mange du må kjøpe.',
     wallpaperDescription: 'Mål veggene — få antall ruller, rekkefølgen på banene og kapping med mønstermatching.',
     modelDescription: 'Last opp en STL- eller STEP-fil — modellen du allerede har laget.',
     accountNote: 'Opprett en lokal konto for å planlegge og lagre prosjekter på denne instansen.',

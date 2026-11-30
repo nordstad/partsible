@@ -76,11 +76,11 @@ lumber yard, you can [buy me a coffee](https://ko-fi.com/nordstad).
 
     [:octicons-arrow-right-24: Sheet cutting](guide/sheet-cutting.md)
 
-- :material-grid:{ .lg .middle } **Laying tile?**
+- :material-grid:{ .lg .middle } **Tiling a floor, wall or roof?**
 
     ---
 
-    Find a tile grid that avoids ugly slivers around edges and openings.
+    Find a tile or panel grid that avoids ugly slivers around edges and openings.
 
     [:octicons-arrow-right-24: Tile layout](guide/tile-layout.md)
 

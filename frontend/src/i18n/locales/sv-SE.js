@@ -271,7 +271,7 @@ const locale = {
     lede: 'Se vad du behöver köpa och få en visuell plan för kapning och placering.',
     boardDescription: 'Ange delarnas längder och tillgängliga lagerlängder. För brädor, virke och rör.',
     sheetDescription: 'Placera rektangulära delar på plywood, MDF, metall eller glas.',
-    tileDescription: 'Lägg plattor, brädor eller paneler på en yta — var rutnätet ska börja och hur många du behöver köpa.',
+    tileDescription: 'Lägg plattor, brädor eller paneler på golv, vägg, tak eller annan yta — var rutnätet ska börja och hur många du behöver köpa.',
     wallpaperDescription: 'Mät väggarna — få antal rullar, remsornas ordning och kapning med mönsterpassning.',
     modelDescription: 'Ladda upp en STL- eller STEP-fil — modellen du redan har ritat.',
     accountNote: 'Skapa ett lokalt konto för att planera och spara projekt på den här instansen.',
