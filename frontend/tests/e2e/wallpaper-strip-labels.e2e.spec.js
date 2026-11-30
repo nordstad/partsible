@@ -49,6 +49,9 @@ for (const dark of [false, true]) test(`strip IDs remain spatially identifiable 
   const keyS7 = drawing.locator('.wallpaper-strip-key-item').filter({ hasText: /^S7Finished/ });
   await keyS7.click();
   await expect(diagramS7).toHaveAttribute('aria-pressed', 'true');
+  // Selecting scrolls the diagram into view; clear any strip now under the
+  // stationary pointer before asserting persistent selection rather than hover.
+  await page.mouse.move(0, 0);
   await expect(diagramS7).toHaveClass(/is-highlighted/);
   await diagramS7.focus();
   await page.keyboard.press('Enter');
