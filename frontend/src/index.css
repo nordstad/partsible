@@ -714,7 +714,7 @@
     color: var(--ink); text-decoration: none; padding: 10px 0;
     border-bottom: 2px solid transparent; font-weight: 600; white-space: nowrap;
   }
-  .app-nav-link.is-utility { font-weight: 500; }
+  .app-nav-link.is-utility > svg { display: none; }
   .app-nav-link:hover { color: var(--ink); }
   .app-nav-link.is-current { color: var(--ink); border-bottom-color: var(--accent); }
   .app-nav-links > .app-nav-link { position: relative; }
@@ -741,18 +741,24 @@
     }
   }
   @media (min-width: 1101px) {
+    .app-nav-row { gap: 12px; }
     .app-wordmark { margin-right: 12px; }
-    .app-nav-links { gap: 20px; }
-    .app-nav-link.is-group-start { margin-left: 20px; }
-    .app-nav-link.is-group-start::before {
-      content: ""; position: absolute; left: -20px; top: 50%; height: 20px; margin-top: -10px;
-      border-left: 1px solid var(--interactive-line); pointer-events: none;
+    .app-nav-links { gap: 18px; }
+    /* Help, Admin and Catalogue become icon buttons beside the other controls. */
+    .app-nav-links > .app-nav-link.is-utility {
+      display: inline-flex; align-items: center; justify-content: center; flex: none;
+      width: 44px; height: 44px; padding: 10px;
+      background: var(--header-control); border: 1px solid var(--field-line); border-radius: 8px;
     }
-    /* A second utility link (Admin, Catalogue) leaves no room for the extra air. */
-    .app-nav-row:has(.is-group-start + .is-utility) .app-wordmark { margin-right: 0; }
-    .app-nav-row:has(.is-group-start + .is-utility) .app-nav-links { gap: 16px; }
-    .app-nav-row:has(.is-group-start + .is-utility) .app-nav-link.is-group-start { margin-left: 0; }
-    .app-nav-row:has(.is-group-start + .is-utility) .app-nav-link.is-group-start::before { left: -8px; }
+    .app-nav-links > .app-nav-link.is-utility:hover { background: var(--icon-bg); }
+    .app-nav-links > .app-nav-link.is-utility.is-current { border-color: var(--accent); }
+    .app-nav-links > .app-nav-link.is-utility::after { display: none; }
+    .app-nav-link.is-utility > svg { display: block; width: 20px; height: 20px; }
+    .app-nav-links > .app-nav-link.is-utility > span {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+    }
+    .app-nav-link.is-group-start { margin-left: auto; }
+    .app-nav-link.is-utility + .app-nav-link.is-utility { margin-left: -6px; }
   }
   .app-nav-right { display: flex; align-items: center; gap: 12px; flex: none; margin-left: auto; min-width: 0; }
   .app-nav-theme, .app-nav-menu, .app-nav-account-trigger, .app-nav-projects {
@@ -799,10 +805,6 @@
   }
   /* Recovery text needs room without squeezing tools or hiding its explanation. */
   @media (min-width: 1101px) {
-    /* Lite's longer catalogue label still fits without reducing type or controls. */
-    .app-nav-row:has(a[href$="/catalogue"]) { gap: 8px; }
-    .app-nav-row:has(a[href$="/catalogue"]) .app-nav-links { gap: 10px; }
-    .app-nav-row:has(a[href$="/catalogue"]) .app-nav-link.is-group-start::before { left: -5px; }
     .app-nav-row:has(.app-nav-status) { flex-wrap: wrap; row-gap: 4px; }
     .app-nav-row:has(.app-nav-status) .app-nav-links {
       order: 5; flex-basis: 100%;

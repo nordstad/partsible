@@ -1422,19 +1422,18 @@ opening fields may share one explanation without repeating live alerts.
 
 - **Style:** `.app-nav` — one sticky full-width surface, wordmark left,
   16px/600 near-white links in the charcoal edition, account/language and a
-  neutral theme button right. Tool links have 20px gaps and sit 12px clear of
-  the wordmark. Utility links (Help, plus Admin or Catalogue) follow a 1px
-  `--interactive-line` divider, 20px from the last tool, at 16px/500, so
-  tools and utilities read as two groups. The wordmark is 22px with a 30px
-  symbol. When a second utility link is present (Admin, Lite's Catalogue) the
-  spare space is gone: the wordmark margin and the divider's extra margin
-  drop to zero and gaps return to 16px (10px in Lite). Account/language
-  controls have a 12px gap.
+  neutral theme button right. Only the five tools are text links: 18px
+  apart and 24px clear of the wordmark. Above 1100px, utility destinations
+  (Help, Admin, Catalogue) are 44px icon buttons pushed right beside the
+  projects/account, language and theme controls, matching their styling and
+  12px gap. Each keeps its visible-on-hover `title` and its text label as the
+  accessible name; the current one gets an accent border instead of the
+  underline. In the compact menu they are ordinary text links. The wordmark is
+  22px with a 30px symbol. Norwegian Lite is the tightest case and must stay
+  on one row.
   The wordmark text uses `--accent` (night orange `#ff7a18`, day amber
   `#a34f18`) to distinguish the brand from menu labels; retain the symbol's
   existing artwork. This user-approved brand use does not license orange prose.
-  Lite's additional, longer catalogue label uses 10px tool-link gaps and 8px
-  desktop group gaps to preserve the same type/control sizes and single row.
   The current route's link gets a 2px accent underline. Keep its divider
   inset to the shared page grid, not full viewport width.
 - **Approved single-row refinement (2026-11-27):** The user selected
