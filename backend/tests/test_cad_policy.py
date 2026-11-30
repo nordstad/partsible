@@ -43,9 +43,15 @@ def test_step_policy_drops_noise_and_rounds_measured_dimensions():
 
 def test_step_policy_keeps_equal_named_parts_with_distinct_cad_paths():
     bodies = [
-        StepBody("Rail", 520, 95, 45, 1, 1000, cad_id="rail-a", assembly_path="Left/Rail"),
-        StepBody("Rail", 520, 95, 45, 2, 1000, cad_id="rail-b", assembly_path="Right/Rail"),
-        StepBody("Rail", 520, 95, 45, 3, 1000, cad_id="rail-a", assembly_path="Left/Rail"),
+        StepBody(
+            "Rail", 520, 95, 45, 1, 1000, cad_id="rail-a", assembly_path="Left/Rail"
+        ),
+        StepBody(
+            "Rail", 520, 95, 45, 2, 1000, cad_id="rail-b", assembly_path="Right/Rail"
+        ),
+        StepBody(
+            "Rail", 520, 95, 45, 3, 1000, cad_id="rail-a", assembly_path="Left/Rail"
+        ),
     ]
     items = measured_bodies_to_cutlist(bodies)
     assert [(item.cad_id, item.assembly_path, item.quantity) for item in items] == [

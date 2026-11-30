@@ -59,7 +59,9 @@ def test_lite_cache_headers_are_not_in_self_hosted_public_files(lite, tmp_path):
 
     lite.add_lite_headers(tmp_path)
 
-    assert "/pyodide/bundle.zip\n  Cache-Control: no-cache" in output_headers.read_text()
+    assert (
+        "/pyodide/bundle.zip\n  Cache-Control: no-cache" in output_headers.read_text()
+    )
 
 
 def test_a_missing_runtime_file_is_named(lite, tmp_path):

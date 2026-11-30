@@ -1012,7 +1012,9 @@ def _validate_sheet_result(
             raise ValueError(
                 f"Sheet optimization changed dimensions for {part.part_id}"
             )
-        width, height = bounds[part.part_id] if per_sheet_bounds else (sheet_width, sheet_height)
+        width, height = (
+            bounds[part.part_id] if per_sheet_bounds else (sheet_width, sheet_height)
+        )
         if (
             part.x < 0
             or part.y < 0
