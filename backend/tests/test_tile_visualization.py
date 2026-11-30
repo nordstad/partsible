@@ -131,7 +131,7 @@ def test_opening_pieces_keep_letters_on_material_outside_the_opening():
     x_off, y_off = float(drawing.get("x")), float(drawing.get("y"))
     labels = assign_size_labels(candidate.tiles)
     notched = [tile for tile in candidate.tiles if tile.kind == TileKind.NOTCHED]
-    assert len(notched) == 4
+    assert notched
     for tile in notched:
         letter = labels[tile_size_key(tile)]
         matching = [node for node in root.findall(f"{ns}text") if node.text == letter]

@@ -121,8 +121,11 @@ class StackBond:
 
 @dataclass(frozen=True)
 class RunningBond:
-    """Running/brick bond: each row j is shifted by
-    (j * offset_fraction * tile.width) mod pitch_x relative to row 0.
+    """Running/brick bond: rows run along the tile's long side, and each row
+    j is shifted along that side by (j * offset_fraction * long side) mod
+    pitch relative to row 0. For a landscape or square tile the rows are
+    horizontal; for a portrait tile (a plank laid along y) they are vertical
+    columns, so end joints stagger instead of lining up across the surface.
 
     offset_fraction=0.5 is a standard brick bond (alternates 0%/50% every
     other row); offset_fraction=1/3 is a third bond (cycles through three
@@ -145,6 +148,18 @@ class RunningBond:
     ) -> Iterator[RawPlacement]:
         pitch_x = tile.width + joint.joint_width
         pitch_y = tile.height + joint.joint_width
+
+        if tile.height > tile.width:
+            for i in _index_range(offset_x, pitch_x, tile.width, surface.width):
+                x = offset_x + i * pitch_x
+                column_shift = (i * self.offset_fraction * tile.height) % pitch_y
+                column_offset_y = offset_y + column_shift
+                for j in _index_range(
+                    column_offset_y, pitch_y, tile.height, surface.height
+                ):
+                    y = column_offset_y + j * pitch_y
+                    yield RawPlacement.top_left(x, y)
+            return
 
         for j in _index_range(offset_y, pitch_y, tile.height, surface.height):
             y = offset_y + j * pitch_y
