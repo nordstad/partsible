@@ -9,6 +9,12 @@ const MATERIAL_KEYS = {
   porcelain: 'ui.materialPorcelain',
   stone: 'ui.materialStone',
   glass: 'ui.materialGlass',
+  wood: 'tileSurface.materialWood',
+  laminate: 'tileSurface.materialLaminate',
+  vinyl: 'tileSurface.materialVinyl',
+  ceiling_panel: 'tileSurface.materialCeilingPanel',
+  wood_panel: 'tileSurface.materialWoodPanel',
+  plasterboard: 'tileSurface.materialPlasterboard',
 };
 
 export const materialLabel = (material, t) => {

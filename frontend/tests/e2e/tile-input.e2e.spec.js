@@ -179,3 +179,27 @@ for (const width of [1440, 320]) {
     expect(state.writes).toEqual([]);
   });
 }
+
+for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) {
+  for (const [kind, material, perimeter, surfaceWidth] of [['floor', 'laminate', '10', '4200'], ['ceiling', 'ceiling_panel', '0', '3600']]) {
+    test(`tile ${kind} surface in ${language} adapts the form and sends the same calculation`, async ({ page }) => {
+      const state = await intercept(page, language);
+      await page.setViewportSize({ width: 390, height: 1000 });
+      await page.goto('/tile-layout');
+      await expect(page.locator('#language-select')).toHaveValue(language);
+      await page.getByRole('radio', { name: locale.tileSurface[kind], exact: true }).click();
+      await expect(page.getByRole('radio', { name: locale.tileSurface[kind], exact: true })).toHaveAttribute('aria-checked', 'true');
+      await expect(page.getByLabel(new RegExp(`^${locale.tileSurface.length}`))).toBeVisible();
+      await expect(page.locator('#tile-material')).toHaveValue(material);
+      await expect(page.locator('#tile-perimeter')).toHaveValue(perimeter);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+      await page.getByRole('button', { name: locale.workflow.tryExample, exact: true }).click();
+      await expect(page.locator('#tile-surface-width')).toHaveValue(surfaceWidth);
+      await page.getByRole('button', { name: locale.workflow.solveLayout, exact: true }).click();
+      await expect.poll(() => state.calculations.length).toBe(1);
+      expect(state.calculations[0]).not.toHaveProperty('kind');
+      expect(state.calculations[0].surface_width).toBe(Number(surfaceWidth));
+      expect(state.writes).toEqual([]);
+    });
+  }
+}

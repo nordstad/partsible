@@ -457,12 +457,24 @@ New Tile surface and tile width/height fields start empty. The Surface step
 summary prompts for input until complete; never format missing measurements as
 a string of dashes, units or partial geometry. Sample geometry is never an
 implicit default or placeholder: the quiet **Try an example** action
-explicitly fills a 2400 × 1200 mm surface and 300 × 600 mm tiles. Its associated
+explicitly fills a 2400 × 1200 mm surface and 300 × 600 mm tiles. A floor
+fills a 4200 × 3100 mm floor and 1200 × 190 mm planks; a ceiling fills a
+3600 × 2400 mm ceiling and 1200 × 600 mm panels. Its associated
 information tip explains the sample and that openings, material, prices and
 other settings stay unchanged. Loading the example retires completed/pending
 layouts like any geometry edit; it does not calculate or save. Retain editable
 setup defaults (including 10 mm thickness, joint and perimeter gap), required
 cues, and the existing saved-input load behavior.
+The Surface section starts with a **Wall / Floor / Ceiling** segmented radio
+group using the `WallPicker` styling and arrow-key behaviour; Wall is the
+default and plans saved without a kind load as Wall. The surface measurements
+are **Length** and **Width** for every kind. The kind adapts only wording
+(opening position label, measuring and gap hints, joint and perimeter labels),
+the offered materials and opening types, the example
+and the material/joint/perimeter defaults; the calculation is the same for all
+kinds. Switching kind moves only fields still at the previous kind's default,
+plus a material the new kind does not offer; typed values and custom materials
+stay. The saved plan and its print show the surface kind.
 Material gets a full-width phone row, followed by compact thickness. Keep physical
 gaps, bond, conditional running-row offset and rotation permission visible, with
 directional-face guidance beside rotation. Section titles use the same 17px

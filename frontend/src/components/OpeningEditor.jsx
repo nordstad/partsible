@@ -3,13 +3,13 @@ import { KIND_KEYS } from './WallpaperPieceDiagram';
 import { useTranslation } from 'react-i18next';
 import { useId } from 'react';
 
-const OpeningEditor = ({ cutout, onChange, onRemove, fromVertical, error, errors = {} }) => {
+const OpeningEditor = ({ cutout, onChange, onRemove, fromVertical, error, errors = {}, kinds = KIND_KEYS, defaultKind = 'window' }) => {
   const { t } = useTranslation();
   const errorId = useId();
   return <div style={{ padding: '12px 0', borderBottom: '1px solid var(--rule-hair)' }}>
     <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
       <FormField label={t('wallpaperUi.type')} className="w-[220px] max-w-full">
-        <select className="form-select" value={cutout.kind || 'window'} onChange={(event) => onChange('kind', event.target.value)}>{Object.entries(KIND_KEYS).map(([kind, key]) => <option key={kind} value={kind}>{t(key)}</option>)}</select>
+        <select className="form-select" value={cutout.kind || defaultKind} onChange={(event) => onChange('kind', event.target.value)}>{Object.entries(kinds).map(([kind, key]) => <option key={kind} value={kind}>{t(key)}</option>)}</select>
       </FormField>
       {cutout.kind === 'custom' && <FormField label={t('wallpaperUi.customName')} className="min-w-[160px] flex-1"><input className="form-input" value={cutout.label || ''} onChange={(event) => onChange('label', event.target.value)} /></FormField>}
       <button type="button" className="btn-text is-quiet ml-auto" onClick={onRemove}>{t('common.remove')}</button>

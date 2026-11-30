@@ -461,7 +461,7 @@ export const getTileProject = async (id) => {
    the user names it here. The saved export is redrawn from surface_data and
    layout_result geometry, with its optional translated diagram-label snapshot. */
 export const saveTileProject = async ({
-  id, name, projectGroupId, surfaceWidth, surfaceHeight, cutouts, tile, joint, bond,
+  id, name, projectGroupId, surfaceKind = 'wall', surfaceWidth, surfaceHeight, cutouts, tile, joint, bond,
   minEdgeCut, reuseOffcuts, wastePercent, candidateCount, candidate, pricing,
 }) => {
   try {
@@ -469,6 +469,7 @@ export const saveTileProject = async ({
       name,
       project_group_id: projectGroupId || null,
       surface_data: {
+        kind: surfaceKind,
         width: readMillimetres(surfaceWidth, 100, 20000),
         height: readMillimetres(surfaceHeight, 100, 20000),
         cutouts: cutouts

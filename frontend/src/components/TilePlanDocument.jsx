@@ -5,18 +5,21 @@ import TileDiagram from './TileDiagram';
 import { useState } from 'react';
 import useTileNavigation from './useTileNavigation';
 import { formatMillimetres } from '../utils/measurements';
+import { materialLabel } from '../utils/materialLabel';
+import { KIND_LABEL_KEYS, normalizeSurfaceKind } from '../utils/tileSurfaceKinds';
 
 const mm = (value) => `${formatMillimetres(value)} mm`;
 
 export const tileSummaryRows = (project, t, language) => {
   const result = project.layout_result;
   const rows = [
-    [t('sheetPlan.material'), project.tile_data.material_type],
+    [t('tileUi.surface'), t(KIND_LABEL_KEYS[normalizeSurfaceKind(project.surface_data?.kind)])],
+    [t('sheetPlan.material'), materialLabel(project.tile_data.material_type, t)],
     [t('documentUi.tileSize'), `${mm(project.tile_data.width)} × ${mm(project.tile_data.height)}`],
     [t('ui.tilesToBuy'), result.tiles_to_purchase_with_waste ?? result.tiles_to_purchase],
     [t('wallpaperUi.summarySaved'), project.updated_at.slice(0, 10)],
   ];
-  if (Number(project.pricing?.price_per_unit) > 0 && project.pricing.currency) rows.splice(3, 0, [t('wallpaperUi.summaryCost'), `${((result.tiles_to_purchase_with_waste ?? result.tiles_to_purchase) * project.pricing.price_per_unit).toLocaleString(language, { maximumFractionDigits: 2 })} ${project.pricing.currency}`]);
+  if (Number(project.pricing?.price_per_unit) > 0 && project.pricing.currency) rows.splice(4, 0, [t('wallpaperUi.summaryCost'), `${((result.tiles_to_purchase_with_waste ?? result.tiles_to_purchase) * project.pricing.price_per_unit).toLocaleString(language, { maximumFractionDigits: 2 })} ${project.pricing.currency}`]);
   return rows;
 };
 

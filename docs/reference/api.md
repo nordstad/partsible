@@ -178,6 +178,10 @@ defaults for older clients. The browser supplies the current locale's labels
 when saving; existing saved records and images are not migrated or retranslated.
 The local/Lite saved-diagram operation uses the same renderer.
 
+New tile saves include `surface_data.kind`: `"wall"`, `"floor"` or `"ceiling"`.
+It only changes how the page words and defaults the plan; the calculation is the
+same for every kind. Records without it are walls.
+
 ## Products
 
 `GET /catalogue/?country=` returns the product types, the detail vocabularies

@@ -157,7 +157,7 @@ describe('tile input/result identity', () => {
     const old = deferred();
     optimizeTileLayout.mockReturnValueOnce(old.promise);
     renderTile();
-    await screen.findByLabelText('Surface width (mm)');
+    await screen.findByLabelText('Length (mm)');
     if (action !== 'add') {
       fireEvent.click(screen.getByRole('button', { name: 'Add opening', exact: true }));
       [...document.querySelectorAll('#tile-openings input')].forEach((input, index) => {
@@ -189,7 +189,7 @@ describe('tile input/result identity', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Load a saved plan', exact: true }));
     fireEvent.click(await screen.findByRole('button', { name: 'Load', exact: true }));
     await act(async () => { old.resolve(response('Outdated layout')); });
-    expect(screen.getByLabelText('Surface width (mm)')).toHaveValue(3200);
+    expect(screen.getByLabelText('Length (mm)')).toHaveValue(3200);
     expect(screen.queryByRole('heading', { name: 'Your tile layout' })).not.toBeInTheDocument();
     expect(document.querySelectorAll('.plan-step-btn[data-state="locked"]')).toHaveLength(2);
   });
@@ -210,7 +210,7 @@ describe('tile input/result identity', () => {
     const current = deferred();
     optimizeTileLayout.mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise);
     renderTile();
-    const width = await screen.findByLabelText('Surface width (mm)');
+    const width = await screen.findByLabelText('Length (mm)');
     fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
     fireEvent.change(width, { target: { value: '2600' } });
     expect(screen.getByRole('button', { name: /Calculate layout/i })).toBeEnabled();
@@ -233,7 +233,7 @@ describe('tile input/result identity', () => {
     optimizeTileLayout.mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise);
     getProjectGroups.mockResolvedValue([{ id: 'synthetic-group', name: 'Synthetic project' }]);
     renderTile();
-    const width = await screen.findByLabelText('Surface width (mm)');
+    const width = await screen.findByLabelText('Length (mm)');
     fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
     fireEvent.change(width, { target: { value: '2600' } });
     fireEvent.submit(width.closest('form'));
@@ -272,7 +272,7 @@ describe('tile input/result identity', () => {
     fireEvent.click(screen.getByRole('button', { name: /Name and save/ }));
     expect(await screen.findByRole('heading', { name: 'Save this plan' })).toBeInTheDocument();
     fireEvent.click(document.querySelectorAll('.plan-step-btn')[0]);
-    fireEvent.change(screen.getByLabelText('Surface width (mm)'), { target: { value: '2600' } });
+    fireEvent.change(screen.getByLabelText('Length (mm)'), { target: { value: '2600' } });
     expect(document.querySelectorAll('.plan-step-btn[data-state="locked"]')).toHaveLength(2);
     expect(screen.queryByLabelText('Plan name')).not.toBeInTheDocument();
     expect(saveTileProject).not.toHaveBeenCalled();
@@ -288,8 +288,8 @@ it('uses compact controls for tile dimensions', async () => {
     </MemoryRouter>,
   );
 
-  expect(await screen.findByLabelText(/Surface width/i)).toHaveClass('dimension-input');
-  expect(screen.getByLabelText(/Surface height/i)).toHaveClass('dimension-input');
+  expect(await screen.findByLabelText('Length (mm)')).toHaveClass('dimension-input');
+  expect(screen.getByLabelText('Width (mm)')).toHaveClass('dimension-input');
   expect(screen.getByLabelText(/Tile width/i)).toHaveClass('dimension-input');
   expect(screen.getByLabelText(/Thickness \(mm\)/i)).toHaveClass('dimension-input');
 });
@@ -420,8 +420,8 @@ describe('Lite warning for large diagonal layouts', () => {
   };
 
   const makeBigDiagonal = () => {
-    fireEvent.change(screen.getByLabelText(/Surface width/i), { target: { value: '6000' } });
-    fireEvent.change(screen.getByLabelText(/Surface height/i), { target: { value: '4500' } });
+    fireEvent.change(screen.getByLabelText('Length (mm)'), { target: { value: '6000' } });
+    fireEvent.change(screen.getByLabelText('Width (mm)'), { target: { value: '4500' } });
     fireEvent.change(document.getElementById('tile-bond'), { target: { value: 'diagonal' } });
   };
 
@@ -575,4 +575,91 @@ it('fills explicit example dimensions without changing openings, material, price
   expect(opening).toHaveValue('100');
   expect(optimizeTileLayout).not.toHaveBeenCalled();
   expect(saveTileProject).not.toHaveBeenCalled();
+});
+
+describe('surface kind', () => {
+  const renderPage = () => render(<MemoryRouter><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+  const materialOptions = () => [...document.getElementById('tile-material').options].map((option) => option.value);
+
+  it('starts as a wall with the wall materials and wording unchanged', async () => {
+    renderPage();
+    expect(await screen.findByRole('radio', { name: 'Wall' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByLabelText('Length (mm)')).toBeInTheDocument();
+    expect(materialOptions()).toEqual(['ceramic', 'porcelain', 'stone', 'glass', 'custom']);
+    expect(document.getElementById('tile-material')).toHaveValue('ceramic');
+    expect(document.getElementById('tile-joint-width')).toHaveValue(3);
+  });
+
+  it('adapts wording, materials, defaults and openings to a floor', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Floor' }));
+    expect(screen.getByRole('radio', { name: 'Floor' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByLabelText('Length (mm)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Expansion gap at the walls (mm)')).toHaveValue(10);
+    expect(document.getElementById('tile-joint-width')).toHaveValue(0);
+    expect(materialOptions()).toEqual(['ceramic', 'porcelain', 'stone', 'wood', 'laminate', 'vinyl', 'custom']);
+    expect(document.getElementById('tile-material')).toHaveValue('laminate');
+    fireEvent.click(screen.getByRole('button', { name: 'Add opening' }));
+    const type = screen.getByLabelText('Type');
+    expect([...type.options].map((option) => option.value)).toEqual(['floor_drain', 'column', 'fixed_cabinet', 'hearth', 'pipe', 'custom']);
+    expect(screen.getByLabelText(/From top edge \(as drawn\)/)).toBeInTheDocument();
+  });
+
+  it('fills a kind-specific example', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Ceiling' }));
+    loadExample();
+    expect(document.getElementById('tile-surface-width')).toHaveValue(3600);
+    expect(document.getElementById('tile-width')).toHaveValue(1200);
+    expect(document.getElementById('tile-height')).toHaveValue(600);
+    expect(document.getElementById('tile-material')).toHaveValue('ceiling_panel');
+  });
+
+  it('keeps values the user typed when switching kind', async () => {
+    renderPage();
+    fireEvent.change(await screen.findByLabelText('Joint (mm)'), { target: { value: '5' } });
+    fireEvent.change(document.getElementById('tile-material'), { target: { value: 'stone' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Floor' }));
+    expect(document.getElementById('tile-joint-width')).toHaveValue(5);
+    expect(document.getElementById('tile-material')).toHaveValue('stone');
+    expect(document.getElementById('tile-perimeter')).toHaveValue(10);
+  });
+
+  it('moves between kinds with the arrow keys', async () => {
+    renderPage();
+    const wall = await screen.findByRole('radio', { name: 'Wall' });
+    fireEvent.keyDown(wall, { key: 'ArrowRight' });
+    expect(screen.getByRole('radio', { name: 'Floor' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'Floor' })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Floor' }), { key: 'ArrowLeft' });
+    expect(wall).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('saves the kind with the plan', async () => {
+    getProjectGroups.mockResolvedValue([{ id: 'synthetic-group', name: 'Synthetic project' }]);
+    renderPage();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Floor' }));
+    loadExample();
+    fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Name and save/ }));
+    fireEvent.change(screen.getByLabelText('Plan name'), { target: { value: 'Hallway floor' } });
+    fireEvent.submit(screen.getByLabelText('Plan name').closest('form'));
+    await waitFor(() => expect(saveTileProject).toHaveBeenCalledWith(expect.objectContaining({
+      surfaceKind: 'floor',
+      tile: expect.objectContaining({ materialType: 'laminate' }),
+    })));
+  });
+
+  it.each([[{ kind: 'ceiling' }, 'Ceiling'], [{}, 'Wall']])('restores the saved kind %j', async (kind, label) => {
+    getUserTileProjects.mockResolvedValue([{
+      id: 'tile-kind', name: 'Saved', project_group_id: null,
+      surface_data: { ...kind, width: 3600, height: 2400, cutouts: [] },
+      tile_data: { width: 1200, height: 600, allow_rotation: false, material_type: kind.kind ? 'ceiling_panel' : 'ceramic', thickness: 15 },
+      bond_data: { pattern: 'stack', offset_fraction: 0.5, joint_width: 0, perimeter_gap: 0 },
+      options_data: {},
+    }]);
+    render(<MemoryRouter initialEntries={['/tile-layout?edit=tile-kind']}><LanguageProvider><TileOptimizer /></LanguageProvider></MemoryRouter>);
+    expect(await screen.findByDisplayValue('3600')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: label })).toHaveAttribute('aria-checked', 'true');
+  });
 });

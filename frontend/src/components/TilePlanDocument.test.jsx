@@ -16,6 +16,14 @@ describe('TilePlanDocument', () => {
     expect(screen.getByRole('heading', { name: 'Cut list' })).toBeInTheDocument();
   });
 
+  it('shows the surface kind and a translated material, treating older plans as walls', () => {
+    const { rerender } = render(<TilePlanDocument project={{ ...project, surface_data: { kind: 'floor', width: 4200, height: 3100 }, tile_data: { ...project.tile_data, material_type: 'laminate' } }} />);
+    expect(screen.getByText('Surface').nextSibling).toHaveTextContent('Floor');
+    expect(screen.getByText('Laminate')).toBeInTheDocument();
+    rerender(<TilePlanDocument project={project} />);
+    expect(screen.getByText('Surface').nextSibling).toHaveTextContent('Wall');
+  });
+
   it('highlights the matching row on hover and keyboard focus', () => {
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="0" y="0" width="40" height="40" fill="#abc"/><rect x="40" y="0" width="40" height="40" fill="#def"/></svg>';
     const result = {
