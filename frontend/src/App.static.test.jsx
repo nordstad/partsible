@@ -79,21 +79,30 @@ it('offers a backup on the project page', async () => {
 it('puts the backup panel below the projects, not above them', async () => {
   await renderAtHash('#/dashboard');
   const backup = await screen.findByRole('region', { name: 'Backup', exact: true });
-  const tabs = screen.getByRole('button', { name: /^(Projects|My projects)/ });
-  expect(tabs.compareDocumentPosition(backup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const heading = screen.getByRole('heading', { level: 1, name: 'My projects' });
+  expect(heading.compareDocumentPosition(backup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Defaults' })).not.toBeInTheDocument();
 });
 
-it('links to the catalogue instead of an admin page', async () => {
+it('links to Settings instead of a catalogue or admin page', async () => {
   await renderAtHash('#/');
   await screen.findByRole('heading', { level: 1 });
-  expect(screen.getByRole('link', { name: 'Catalogue' })).toHaveAttribute('href', expect.stringContaining('/catalogue'));
+  expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', expect.stringContaining('/settings'));
+  expect(screen.queryByRole('link', { name: 'Catalogue' })).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
 });
 
-it('lets the user edit the catalogue, in words about this browser', async () => {
-  await renderAtHash('#/catalogue');
+it('keeps the catalogue, in words about this browser, on Settings', async () => {
+  await renderAtHash('#/settings');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument();
   expect(await screen.findByText(/saved in this browser only/i)).toBeInTheDocument();
   expect(screen.queryByText(/this instance/i)).not.toBeInTheDocument();
+});
+
+it('sends an old catalogue bookmark to Settings', async () => {
+  await renderAtHash('#/catalogue');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument();
+  expect(window.location.hash).toBe('#/settings');
 });
 
 it.each([

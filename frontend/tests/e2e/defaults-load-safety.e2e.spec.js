@@ -58,15 +58,15 @@ const setup = async (page, language, locale, dark) => {
   await expect.poll(() => bootstrapReads).toBe(2);
   if (dark) await page.getByRole('button', { name: locale.common.nightEdition }).click();
   holdSettings = true;
-  await page.getByRole('button', { name: locale.common.defaults, exact: true }).click();
+  await page.getByRole('link', { name: locale.common.settings, exact: true }).click();
   await expect.poll(() => reads.length).toBe(1);
   const reopen = async (count) => {
     const previousReads = bootstrapReads;
     holdSettings = false;
-    await page.getByRole('button', { name: locale.common.myProjects, exact: true }).click();
+    await page.getByRole('link', { name: locale.common.myProjects, exact: true }).click();
     await expect.poll(() => bootstrapReads).toBe(previousReads + 1);
     holdSettings = true;
-    await page.getByRole('button', { name: locale.common.defaults, exact: true }).click();
+    await page.getByRole('link', { name: locale.common.settings, exact: true }).click();
     await expect.poll(() => reads.length).toBe(count);
   };
   return { reads, writes, release, reopen, unexpectedWrites, errors };

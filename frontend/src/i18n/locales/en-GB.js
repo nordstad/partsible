@@ -1,7 +1,7 @@
 const locale = {
   adminUi: {
     title: 'Administration', intro: 'Manage access and the product catalogue on this instance.',
-    catalogueIntro: 'Manage the products available to your planners.',
+    
     products: 'Products', catalogueHelp: 'Changes stay on this instance. Built-in products can be restored.',
     catalogueHelp_lite: 'Changes are saved in this browser only. Built-in products can be restored.',
     usingCatalogue: 'Currently using {{country}}', manageAccess: 'Manage access', moreActions: 'More actions',
@@ -567,7 +567,7 @@ Object.assign(locale, {
     genericPrompt: "No country is selected, so no standard timber sizes are shown. Choose one:", genericSheetPrompt: "No country is selected, so no standard sheet sizes are shown. Choose one:", otherCountry: "Another country?", requestCountry: "Ask for it",
   },
   catalogueAdmin: {
-    tab: { users: "Users", catalogue: "Catalogue" },
+    tab: { users: "Users" },
     intro: "The product catalogue this instance serves ({{country}}). Changes here are stored in this instance only; the built-in data is never edited, and hidden or changed built-in entries can be restored.", intro_lite: "The product catalogue Lite shows ({{country}}). Changes here are saved in this browser only; the built-in data is never edited, and hidden or changed built-in entries can be restored.",
     genericCountry: "generic",
     search: "Search products",
@@ -993,9 +993,6 @@ Object.assign(locale, {
     priced: "Priced",
   },
   lite: {
-    catalogue: {
-      title: "Catalogue",
-    },
     backup: {
       title: "Backup",
       intro: "Your projects are stored only in this browser on this device. Export a backup file to keep them safe, or to move them to another browser.",
@@ -1137,5 +1134,7 @@ locale.tilePerimeter = {
   sameWidth: 'Same width on every side',
   sideWidth: '{{side}} (mm)',
 };
+
+Object.assign(locale.common, { settings: 'Settings' });
 
 export default locale;

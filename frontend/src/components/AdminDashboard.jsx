@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Navigate } from 'react-router-dom';
 import CatalogPage from './CatalogPage';
 import { getAdminStats, getAdminUsers, toggleUserAdmin, toggleUserActive, deleteUser, resetUserPassword } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import Loader from './Loader';
 import ConfirmDialog from './ConfirmDialog';
 import { modalTrigger } from './Modal';
-import AdminCatalogue from './AdminCatalogue';
 import { validNewPassword } from '../utils/passwordPolicy';
 import { focusDestination } from '../utils/focusDestination';
 
@@ -16,7 +16,7 @@ const AdminDashboard = () => {
   const [stats, setStats] = useState(null), [users, setUsers] = useState(null);
   const [loading, setLoading] = useState(false), [error, setError] = useState(null);
   const [notice, setNotice] = useState(''), [busyId, setBusyId] = useState(null);
-  const [pendingDelete, setPendingDelete] = useState(null), [tab, setTab] = useState('users');
+  const [pendingDelete, setPendingDelete] = useState(null);
   const [managedId, setManagedId] = useState(null), [resetTarget, setResetTarget] = useState(null);
   const [password, setPassword] = useState(''), [passwordError, setPasswordError] = useState('');
   const pending = useRef(false), current = useRef(false), manageTrigger = useRef(null);
@@ -89,19 +89,14 @@ const AdminDashboard = () => {
     }
   };
   const busy = busyId !== null || loading;
+  // The catalogue is edited in Settings; with no accounts there is nothing else here.
+  if (singleUser) return <Navigate to="/settings" replace />;
   return <CatalogPage bodyClassName="admin-page">
     <header className="admin-heading">
-      <h1 className="step-h1">{t(singleUser ? 'catalogueAdmin.tab.catalogue' : 'adminUi.title')}</h1>
-      <p className="step-lede">{t(singleUser ? 'adminUi.catalogueIntro' : 'adminUi.intro')}</p>
+      <h1 className="step-h1">{t('adminUi.title')}</h1>
+      <p className="step-lede">{t('adminUi.intro')}</p>
     </header>
-    {!singleUser && <div className="admin-tabs" role="group" aria-label={t('common.admin')}>
-      {['users', 'catalogue'].map(key => <button key={key} type="button" id={`admin-tab-${key}`}
-        aria-pressed={tab === key} disabled={busy}
-        onClick={() => { setTab(key); setManagedId(null); setResetTarget(null); setPassword(''); setNotice(''); }}>
-        {t(`catalogueAdmin.tab.${key}`)}
-      </button>)}
-    </div>}
-    {singleUser || tab === 'catalogue' ? <AdminCatalogue /> : <section aria-labelledby="admin-users-heading">
+    <section aria-labelledby="admin-users-heading">
       <div className="admin-section-head">
         <div><h2 id="admin-users-heading">{t('catalogueAdmin.tab.users')}</h2>
           {stats && <dl className="admin-summary">
@@ -187,7 +182,7 @@ const AdminDashboard = () => {
           {users.length === 0 && <tr><td colSpan={7}>{t('ui.noUsers')}</td></tr>}
           </tbody>
         </table>}
-    </section>}
+    </section>
     <ConfirmDialog open={!!pendingDelete} title={t('ui.delete')} message={pendingDelete && t('ui.deleteUserConfirm', { email: pendingDelete.email })}
       onConfirm={() => {
         const u = pendingDelete;

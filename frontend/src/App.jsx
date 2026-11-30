@@ -20,10 +20,10 @@ const WallpaperPlanPage = lazy(() => import('./components/WallpaperPlanPage'));
 const ModelCutlistOptimizer = lazy(() => import('./components/ModelCutlistOptimizer'));
 const HelpPage = lazy(() => import('./components/Help'));
 const UserDashboard = lazy(() => import('./components/UserDashboard'));
+const SettingsPage = lazy(() => import('./components/SettingsPage'));
 // Compared inline, not through isStaticMode(): only a literal comparison lets
 // the bundler drop the runtime from a normal build.
 const LiteShell = import.meta.env.VITE_PARTSIBLE_MODE === 'static' ? lazy(() => import('./components/lite/LiteShell')) : null;
-const LiteCatalogue = import.meta.env.VITE_PARTSIBLE_MODE === 'static' ? lazy(() => import('./components/lite/LiteCatalogue')) : null;
 const SolverStatus = import.meta.env.VITE_PARTSIBLE_MODE === 'static' ? lazy(() => import('./components/SolverStatus')) : null;
 
 const App = () => {
@@ -59,7 +59,9 @@ const App = () => {
             {/* A project is a place, so it gets an address: back, refresh and a
                 shared link all land where the user was. */}
             <Route path="/dashboard/project/:groupId" element={<ProtectedRoute><UserDashboard /></ProtectedRoute>} />
-            {LiteCatalogue && <Route path="/catalogue" element={<LiteCatalogue />} />}
+            <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+            {/* The catalogue moved into Settings; keep old Lite bookmarks working. */}
+            {lite && <Route path="/catalogue" element={<Navigate to="/settings" replace />} />}
             {!lite && <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />}
             <Route path="*" element={<RouteRecovery />} />
             </Routes></RouteErrorBoundary>

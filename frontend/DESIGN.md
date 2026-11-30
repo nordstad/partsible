@@ -1318,7 +1318,7 @@ of affected IDs plus referenced retained groups. The write transaction rechecks
 those records before enqueueing any writes, including absent IDs that might have
 become replacements. A relevant mismatch aborts without writes and requires a
 fresh preview and new approval. Unrelated record changes do not invalidate it.
-Backup maintenance stays below the dashboard's project/Defaults content behind a
+Backup maintenance stays below the dashboard's project content behind a
 collapsed-by-default **Backup** button disclosure, not a competing full-width
 card. Export history, transfer controls, storage details, and persistence requests
 are disclosed inline. Backup reminders, unprotected/unknown storage warnings,
@@ -1332,6 +1332,16 @@ project/Defaults/catalogue views to reload their stored data. Failure/rollback
 does not emit a success notification. Keep the backup disclosure mounted so its
 feedback and focus recovery survive. This is same-document refresh, not a promise
 of automatic cross-tab synchronization or crash durability.
+
+**Settings page (`/settings`).** The dashboard is projects only; there is no
+My projects / Defaults tab row. The rarely changed things live on Settings: the
+Defaults form first, then the product catalogue editor for whoever may edit it
+(Lite's user, a single-user owner, or an instance admin). Other users pick only
+the catalogue country, inside Defaults. Accounts reach Settings from the account
+menu; Lite and single-user mode use a gear icon beside Help, which replaces the
+old catalogue book icon. `/admin` is user management on a multi-user instance
+only; single-user `/admin` and Lite `/catalogue` redirect to Settings. The Lite
+Backup panel stays on the dashboard with the projects it protects.
 
 Defaults are editable and saveable only after a successful read for the current
 user. A pending read shows the existing loader; a failed read shows the load error
@@ -1414,7 +1424,7 @@ guidance stay inline.
 
 **Accessible interaction contract (2026-11-27).** `CatalogPage` owns exactly one
 `main#main-content` and a visible-on-focus skip link; saved-plan shells must not
-nest another main. Projects, Defaults and administration retain meaningful h1
+nest another main. Projects, Settings and administration retain meaningful h1
 headings, including project rename mode. Route titles are localized and identify
 the current tool or supplied saved/loading/error state, never an obsolete plan.
 
@@ -1494,7 +1504,8 @@ opening fields may share one explanation without repeating live alerts.
   breakpoint resets it and recovers focus if a desktop link becomes hidden.
   The panel is in document flow, not a modal or floating overlay.
 - **Account:** A 44px account-icon button opens an ordinary disclosure containing
-  the full wrapping email, **My projects** link and **Sign out** button. Its
+  the full wrapping email, **My projects** and **Settings** links and a
+  **Sign out** button. Its
   localized accessible name/title includes the email. Closed actions are absent
   from the tab order; Enter/Space opens it, Tab follows normal link/button order,
   Escape closes it and returns focus to its trigger. Outside clicks, focus leaving,
@@ -1504,7 +1515,8 @@ opening fields may share one explanation without repeating live alerts.
   right, on desktop and in the mobile menu; long emails must not widen it. A
   current dashboard uses the account button's orange boundary.
   Lite and single-user mode retain a direct, localized **My projects** folder-icon
-  link instead of inventing account actions. Only explicit recovery-status text
+  link instead of inventing account actions, and a gear-icon **Settings** link
+  beside Help. Only explicit recovery-status text
   may move tools to a second desktop row to keep the explanation readable.
 - **Modal header (`.masthead`):** A quieter, separate pattern reused only
   for the Load sheet — plate-paper background, plain title,

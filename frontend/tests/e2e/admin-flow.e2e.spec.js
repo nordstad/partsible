@@ -104,7 +104,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
     await owner.click();
     await expect(page.getByRole('button', { name: locale.ui.removeAdmin, exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: locale.ui.delete, exact: true })).toBeDisabled();
-    await page.getByRole('button', { name: locale.catalogueAdmin.tab.catalogue, exact: true }).click();
+    await page.goto('/settings');
     await expect(page.getByRole('heading', { name: locale.adminUi.products })).toBeVisible();
     await inspect('catalogue');
     const more = page.getByRole('button', { name: new RegExp(`^${locale.adminUi.moreActions}`) }).last();
@@ -135,9 +135,10 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
   });
 }
 
-test('single-user instances retain catalogue management without account controls', async ({ page }) => {
+test('single-user instances manage the catalogue in Settings, without account controls', async ({ page }) => {
   const state = await setup(page, 'en-GB', false, { singleUser: true });
-  await expect(page.getByRole('heading', { name: 'Catalogue', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Users', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add product', exact: true })).toBeVisible();
   expect(state.writes).toEqual([]);

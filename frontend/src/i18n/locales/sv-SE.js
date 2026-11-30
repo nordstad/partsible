@@ -1,7 +1,7 @@
 const locale = {
   adminUi: {
     title: 'Administration', intro: 'Hantera åtkomst och produktkatalogen på den här instansen.',
-    catalogueIntro: 'Hantera produkterna som är tillgängliga i dina planerare.',
+    
     products: 'Produkter', catalogueHelp: 'Ändringar sparas bara på den här instansen. Inbyggda produkter kan återställas.',
     catalogueHelp_lite: 'Ändringar sparas bara i den här webbläsaren. Inbyggda produkter kan återställas.',
     usingCatalogue: 'Använder för närvarande {{country}}', manageAccess: 'Hantera åtkomst', moreActions: 'Fler åtgärder',
@@ -655,7 +655,7 @@ Object.assign(locale, {
     genericPrompt: "Inget land är valt, så inga standardmått för virke visas. Välj ett:", genericSheetPrompt: "Inget land är valt, så inga standardmått för skivor visas. Välj ett:", otherCountry: "Ett annat land?", requestCountry: "Be om det",
   },
   catalogueAdmin: {
-    tab: { users: "Användare", catalogue: "Katalog" },
+    tab: { users: "Användare" },
     intro: "Produktkatalogen som den här instansen visar ({{country}}). Ändringar sparas bara på den här instansen; den inbyggda datan ändras aldrig, och dolda eller ändrade inbyggda poster kan återställas.", intro_lite: "Produktkatalogen som Lite visar ({{country}}). Ändringar här sparas bara i den här webbläsaren; de inbyggda uppgifterna ändras aldrig, och dolda eller ändrade inbyggda poster kan återställas.",
     genericCountry: "generisk",
     search: "Sök produkter",
@@ -1081,9 +1081,6 @@ Object.assign(locale, {
     priced: "Prissatt",
   },
   lite: {
-    catalogue: {
-      title: "Produktkatalog",
-    },
     backup: {
       title: "Säkerhetskopia",
       intro: "Dina projekt sparas bara i den här webbläsaren på den här enheten. Exportera en säkerhetskopia för att hålla dem säkra, eller för att flytta dem till en annan webbläsare.",
@@ -1225,5 +1222,7 @@ locale.tilePerimeter = {
   sameWidth: 'Samma bredd på alla sidor',
   sideWidth: '{{side}} (mm)',
 };
+
+Object.assign(locale.common, { settings: 'Inställningar' });
 
 export default locale;

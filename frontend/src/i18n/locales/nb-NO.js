@@ -1,7 +1,7 @@
 const locale = {
   adminUi: {
     title: 'Administrasjon', intro: 'Administrer tilgang og produktkatalogen på denne instansen.',
-    catalogueIntro: 'Administrer produktene som er tilgjengelige i planleggerne dine.',
+    
     products: 'Produkter', catalogueHelp: 'Endringer lagres bare på denne instansen. Innebygde produkter kan gjenopprettes.',
     catalogueHelp_lite: 'Endringer lagres bare i denne nettleseren. Innebygde produkter kan gjenopprettes.',
     usingCatalogue: 'Bruker for øyeblikket {{country}}', manageAccess: 'Administrer tilgang', moreActions: 'Flere handlinger',
@@ -653,7 +653,7 @@ Object.assign(locale, {
     genericPrompt: "Ingen land er valgt, så det vises ingen standardmål for trelast. Velg ett:", genericSheetPrompt: "Ingen land er valgt, så det vises ingen standardmål for plater. Velg ett:", otherCountry: "Et annet land?", requestCountry: "Be om det",
   },
   catalogueAdmin: {
-    tab: { users: "Brukere", catalogue: "Katalog" },
+    tab: { users: "Brukere" },
     intro: "Produktkatalogen denne instansen viser ({{country}}). Endringer lagres bare på denne instansen; de innebygde dataene endres aldri, og skjulte eller endrede innebygde oppføringer kan gjenopprettes.", intro_lite: "Produktkatalogen Lite viser ({{country}}). Endringer her lagres bare i denne nettleseren; de innebygde dataene endres aldri, og skjulte eller endrede innebygde oppføringer kan gjenopprettes.",
     genericCountry: "generisk",
     search: "Søk i produkter",
@@ -1079,9 +1079,6 @@ Object.assign(locale, {
     priced: "Priset",
   },
   lite: {
-    catalogue: {
-      title: "Produktkatalog",
-    },
     backup: {
       title: "Sikkerhetskopi",
       intro: "Prosjektene dine lagres bare i denne nettleseren på denne enheten. Eksporter en sikkerhetskopi for å holde dem trygge, eller for å flytte dem til en annen nettleser.",
@@ -1223,5 +1220,7 @@ locale.tilePerimeter = {
   sameWidth: 'Samme bredde på alle sider',
   sideWidth: '{{side}} (mm)',
 };
+
+Object.assign(locale.common, { settings: 'Innstillinger' });
 
 export default locale;

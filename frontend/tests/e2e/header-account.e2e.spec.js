@@ -93,6 +93,8 @@ test('account disclosure supports keyboard, dismissal, navigation and resize rec
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'My projects', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Settings', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(signout).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(account).toBeFocused();
@@ -108,6 +110,10 @@ test('account disclosure supports keyboard, dismissal, navigation and resize rec
   await account.click();
   await page.getByRole('link', { name: 'My projects', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(signout).toHaveCount(0);
+  await account.click();
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  await expect(page).toHaveURL(/\/settings$/);
   await expect(signout).toHaveCount(0);
   await page.goto('/');
   await account.click();

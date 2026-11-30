@@ -202,7 +202,7 @@ The **Openings and obstacles** key below it lists each name, dimensions and
 position. Strip labels avoid these areas; labels for thin bands above doors or
 windows move outside the wall with a leader line. The same references and
 details are included in enlarged views, PNG exports and print.
-The spare margin starts from the default on your Defaults tab and can be changed
+The spare margin starts from the default in your Settings and can be changed
 on the Wallpaper step.
 
 Pattern loss is net of reuse. A short piece, such as the band above a heat pump,
@@ -213,7 +213,7 @@ full-height piece on every roll, it says how much longer.
 
 Enter an optional price per roll on the Wallpaper step to see an estimated cost
 on the Plan step, the Save step and the saved project card. The cost uses the
-currency and VAT basis from your Defaults tab.
+currency and VAT basis from your Settings.
 
 The planner tries several widths for the first strip and picks the best one
 according to your **Start each wall with** setting (see

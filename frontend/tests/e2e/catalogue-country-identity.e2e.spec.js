@@ -48,7 +48,7 @@ const setup = async (page, language, locale, dark) => {
     }
     if (path.endsWith('/auth/setup-status')) return route.fulfill({ json: { single_user: true, needs_setup: false } });
     if (path.endsWith('/auth/me')) return route.fulfill({ json: { id: 'synthetic-user', email: 'test@example.invalid', is_admin: true } });
-    if (path.endsWith('/settings')) return route.fulfill({ json: { preferred_language: language, catalogue_country: 'SE' } });
+    if (path.endsWith('/settings')) return route.fulfill({ json: { preferred_language: language, catalogue_country: 'SE', default_board_lengths: [3000], default_saw_blade_width: 3 } });
     return route.fulfill({ json: [] });
   });
   const release = async (ticket, reply) => {
@@ -71,7 +71,7 @@ const setup = async (page, language, locale, dark) => {
     await expect.poll(() => lists.length).toBe(count);
     await expect.poll(() => vocabularies.length).toBe(count);
   };
-  await page.goto('/admin');
+  await page.goto('/settings');
   await expect(page.locator('#language-select')).toHaveValue(language);
   if (dark) await page.getByRole('button', { name: locale.common.nightEdition }).click();
   await waitLoad(1);

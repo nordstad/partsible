@@ -20,8 +20,8 @@ import { useActionDisclosure } from '../hooks/useActionDisclosure';
 const NAV_BUTTON_RESET = { background: 'none', border: 0, borderBottom: '2px solid transparent', font: 'inherit', cursor: 'pointer' };
 
 const HELP_ICON = <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14" /><path d="M12 17.5h.01" /></>;
-const CATALOGUE_ICON = <><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4Z" /><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6Z" /></>;
-const ADMIN_ICON = <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></>;
+const ADMIN_ICON = <><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></>;
+const SETTINGS_ICON = <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></>;
 
 const BASE_NAV_LINKS = [
   { path: '/cutting', label: 'common.boardCutting' },
@@ -70,8 +70,8 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
   const routeKey = pathname === '/' ? 'accessibilityUi.homeTitle'
     : pathname.startsWith('/dashboard/project/') ? 'ui.project'
       : pathname === '/dashboard' ? 'common.myProjects'
-        : pathname === '/admin' ? (singleUser ? 'catalogueAdmin.tab.catalogue' : 'common.admin')
-          : pathname === '/catalogue' ? 'lite.catalogue.title'
+        : pathname === '/admin' ? 'common.admin'
+          : pathname === '/settings' ? 'common.settings'
             : BASE_NAV_LINKS.find(({ path }) => pathname === path || pathname.startsWith(`${path}/`))?.label
               || 'recoveryUi.unknownRoute';
   useEffect(() => {
@@ -114,12 +114,14 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
     return () => window.removeEventListener('resize', update);
   }, []);
 
-  const navLinks = lite
-    ? [...BASE_NAV_LINKS, { path: '/catalogue', label: 'lite.catalogue.title', icon: CATALOGUE_ICON }]
-    : user?.is_admin
-      // With no accounts the admin page is only the catalogue editor.
-      ? [...BASE_NAV_LINKS, { path: '/admin', label: singleUser ? 'catalogueAdmin.tab.catalogue' : 'common.admin', icon: singleUser ? CATALOGUE_ICON : ADMIN_ICON }]
-      : BASE_NAV_LINKS;
+  // Settings holds the defaults and, for whoever edits it, the catalogue; Admin
+  // is only user management, so only a multi-user instance has it.
+  const navLinks = [
+    ...BASE_NAV_LINKS,
+    ...(!lite && !singleUser && user?.is_admin ? [{ path: '/admin', label: 'common.admin', icon: ADMIN_ICON }] : []),
+    // Accounts reach Settings from the account menu; without one it is an icon.
+    ...(lite || singleUser ? [{ path: '/settings', label: 'common.settings', icon: SETTINGS_ICON }] : []),
+  ];
 
   return (
     <div className="cat-page">
@@ -207,6 +209,7 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
                     <div id={accountId} className="app-nav-account-options">
                       <p>{user.email}</p>
                       <Link to="/dashboard" aria-current={isCurrent('/dashboard') ? 'page' : undefined}>{t('common.myProjects')}</Link>
+                      <Link to="/settings" aria-current={isCurrent('/settings') ? 'page' : undefined}>{t('common.settings')}</Link>
                       <button type="button" onClick={() => { logout(); setAccountOpen(false); }}>{t('common.signOut')}</button>
                     </div>
                   )}
