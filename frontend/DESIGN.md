@@ -1422,8 +1422,14 @@ opening fields may share one explanation without repeating live alerts.
 
 - **Style:** `.app-nav` — one sticky full-width surface, wordmark left,
   16px/600 near-white links in the charcoal edition, account/language and a
-  neutral theme button right. Links and desktop groups have 16px gaps; the
-  wordmark is 22px with a 30px symbol. Account/language controls have a 12px gap.
+  neutral theme button right. Tool links have 20px gaps and sit 12px clear of
+  the wordmark. Utility links (Help, plus Admin or Catalogue) follow a 1px
+  `--interactive-line` divider, 20px from the last tool, at 16px/500, so
+  tools and utilities read as two groups. The wordmark is 22px with a 30px
+  symbol. When a second utility link is present (Admin, Lite's Catalogue) the
+  spare space is gone: the wordmark margin and the divider's extra margin
+  drop to zero and gaps return to 16px (10px in Lite). Account/language
+  controls have a 12px gap.
   The wordmark text uses `--accent` (night orange `#ff7a18`, day amber
   `#a34f18`) to distinguish the brand from menu labels; retain the symbol's
   existing artwork. This user-approved brand use does not license orange prose.

@@ -714,6 +714,7 @@
     color: var(--ink); text-decoration: none; padding: 10px 0;
     border-bottom: 2px solid transparent; font-weight: 600; white-space: nowrap;
   }
+  .app-nav-link.is-utility { font-weight: 500; }
   .app-nav-link:hover { color: var(--ink); }
   .app-nav-link.is-current { color: var(--ink); border-bottom-color: var(--accent); }
   .app-nav-links > .app-nav-link { position: relative; }
@@ -738,6 +739,20 @@
       .app-nav-links > .app-nav-link:not(.is-current):hover > span { transform: translateY(-1px); }
       .app-wordmark:hover > img { transform: translateY(-1px) rotate(-6deg); }
     }
+  }
+  @media (min-width: 1101px) {
+    .app-wordmark { margin-right: 12px; }
+    .app-nav-links { gap: 20px; }
+    .app-nav-link.is-group-start { margin-left: 20px; }
+    .app-nav-link.is-group-start::before {
+      content: ""; position: absolute; left: -20px; top: 50%; height: 20px; margin-top: -10px;
+      border-left: 1px solid var(--interactive-line); pointer-events: none;
+    }
+    /* A second utility link (Admin, Catalogue) leaves no room for the extra air. */
+    .app-nav-row:has(.is-group-start + .is-utility) .app-wordmark { margin-right: 0; }
+    .app-nav-row:has(.is-group-start + .is-utility) .app-nav-links { gap: 16px; }
+    .app-nav-row:has(.is-group-start + .is-utility) .app-nav-link.is-group-start { margin-left: 0; }
+    .app-nav-row:has(.is-group-start + .is-utility) .app-nav-link.is-group-start::before { left: -8px; }
   }
   .app-nav-right { display: flex; align-items: center; gap: 12px; flex: none; margin-left: auto; min-width: 0; }
   .app-nav-theme, .app-nav-menu, .app-nav-account-trigger, .app-nav-projects {
@@ -787,6 +802,7 @@
     /* Lite's longer catalogue label still fits without reducing type or controls. */
     .app-nav-row:has(a[href$="/catalogue"]) { gap: 8px; }
     .app-nav-row:has(a[href$="/catalogue"]) .app-nav-links { gap: 10px; }
+    .app-nav-row:has(a[href$="/catalogue"]) .app-nav-link.is-group-start::before { left: -5px; }
     .app-nav-row:has(.app-nav-status) { flex-wrap: wrap; row-gap: 4px; }
     .app-nav-row:has(.app-nav-status) .app-nav-links {
       order: 5; flex-basis: 100%;

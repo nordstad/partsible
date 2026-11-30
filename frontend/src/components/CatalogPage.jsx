@@ -25,7 +25,7 @@ const BASE_NAV_LINKS = [
   { path: '/tile-layout', label: 'common.tileLayout' },
   { path: '/wallpaper', label: 'common.wallpaperPlanner' },
   { path: '/model-cutlist', label: 'common.modelCutlist' },
-  { path: '/help', label: 'common.help' },
+  { path: '/help', label: 'common.help', utility: true },
 ];
 
 const DayNight = ({ isDark, setIsDark, t }) => (
@@ -111,10 +111,10 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
   }, []);
 
   const navLinks = lite
-    ? [...BASE_NAV_LINKS, { path: '/catalogue', label: 'lite.catalogue.title' }]
+    ? [...BASE_NAV_LINKS, { path: '/catalogue', label: 'lite.catalogue.title', utility: true }]
     : user?.is_admin
       // With no accounts the admin page is only the catalogue editor.
-      ? [...BASE_NAV_LINKS, { path: '/admin', label: singleUser ? 'catalogueAdmin.tab.catalogue' : 'common.admin' }]
+      ? [...BASE_NAV_LINKS, { path: '/admin', label: singleUser ? 'catalogueAdmin.tab.catalogue' : 'common.admin', utility: true }]
       : BASE_NAV_LINKS;
 
   return (
@@ -141,11 +141,11 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
             }
           }}>
             <div className="app-nav-links">
-              {navLinks.map(l => (
+              {navLinks.map((l, i) => (
                 <Link
                   key={l.path}
                   to={l.path}
-                  className={`app-nav-link ${isCurrent(l.path) ? 'is-current' : ''}`}
+                  className={`app-nav-link${l.utility ? ' is-utility' : ''}${l.utility && !navLinks[i - 1]?.utility ? ' is-group-start' : ''}${isCurrent(l.path) ? ' is-current' : ''}`}
                   aria-current={isCurrent(l.path) ? 'page' : undefined}
                 >
                   <span>{t(l.label)}</span>
