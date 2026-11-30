@@ -193,7 +193,7 @@ export const getCurrentUser = async () => {
     return response.data;
   } catch (error) {
     if (error?.name === 'AuthStorageError') throw error;
-    throw new Error(extractErrorMessage(error));
+    throw savedLoadError(error);
   }
 };
 

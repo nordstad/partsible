@@ -76,6 +76,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await expect(second.locator('td').nth(4)).toHaveText('1500.00 SEK');
       await expect(shopping.locator('.shopping-pricing-total')).toContainText('2300.00 SEK');
 
+      await page.getByRole('button', { name: locale.projectUi.printExport }).click();
       const [download] = await Promise.all([
         page.waitForEvent('download'),
         page.getByRole('button', { name: locale.projectUi.exportCsv, exact: true }).click(),
@@ -92,7 +93,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       expect(secondCsv).toContain('"Hall B"');
       expect(secondCsv).toContain('"5","5","300.00 SEK","1500.00 SEK"');
 
-      await page.getByRole('button', { name: locale.projectUi.printShoppingList, exact: true }).click();
+      await page.getByRole('button', { name: locale.projectUi.printShopping, exact: true }).click();
       await expect.poll(() => page.evaluate(() => window.__printCalls)).toBe(1);
       const print = page.frameLocator('iframe[aria-hidden="true"]');
       const printedRows = print.locator('.shopping-table tbody tr');

@@ -117,6 +117,8 @@ export const buildHtml = ({ title, meta, paper, plans, shoppingListHtml }) => {
    .plan--flow { break-inside: auto; page-break-inside: auto; }
    .plan-head { padding-bottom: 2.5mm; margin-bottom: 4mm; border-bottom: 0.25mm solid #c9c7ba; break-after: avoid; page-break-after: avoid; }
   .plan-head h2 { font-size: 13pt; font-weight: 700; }
+  .doc-head, .plan-head, .board-plan-print dd, .board-plan-parts td:first-child { overflow-wrap: anywhere; }
+  .board-plan-parts td:not(:first-child) { white-space: nowrap; }
   .plan-head p { font-size: 9pt; color: #6b6a60; margin-top: 1mm; }
    .plan img { display: block; max-width: 100%; width: auto; margin: 0 auto; break-before: avoid; page-break-before: avoid; }
   .cut-list { width: 100%; border-collapse: collapse; margin-top: 5mm; font-size: 9pt; }

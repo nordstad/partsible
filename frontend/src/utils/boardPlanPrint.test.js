@@ -22,6 +22,8 @@ describe('buildBoardPlanHtml', () => {
     expect(doc.body.textContent).toMatch(/1 × 2\s?400,5 mm, 1 × 1\s?800,25 mm/);
     const tables = doc.querySelectorAll('table');
     expect(tables).toHaveLength(3);
+    expect(tables[1].previousElementSibling.textContent).toBe('workflow.boardNumber 1 · 2\u00a0400,5 mm');
+    expect(tables[2].previousElementSibling.textContent).toBe('workflow.boardNumber 2 · 1\u00a0800,25 mm');
     expect(tables[0].textContent).toContain('800,5 mm');
     expect(tables[0].textContent).toContain('400,25 mm');
     expect(tables[1].textContent).toContain('800,5 mm');
@@ -35,5 +37,14 @@ describe('buildBoardPlanHtml', () => {
     expect(html).toContain('workflow.boardNumber 1');
     expect(html).toContain('Short rail');
     expect(html).toContain('600 mm');
+  });
+
+  it('uses the single stock length of a legacy result and omits unavailable lengths', () => {
+    const heading = result => {
+      const html = buildBoardPlanHtml({ ...project, optimization_result: { cut_list: [[600]], ...result } }, t, 'en-GB');
+      return new DOMParser().parseFromString(html, 'text/html').querySelector('section:last-child h2').textContent;
+    };
+    expect(heading({ optimal_board_length: 2400.5 })).toBe('workflow.boardNumber 1 · 2\u00a0400,5 mm');
+    expect(heading({})).toBe('workflow.boardNumber 1');
   });
 });

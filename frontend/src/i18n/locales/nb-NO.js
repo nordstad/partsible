@@ -1,6 +1,6 @@
 const locale = {
   adminUi: {
-    title: 'Administrasjon', intro: 'Administrer tilgang og produktkatalogen på denne instansen.',
+    title: 'Administrasjon', intro: 'Administrer brukere og tilgangen deres til denne instansen.', refreshUsers: 'Oppdater brukerlisten',
     
     products: 'Produkter', catalogueHelp: 'Endringer her påvirker katalogen for alle på denne instansen. Innebygde produkter kan gjenopprettes.',
     catalogueHelp_lite: 'Endringer lagres bare i denne nettleseren. Innebygde produkter kan gjenopprettes.',
@@ -203,6 +203,7 @@ const locale = {
     batch: 'Parti {{value}}', straight: 'Rett mønstertilpasning', half_drop: 'Halvforskjøvet mønstertilpasning',
   },
   recoveryUi: {
+    libraryUnavailable: 'Kunne ikke laste inn de lagrede planene dine.',
     retry: 'Prøv igjen',
     loadFailed: 'Planen kunne ikke lastes inn. Den kan fortsatt være lagret. Prøv igjen.',
     access: 'Planen kunne ikke åpnes. Kontroller at du er logget inn på riktig konto, og prøv igjen.',
@@ -335,6 +336,7 @@ const locale = {
     haveAccount: 'Har du allerede en konto?',
   },
   help: {
+    saveFailText_lite: 'Sjekk meldingen når du lagrer. Lite lagrer planer i denne nettleseren på denne enheten. Hvis nettleserdataene er slettet, kan du gjenopprette en eksportert sikkerhetskopi fra Prosjekter.',
     fewestSheets: 'Plateoptimereren prøver å plassere delene på færrest mulig plater.',
     sheetPlacement: 'Hvert platediagram viser hvor delene plasseres og kappes. Koordinatene måles fra øvre venstre hjørne.',
     turnedParts: 'Et stiplet omriss markerer en del som er rotert 90° for å få plass. Slå av rotasjon hvis fiberretningen eller mønsteret må følge en bestemt retning.',
@@ -468,6 +470,10 @@ const locale = {
     deleteUserConfirm: 'Slett brukeren "{{email}}"? Dette kan ikke angres.',
     cancel: 'Avbryt', delete: 'Slett', project: 'Prosjekt', notInProject: 'Uten prosjekt', newProject: 'Nytt prosjekt…', defaultProjectName: 'Mine planer', load: 'Last inn', close: 'Lukk', name: 'Navn', parts: 'Deler', actions: 'Handlinger', board: 'bord', boards: 'bord', length: 'lengde', lengths: 'lengder', stock: 'Råmateriale', materialBought: 'Innkjøpt materiale', offcut: 'Restbit', efficiency: 'Utnyttelse', cost: 'Kostnad', saveAs: 'Lagre som', createNewPlan: 'Opprett ny plan', updateExistingPlan: 'Oppdater eksisterende plan', openDashboard: 'Åpne Mine planer', pricePlan: 'Prislegg planen', applyChangedPrices: 'Bruk endrede priser', priceAgain: 'Prislegg planen på nytt', total: 'Totalt', before: 'Før', now: 'Nå', change: 'Endring', users: 'Brukere', active: 'Aktive', admins: 'Administratorer', status: 'Status', role: 'Rolle', created: 'Opprettet', inactive: 'Inaktiv', user: 'Bruker', resetPasscode: 'Tilbakestill passord', noUsers: 'Ingen brukere ennå.', fullTiles: 'Hele fliser', cutTiles: 'Kappede fliser', used: 'Brukt', cutList: 'Kappliste', straightCut: 'Rett kutt', noCutNeeded: 'Ingen kapping nødvendig', viewCut: 'Vis kutt {{label}}', howToCut: 'Slik kapper du:', noDiagramSaved: 'Ikke noe lagret diagram', pieceMeta: 'Del {{label}} – {{width}}×{{height}} mm flis', finalSize: 'Ferdig størrelse: {{width}}×{{height}} mm', edges: 'Kanter', kind: 'Type', fromOffcut: 'Fra restbit', sliver: 'smal bit', sliverCount: '{{count}} smale biter', openingDiagram: 'Kapp rundt en åpning – se diagrammet', cutListDescription: 'Størrelsene er delene når de forlater sagen, i millimeter – uten fuge eller kantavstand. Fargen på hver rad samsvarer med flisene i diagrammet.', notchedDescription: '«Kapp rundt en åpning» betyr at delen har et hakk: åpne «Vis kutt» for å se nøyaktig størrelse og plassering.', reusedDescription: 'Fra restbit angir antallet deler som lages av restmaterialet fra en annen flis i stedet for en ny flis.', diagonalDescription: 'Diagonale rader viser polygonens kantmål; Vis kutt viser hele flisen, svinnet og saglinjen.' },
   projectUi: {
+    manageProject: 'Administrer prosjekt',
+    printExport: 'Utskrift / eksport',
+    printShopping: 'Skriv ut handlelisten',
+    selectionScope: 'Utvalget gjelder plandokumentene. Handlelisten og CSV-filen omfatter alt materiale i prosjektet. Skriv ut prosjekt tar med alt materiale og de valgte planene.',
     badgeQuick: 'Rask', badgeSpecified: 'Spesifisert', badgePriced: 'Prissatt', planStatus: 'Detaljnivå for plan', whatMissing: 'Legg til manglende detaljer eller priser', addDetails: 'Legg til detaljer', addOptionalPrices: 'Legg til valgfrie priser', exportCsv: 'CSV',
     andPlansInIt_one: 'og {{count}} plan i det',
     andPlansInIt_other: 'og de {{count}} planene i det',

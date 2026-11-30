@@ -3,6 +3,58 @@ import en from '../../src/i18n/locales/en-GB.js';
 import sv from '../../src/i18n/locales/sv-SE.js';
 import nb from '../../src/i18n/locales/nb-NO.js';
 
+test('a temporary identity outage keeps protected work closed until the existing token is verified', async ({ page }) => {
+  await setup(page, 'en-GB');
+  await page.addInitScript(() => localStorage.setItem('auth_token', 'synthetic-retry-token'));
+  let offline = true;
+  await page.route('**/api/auth/me', route => {
+    expect(route.request().headers().authorization).toBe('Bearer synthetic-retry-token');
+    return route.fulfill(offline ? { status: 503, json: {} } : { json: { id: 'synthetic-retry' } });
+  });
+  await page.goto('/cutting');
+  await expect(page.getByRole('heading', { name: en.common.apiUnavailableHeading })).toBeVisible();
+  await expect(page.locator('#board-width')).toHaveCount(0);
+  offline = false;
+  await page.getByRole('button', { name: en.recoveryUi.retry }).click();
+  await expect(page.locator('#board-width')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('auth_token'))).toBe('synthetic-retry-token');
+});
+
+for (const [path, collection] of [['cutting', 'projects'], ['sheet-cutting', 'sheet-projects'], ['wallpaper', 'wallpaper-projects']]) {
+  test(`Modify distinguishes loading, outage and missing saved work on /${path}`, async ({ page }) => {
+    await setup(page, 'en-GB');
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    let failed = true;
+    await page.route(`**/api/${collection}/`, async route => {
+      await pending;
+      return route.fulfill(failed ? { status: 503, json: {} } : { json: [] });
+    });
+    await page.goto(`/${path}?edit=test-plan`);
+    await expect(page.getByRole('status').filter({ hasText: en.ui.loadingPreview })).toBeVisible();
+    release();
+    await expect(page.getByRole('alert')).toHaveText(en.recoveryUi.loadFailed);
+    await expect(page.locator('.step-view')).toHaveCount(0);
+    failed = false;
+    await page.getByRole('button', { name: en.recoveryUi.retry }).click();
+    await expect(page.getByRole('alert')).toHaveText(en.projectUi.planNotFound);
+    await expect(page.locator('.step-view')).toHaveCount(0);
+  });
+  if (path !== 'wallpaper') test(`Load retries an unavailable ${path} collection before reporting empty`, async ({ page }) => {
+    await setup(page, 'en-GB');
+    let failed = true;
+    await page.route(`**/api/${collection}/`, route => route.fulfill(failed ? { status: 503, json: {} } : { json: [] }));
+    await page.goto(`/${path}`);
+    await page.getByRole('button', { name: en.workflow.loadSavedPlan }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('alert')).toContainText(en.recoveryUi.libraryUnavailable);
+    await expect(dialog.getByText(en.ui.nothingSavedShort)).toHaveCount(0);
+    failed = false;
+    await dialog.getByRole('button', { name: en.recoveryUi.retry }).click();
+    await expect(dialog.getByText(en.ui.nothingSavedShort)).toBeVisible();
+  });
+}
+
 // No request reaches the user backend; even unexpected writes fail synthetically.
 const setup = async (page, language) => {
   const writes = [];

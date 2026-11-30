@@ -538,8 +538,8 @@ const ModelCutlistOptimizer = () => {
       {allSaved ? <>
         <div className="step-head"><div><h1 className="step-h1" tabIndex={-1} ref={saveHeading}>{t('modelUi.cutlistsSaved')}</h1></div></div>
         <p>{savedDestination?.name ? t('boardSaveUi.inProject', { group: savedDestination.name }) : t('ui.unfiled')}</p>
-        <ul className="model-batch-list">{selectedGroups.map(group => <li key={group.id}><strong>{savedPlans[group.id].name}</strong>
-          <Link to={planPath(savedPlans[group.id])} className="btn-text">{t('projectUi.openPlan')}</Link></li>)}</ul>
+        <ul className="model-batch-list">{selectedGroups.map(group => <li key={group.id}>
+          <Link to={planPath(savedPlans[group.id])} className="btn-text">{savedPlans[group.id].name}</Link></li>)}</ul>
         <Link className="btn-order" to={savedDestination?.id ? `/dashboard/project/${savedDestination.id}` : '/dashboard'}>{t(savedDestination?.id ? 'modelUi.openProject' : 'ui.openDashboard')} <ArrowRight /></Link>
         <div className="model-result-actions"><Link className="btn-text" to="/dashboard">{t('common.myProjects')}</Link><button type="button" className="btn-text" onClick={() => { removeFile(); setStep(0); }}>{t('ui.startAnotherPlan')}</button></div>
       </> : <form noValidate onSubmit={submitSave}>

@@ -86,14 +86,14 @@ describe('RoomOverview', () => {
     const strips = Array.from({ length: 23 }, (_, index) => ({
       number: index + 1,
       wall_index: 0,
-      x_start: index * (12000 / 23),
-      x_end: (index + 1) * (12000 / 23),
+      x_start: index * 521.75,
+      x_end: Math.min(12000, (index + 1) * 521.75),
     }));
     const pieces = strips.map((strip, index) => ({ id: `piece-${strip.number}`, strip_number: strip.number, wall_index: 0, y_start: 0, y_end: index === 0 ? 1200 : 2400 }));
 
     render(<WallElevation wall={longWall} wallIndex={0} plan={{ strips, pieces }} wallNames={['Wall A']} />);
 
-    expect(screen.getByTestId('wallpaper-strip-key')).toHaveTextContent('S1Finished width: 522 mmFinished height: 1200 mm');
+    expect(screen.getByTestId('wallpaper-strip-key')).toHaveTextContent('S1Finished width: 521,75 mmFinished height: 1200 mm');
     expect(screen.getByTestId('wallpaper-strip-key')).not.toHaveTextContent('piece-1');
     expect(screen.getAllByTestId('strip-id')).toHaveLength(23);
     expect(screen.queryByTestId('piece-id')).not.toBeInTheDocument();

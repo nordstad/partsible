@@ -4,8 +4,19 @@
 // fetched from outside Lite's own origin, and that no request 404s.
 
 import { expect, test } from "@playwright/test";
+import en from "../../src/i18n/locales/en-GB.js";
+import nb from "../../src/i18n/locales/nb-NO.js";
+import sv from "../../src/i18n/locales/sv-SE.js";
 
 const APP = "/";
+
+for (const [language, locale] of [['en-GB', en], ['nb-NO', nb], ['sv-SE', sv]]) {
+  test(`Lite troubleshooting explains local saves in ${language}`, async ({ page }) => {
+    await page.addInitScript(language => localStorage.setItem('partsible_language', language), language);
+    await page.goto('/#/help');
+    await expect(page.getByText(locale.help.saveFailText_lite, { exact: true })).toBeVisible();
+  });
+}
 
 const watchRequests = (page) => {
   const seen = { outside: [], failed: [] };

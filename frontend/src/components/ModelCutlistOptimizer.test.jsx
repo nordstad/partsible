@@ -322,7 +322,9 @@ it('creates a project only on Save, uses its edited name and opens returned save
   expect(saveProject).toHaveBeenCalledTimes(2);
   expect(optimizeCutting).toHaveBeenCalledTimes(2);
   expect(screen.getByRole('link', { name: 'Open project' })).toHaveAttribute('href', '/dashboard/project/g1');
-  expect(screen.getAllByRole('link', { name: 'Open plan' }).map(link => link.getAttribute('href'))).toEqual(['/cutting/plan/p1', '/cutting/plan/p2', '/sheet-cutting/plan/s1']);
+  const links = screen.getAllByRole('link').filter(link => link.closest('.model-batch-list'));
+  expect(new Set(links.map(link => link.textContent)).size).toBe(3);
+  expect(links.map(link => link.getAttribute('href'))).toEqual(['/cutting/plan/p1', '/cutting/plan/p2', '/sheet-cutting/plan/s1']);
   expect(screen.queryByText(/Move to/)).not.toBeInTheDocument();
 });
 

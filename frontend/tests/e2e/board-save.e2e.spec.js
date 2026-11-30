@@ -15,7 +15,7 @@ const deferred = () => {
 const setup = async (page, { language = 'en-GB', dark = true, ...overrides } = {}) => {
   const state = {
     groups: [{ id: 'shelves', name: 'Bokhylla till arbetsrummet' }],
-    plans: [], groupWrites: [], planWrites: [], unexpected: [],
+    plans: [], calculations: [], groupWrites: [], planWrites: [], unexpected: [],
     groupGate: null, planGate: null, groupsGate: null,
     groupError: false, planError: false, groupsError: false,
     saved: null, ...overrides,
@@ -31,7 +31,10 @@ const setup = async (page, { language = 'en-GB', dark = true, ...overrides } = {
     const method = request.method();
     if (method !== 'GET') {
       if (url.endsWith('/settings')) return route.fulfill({ json: {} });
-      if (url.endsWith('/cutting-plans')) return route.fulfill({ json: { ...fixture, cost_analysis: null } });
+      if (url.endsWith('/cutting-plans')) {
+        state.calculations.push(request.postDataJSON());
+        return route.fulfill({ json: { ...fixture, cost_analysis: null } });
+      }
       if (url.endsWith('/project-groups')) {
         const body = request.postDataJSON();
         state.groupWrites.push(body);
@@ -54,13 +57,19 @@ const setup = async (page, { language = 'en-GB', dark = true, ...overrides } = {
     }
     if (url.endsWith('/auth/setup-status')) return route.fulfill({ json: { needs_setup: false, single_user: false } });
     if (url.endsWith('/auth/me')) return route.fulfill({ json: { id: 'save-test', email: 'save@example.test', is_admin: true } });
-    if (url.endsWith('/settings')) return route.fulfill({ json: { catalogue_country: 'SE' } });
+    if (url.endsWith('/settings')) {
+      if (state.settingsGate) await state.settingsGate.promise;
+      return route.fulfill({ json: { catalogue_country: 'SE', preferred_language: language, ...state.settings } });
+    }
     if (url.endsWith('/catalogue')) return route.fulfill({ json: { country: 'SE', types: [], products: [], details: {} } });
     if (url.endsWith('/project-groups')) {
       if (state.groupsGate) await state.groupsGate.promise;
       return state.groupsError ? route.fulfill({ status: 503, json: { detail: 'Synthetic list failure' } }) : route.fulfill({ json: state.groups });
     }
-    if (url.endsWith('/projects')) return route.fulfill({ json: state.plans });
+    if (url.endsWith('/projects')) {
+      if (state.libraryGate) await state.libraryGate.promise;
+      return route.fulfill({ json: state.plans });
+    }
     if (/\/projects\/[^/]+$/.test(url)) return route.fulfill({ json: state.saved });
     if (url.endsWith('/health')) return route.fulfill({ json: { version: '15.1.0' } });
     return route.fulfill({ json: [] });
@@ -270,4 +279,36 @@ test('update keeps confirmation and writes to the original saved ID, not a new p
   expect(state.planWrites).toHaveLength(1);
   expect(state.planWrites[0]).toMatchObject({ method: 'PUT', url: '/api/projects/edit-plan' });
   await expect(page.getByRole('link', { name: en.projectUi.openPlan, exact: true })).toHaveAttribute('href', '/cutting/plan/edit-plan');
+});
+
+for (const [delayed, currency] of [[false, 'NOK'], [true, 'SEK'], [false, null]]) test(`Board retains its ${currency || 'legacy SEK'} quote (delayed settings: ${delayed})`, async ({ page }) => {
+  const settingsGate = delayed ? deferred() : null;
+  const libraryGate = delayed ? null : deferred();
+  const state = await setup(page, {
+    settingsGate, libraryGate, settings: { default_board_lengths: [5000], default_saw_blade_width: 7, default_currency: 'EUR' },
+    plans: [{
+      id: 'edit-plan', name: 'Rails', project_group_id: 'shelves',
+      parts_data: [{ length: 1200, quantity: 1 }], board_lengths: [2400], saw_blade_width: 3,
+      board_thickness: 45, board_width: 95,
+      board_costs: { currency, board_costs: { 2400: { price_per_meter: 9 } } },
+    }],
+  });
+  const settingsRead = page.waitForResponse(response => /\/api\/settings\/?$/.test(response.url()));
+  await page.goto('/cutting?edit=edit-plan');
+  if (libraryGate) {
+    await settingsRead;
+    libraryGate.release();
+  }
+  await page.getByRole('button', { name: en.workflow.planTheCuts, exact: true }).click();
+  await expect(page.getByRole('button', { name: en.ui.nameAndSave, exact: true })).toBeVisible();
+  if (settingsGate) {
+    settingsGate.release();
+    await settingsRead;
+  }
+  await page.getByRole('button', { name: en.ui.nameAndSave, exact: true }).click();
+  await page.getByRole('button', { name: en.workflow.updatePlan, exact: true }).click();
+  await page.getByRole('button', { name: en.ui.updateExistingPlan, exact: true }).click();
+  await expect(page.locator('.board-save h1')).toHaveText(en.boardSaveUi.savedTitle);
+  expect(state.calculations[0]).toMatchObject({ available_board_lengths: [2400], saw_blade_width: 3, cost_analysis: { currency: currency || 'SEK' } });
+  expect(state.planWrites[0].body).toMatchObject({ board_lengths: [2400], saw_blade_width: 3, board_costs: { currency: currency || 'SEK' } });
 });

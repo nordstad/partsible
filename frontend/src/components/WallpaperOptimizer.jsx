@@ -1,7 +1,10 @@
+import { formatDrawingMillimetres as dimension } from '../utils/measurements';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import CatalogPage from './CatalogPage';
+import PlanPageShell from './plan/PlanPageShell';
+import { usePlannerLibrary } from '../hooks/usePlannerLibrary';
 import PlanSteps from './PlanSteps';
 import SavePlanCard from './SavePlanCard';
 import ConfirmDialog from './ConfirmDialog';
@@ -249,8 +252,8 @@ export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new M
       const bottom = scaleY(piece.y_start);
       return <g key={piece.id} data-testid="partial-piece"><rect x={scaleX(segment.x_start)} y={top} width={scaleX(segment.x_end) - scaleX(segment.x_start)} height={bottom - top} fill="var(--accent)" opacity="0.28" stroke="var(--accent)" strokeWidth="1.5" /></g>;
     })}
-    {wrapIn && <g data-testid="corner-overlap-in"><rect x={scaleX(0)} y="0" width={Math.max(6, (wrapIn.return_overlap / width) * 600)} height="390" fill="var(--accent)" opacity="0.3" clipPath={`url(#${clipId})`} /><text x={scaleX(0)} y="22" textAnchor="start" className="wallpaper-svg-small" style={{ fill: 'var(--accent)', fontWeight: 700 }}>{t('wallpaperUi.coversWrapped', { mm: Math.round(wrapIn.return_overlap), wall: wallNames[wrapIn.segments[wrapIn.segments.length - 1].wall_index], strip: stripLabel(t, wrapIn.number) })}</text></g>}
-    {wrapOut && <g data-testid="corner-overlap-out"><rect x={scaleX(width)} y={scaleY(isSloped ? heightRight : height)} width={Math.max(6, (wrapOut.return_overlap / width) * 600)} height={scaleY(isSloped ? lowerRight : 0) - scaleY(isSloped ? heightRight : height)} fill="var(--accent)" opacity="0.55" /><text x={scaleX(width)} y="22" textAnchor="end" className="wallpaper-svg-small" style={{ fill: 'var(--accent)', fontWeight: 700 }}>{t('wallpaperUi.wrapsOnto', { strip: stripLabel(t, wrapOut.number), mm: Math.round(wrapOut.return_overlap), wall: wallNames[wrapOut.return_wall_index] })}</text></g>}
+    {wrapIn && <g data-testid="corner-overlap-in"><rect x={scaleX(0)} y="0" width={Math.max(6, (wrapIn.return_overlap / width) * 600)} height="390" fill="var(--accent)" opacity="0.3" clipPath={`url(#${clipId})`} /><text x={scaleX(0)} y="22" textAnchor="start" className="wallpaper-svg-small" style={{ fill: 'var(--accent)', fontWeight: 700 }}>{t('wallpaperUi.coversWrapped', { mm: dimension(wrapIn.return_overlap), wall: wallNames[wrapIn.segments[wrapIn.segments.length - 1].wall_index], strip: stripLabel(t, wrapIn.number) })}</text></g>}
+    {wrapOut && <g data-testid="corner-overlap-out"><rect x={scaleX(width)} y={scaleY(isSloped ? heightRight : height)} width={Math.max(6, (wrapOut.return_overlap / width) * 600)} height={scaleY(isSloped ? lowerRight : 0) - scaleY(isSloped ? heightRight : height)} fill="var(--accent)" opacity="0.55" /><text x={scaleX(width)} y="22" textAnchor="end" className="wallpaper-svg-small" style={{ fill: 'var(--accent)', fontWeight: 700 }}>{t('wallpaperUi.wrapsOnto', { strip: stripLabel(t, wrapOut.number), mm: dimension(wrapOut.return_overlap), wall: wallNames[wrapOut.return_wall_index] })}</text></g>}
     {openings.map(({ key, bounds }) => <rect key={key} data-testid="opening-shape" x={bounds.left} y={bounds.top} width={bounds.right - bounds.left} height={bounds.bottom - bounds.top} fill="var(--card)" stroke="var(--ink)" />)}
     {identifiers.map(identifier => {
       const { segment, piece } = identifier;
@@ -264,8 +267,8 @@ export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new M
         <text data-testid={opening ? 'opening-id' : piece ? 'piece-id' : 'strip-id'} data-strip={segment?.number} x={label.x} y={label.y} textAnchor="middle" dominantBaseline="middle" className="wallpaper-strip-id" style={{ fill: 'var(--ink)', paintOrder: 'stroke', stroke: label.anchor || opening ? 'var(--card)' : 'var(--ground-2)', strokeWidth: 4, fontWeight: 700, ...(opening ? { fontSize: 14 } : {}) }}>{label.text}</text>
       </g>;
     })}
-    <line x1="60" y1={dimensionY} x2={scaleX(widthBottom)} y2={dimensionY} stroke="var(--ink-3)" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} /><text x={(60 + scaleX(widthBottom)) / 2} y={dimensionY - 5} textAnchor="middle" className="wallpaper-svg-small">{isDetailed ? t('wallpaperUi.widthNearFloor', { mm: Math.round(widthBottom) }) : t('wallpaperUi.wallWidthDim', { mm: Math.round(width) })}</text>
-    <line x1="35" y1={scaleY(0)} x2="35" y2={scaleY(heightLeft)} stroke="var(--ink-3)" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} /><text x="25" y={(scaleY(0) + scaleY(heightLeft)) / 2} textAnchor="middle" transform={`rotate(-90 25 ${(scaleY(0) + scaleY(heightLeft)) / 2})`} className="wallpaper-svg-small">{isDetailed ? t('wallpaperUi.heightAtLeft', { mm: Math.round(heightLeft) }) : t('wallpaperUi.wallHeightDim', { mm: Math.round(height) })}</text>
+    <line x1="60" y1={dimensionY} x2={scaleX(widthBottom)} y2={dimensionY} stroke="var(--ink-3)" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} /><text x={(60 + scaleX(widthBottom)) / 2} y={dimensionY - 5} textAnchor="middle" className="wallpaper-svg-small">{isDetailed ? t('wallpaperUi.widthNearFloor', { mm: dimension(widthBottom) }) : t('wallpaperUi.wallWidthDim', { mm: dimension(width) })}</text>
+    <line x1="35" y1={scaleY(0)} x2="35" y2={scaleY(heightLeft)} stroke="var(--ink-3)" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} /><text x="25" y={(scaleY(0) + scaleY(heightLeft)) / 2} textAnchor="middle" transform={`rotate(-90 25 ${(scaleY(0) + scaleY(heightLeft)) / 2})`} className="wallpaper-svg-small">{isDetailed ? t('wallpaperUi.heightAtLeft', { mm: dimension(heightLeft) }) : t('wallpaperUi.wallHeightDim', { mm: dimension(height) })}</text>
     <text x="60" y={directionY} className="wallpaper-svg-small" style={{ fontSize: 14 }}>{t('wallpaperFlow.numberingDirection')}</text>
     {originLines.map((line, index) => <text key={index} x="60" y={directionY + 20 + index * 18} className="wallpaper-svg-small" style={{ fontSize: 14 }}>{line}</text>)}
     {hasOpenings && <text x="60" y={legendTitleY} className="wallpaper-svg-small" style={{ fontSize: 14, fontWeight: 700 }}>{t('wallpaperFlow.openingDetails')}</text>}
@@ -276,9 +279,9 @@ export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new M
   <ol className="wallpaper-strip-key" data-testid="wallpaper-strip-key" aria-label={t('wallpaperUi.stripKey')}>
     {segments.map((segment) => {
       const pieces = (plan?.pieces || []).filter((piece) => piece.strip_number === segment.number && isOnWall(piece, wallIndex));
-      const details = <><b>{stripLabel(t, segment.number)}</b><span><span className="sr-only">{t('wallpaperUi.colWidth')}: </span>{Math.round(segment.x_end - segment.x_start)} mm</span>
-        <span>{pieces.length === 1 ? <><span className="sr-only">{t('wallpaperFlow.finishedHeight')}: </span>{Math.round(pieces[0].y_end - pieces[0].y_start)} mm</>
-          : pieces.length > 1 ? <><span className="sr-only">{t('wallpaperUi.summaryPieces')}: </span>{pieces.map(piece => `${displayLabels.get(piece.id) || piece.id} (${Math.round(piece.y_end - piece.y_start)} mm)`).join(', ')}</> : '—'}</span></>;
+      const details = <><b>{stripLabel(t, segment.number)}</b><span><span className="sr-only">{t('wallpaperUi.colWidth')}: </span>{dimension(segment.x_end - segment.x_start)} mm</span>
+        <span>{pieces.length === 1 ? <><span className="sr-only">{t('wallpaperFlow.finishedHeight')}: </span>{dimension(pieces[0].y_end - pieces[0].y_start)} mm</>
+          : pieces.length > 1 ? <><span className="sr-only">{t('wallpaperUi.summaryPieces')}: </span>{pieces.map(piece => `${displayLabels.get(piece.id) || piece.id} (${dimension(piece.y_end - piece.y_start)} mm)`).join(', ')}</> : '—'}</span></>;
       return <li key={`${segment.number}-${segment.x_start}`} className={activeStrip === segment.number ? 'is-highlighted' : ''}>
         {interactive ? <button type="button" className="wallpaper-strip-key-item" aria-pressed={selectedStrip === segment.number} onClick={() => selectFromKey(segment.number)} onMouseEnter={() => setHoveredStrip(segment.number)} onMouseLeave={() => setHoveredStrip(null)} onFocus={() => setHoveredStrip(segment.number)} onBlur={() => setHoveredStrip(null)}>{details}</button> : <div className="wallpaper-strip-key-item">{details}</div>}
       </li>;
@@ -333,6 +336,9 @@ const WallpaperOptimizer = () => {
   const [updateConfirmOpen, setUpdateConfirmOpen] = useState(false);
   const saveHeading = useRef(null), saveErrorHeading = useRef(null), calculationErrorHeading = useRef(null);
   const owner = user?.id ?? user?.email ?? null;
+  const editId = new URLSearchParams(location.search).get('edit');
+  const library = usePlannerLibrary(editId ? owner : null, getWallpaperProjects);
+  const requestedProject = library.plans.find(project => String(project.id) === editId);
   const currentOwner = useRef(owner);
   currentOwner.current = owner;
   useLayoutEffect(() => {
@@ -408,11 +414,8 @@ const WallpaperOptimizer = () => {
   }, [user]);
   // "Modify" on a saved plan opens /wallpaper?edit=<id>.
   useEffect(() => {
-    const editId = new URLSearchParams(location.search).get('edit');
-    if (!user || !editId) return;
-    getWallpaperProjects().then((projects) => {
-      const project = projects.find((item) => String(item.id) === editId);
-      if (!project) return;
+    const project = requestedProject;
+    if (project) {
       const { currency, vat_rate: vatRate, prices_include_vat: includesVat, ...spec } = project.wallpaper_data || {};
       const options = project.options_data || {};
       retirePlan();
@@ -436,8 +439,8 @@ const WallpaperOptimizer = () => {
       setEditingId(project.id);
       setStep(project.plan_result ? 2 : 1);
       navigate(location.pathname, { replace: true });
-    }).catch(() => {});
-  }, [user, location.pathname, location.search, navigate]);
+    }
+  }, [requestedProject, location.pathname, navigate]);
   const updateWall = (index, field, value) => setField(setWalls)(walls.map((wall, i) => i === index ? withDerivedMiddle({ ...wall, [field]: value }) : wall));
   const updateWallDimension = (index, dimension, value) => setField(setWalls)(walls.map((wall, current) => {
     if (current !== index) return wall;
@@ -776,6 +779,8 @@ const WallpaperOptimizer = () => {
     }[corner.confirmed_continuation];
     return `${name} · ${action}`;
   };
+  if (editId && user) return <PlanPageShell t={t} loading error={library.error} retry={library.retry}
+    missing={!library.loading && !library.error && !requestedProject} />;
   return <CatalogPage>
     <PlanSteps steps={steps} current={step} onSelect={setStep} disabled={saving} compact />
     {calculating && <p role="status" className="synthetic">{t('workflow.solving')}</p>}

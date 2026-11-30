@@ -1,3 +1,4 @@
+import { formatDrawingMillimetres as dimension } from './measurements';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import RoomOverview from '../components/RoomOverview';
@@ -8,7 +9,7 @@ import { coveredStrips, needsDrawing, pieceFlags, pieceLabels, stripOf, stripLab
 import { printProjectPlans } from './printProject';
 
 const h = createElement;
-const mm = (value) => `${Math.round(value)} mm`;
+const mm = (value) => `${dimension(value)} mm`;
 
 const printCss = `
   .wallpaper-plan-print { --ink: #16150f; --ink-3: #6f6a55; --accent: #a34f18; --accent-bg: #f3dfd1; --card: #ffffff; --ground-2: #f2efe6; }
@@ -64,7 +65,7 @@ const WallPrintSection = ({ plan, walls, wallpaper, wall, wallIndex, labels, t }
           h('th', { key: 'strip' }, labels.get(piece.id)),
           h('td', { key: 'width' }, `${mm(strip.width || strip.x_end - strip.x_start)}${strip.return_overlap ? ` + ${mm(strip.return_overlap)}` : ''}`),
           h('td', { key: 'cut' }, mm(piece.cut_length ?? piece.length)),
-          h('td', { key: 'hang' }, `${Math.round(piece.y_start)}–${Math.round(piece.y_end)}`),
+          h('td', { key: 'hang' }, `${dimension(piece.y_start)}–${dimension(piece.y_end)}`),
           h('td', { key: 'note' }, noteFor(piece, strip, wallpaper, t)),
           h('td', { key: 'tick' }, ''),
         ]);

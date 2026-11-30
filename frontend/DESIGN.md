@@ -552,6 +552,7 @@ successful rows, and retry only failed writes without recalculation. Source
 edits retire calculated/saved status; late extraction, calculation, lookup or
 save completions must not revive an obsolete view. Plan-alone handoff retains
 source metadata, stock, kerf and sheet rotation.
+On completion, each saved plan name links directly to its document.
 
 The global menu is always sticky at the viewport top. The step rail starts in
 normal document flow and sticks beneath the menu only when scrolling reaches
@@ -1191,6 +1192,10 @@ selection. It is not a substitute for view tabs: project views remain
 A plan card has one primary action, **Open plan**, then **Print**. Modify,
 download, move, and delete actions live under `⋯` so the card stays scannable.
 Multi-select controls appear only when a project contains more than one plan.
+Keep the plan list directly reachable on phones. Group paper size and bulk
+actions under **Print / export**, and keep deletion in project management.
+Text-only schedules are printable; an image is optional. Cut tables must wrap
+long names and keep the dimensions and quantities visible on paper.
 
 ### Project Shopping List
 
@@ -1214,6 +1219,8 @@ thickness must not inherit a known thickness by merging. Identical tile rows
 still aggregate under the existing pricing rules and retain the planner's
 purchase quantity without applying the project spare allowance a second time.
 The screen, CSV, and generated shopping Print use the same purchase rows.
+Retain fractional measurements from existing plans across the shopping list,
+CSV, printed schedules, and wallpaper cutting instructions.
 
 Wallpaper purchases include each known product code in structured identity,
 alongside the existing name, manufacturer, and roll dimensions. Shopping labels
@@ -1263,6 +1270,13 @@ This alert has its own translated heading, not the generated "Note" prefix.
 Public content and language/theme controls remain available. A failed logout
 must not claim success if token removal failed. This does not change credential
 storage policy, IndexedDB behavior, or introduce an ephemeral work-store fallback.
+
+A temporary identity-check failure keeps the session token and offers retry.
+Board, Sheet, and Wallpaper Modify wait for the requested job and distinguish
+a missing plan from a failed read. Board and Sheet Load only report an empty
+library after a successful read. Board preferences initialize untouched drafts;
+saved quotes keep their currency, and Save uses the stock and kerf calculated.
+Lite opens the launcher without starting the calculation engine.
 
 Optional catalogue/release caches and last-project preferences must not turn a
 successful fetch, save, or move into an apparent failure when their write fails.

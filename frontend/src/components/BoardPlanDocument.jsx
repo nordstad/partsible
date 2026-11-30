@@ -8,6 +8,12 @@ import { sourceReference } from '../utils/partSource';
 
 const mm = (value) => `${formatMillimetres(value)} mm`;
 
+export const boardCutHeading = (result, index, t) => {
+  const length = result.board_lengths_used?.length ? result.board_lengths_used[index] : result.optimal_board_length;
+  const label = t('workflow.boardNumber', { number: index + 1 });
+  return Number.isFinite(length) && length > 0 ? `${label} · ${mm(length)}` : label;
+};
+
 const boardCounts = (result) => (result.board_lengths_used || []).reduce((counts, length) => ({ ...counts, [length]: (counts[length] || 0) + 1 }), {});
 
 export const boardSummaryRows = (project, t, language) => {
@@ -38,7 +44,7 @@ const BoardPlanDocument = ({ project }) => {
     <PlanSummary title={t('wallpaperUi.summaryTitle')} rows={boardSummaryRows(project, t, i18n.language)} />
     {parts.length > 0 && <section><div className="section-rule"><h2 className="section-title">{t('workflow.partsToCut')}</h2></div><table className="cat-table board-plan-parts"><thead><tr><th>{t('workflow.name')}</th><th>{t('workflow.lengthMm')}</th><th>{t('workflow.qty')}</th></tr></thead><tbody>{parts.map((part, index) => <tr key={`${part.name}-${part.length}-${index}`}><td>{part.name || '—'}{part.source && <p className="synthetic">{sourceReference(part)}</p>}</td><td>{mm(Number(part.length))}</td><td>{part.quantity}</td></tr>)}</tbody></table></section>}
     {result.visualization && <section><div className="section-rule"><h2 className="section-title">{t('ui.cuttingPlan')}</h2></div><DiagramInspection className="board-plan-diagram" src={result.visualization} alt={t('ui.boardDiagramAlt')} /></section>}
-    {boards.length > 0 && <section><div className="section-rule"><h2 className="section-title">{t('workflow.boardByBoard')}</h2></div><div className="board-plan-picker" role="group" aria-label={t('workflow.boardByBoard')}>{boards.map((board, index) => <button key={index} type="button" aria-pressed={index === activeIndex} className={`sheet-plan-thumbnail${index === activeIndex ? ' is-active' : ''}`} onClick={() => setBoardIndex(index)}>{t('workflow.boardNumber', { number: index + 1 })} · {mm(result.board_lengths_used?.[index] || 0)}</button>)}</div><table className="cat-table board-plan-cuts" aria-label={t('workflow.boardNumber', { number: activeIndex + 1 })}><thead><tr><th>{t('workflow.cutOrder')}</th><th>{t('ui.lengthMm')}</th></tr></thead><tbody>{(boards[activeIndex] || []).map((length, index) => <tr key={index}><th>{index + 1}</th><td>{mm(Number(length))}</td></tr>)}</tbody></table></section>}
+    {boards.length > 0 && <section><div className="section-rule"><h2 className="section-title">{t('workflow.boardByBoard')}</h2></div><div className="board-plan-picker" role="group" aria-label={t('workflow.boardByBoard')}>{boards.map((board, index) => <button key={index} type="button" aria-pressed={index === activeIndex} className={`sheet-plan-thumbnail${index === activeIndex ? ' is-active' : ''}`} onClick={() => setBoardIndex(index)}>{boardCutHeading(result, index, t)}</button>)}</div><table className="cat-table board-plan-cuts" aria-label={t('workflow.boardNumber', { number: activeIndex + 1 })}><thead><tr><th>{t('workflow.cutOrder')}</th><th>{t('ui.lengthMm')}</th></tr></thead><tbody>{(boards[activeIndex] || []).map((length, index) => <tr key={index}><th>{index + 1}</th><td>{mm(Number(length))}</td></tr>)}</tbody></table></section>}
   </div>;
 };
 

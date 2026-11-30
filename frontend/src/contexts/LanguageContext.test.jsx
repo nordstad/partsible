@@ -8,8 +8,19 @@ vi.mock('../utils/api', () => ({
   updateUserSettings: vi.fn(),
 }));
 afterEach(async () => {
+  vi.unstubAllEnvs();
   vi.resetAllMocks();
   await i18n.changeLanguage('en-GB');
+});
+
+it('records an explicit Lite language choice without needing an account', async () => {
+  vi.stubEnv('VITE_PARTSIBLE_MODE', 'static');
+  let changeLanguage;
+  const Probe = () => { ({ changeLanguage } = useLanguage()); return null; };
+  render(<LanguageProvider><Probe /></LanguageProvider>);
+  await act(() => changeLanguage('nb-NO'));
+  expect(updateUserSettings).toHaveBeenCalledWith({ preferred_language: 'nb-NO' });
+  expect(getAuthToken).not.toHaveBeenCalled();
 });
 
 it('keeps active language switching successful when account storage cannot be read', async () => {

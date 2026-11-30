@@ -1,6 +1,6 @@
 const locale = {
   adminUi: {
-    title: 'Administration', intro: 'Hantera åtkomst och produktkatalogen på den här instansen.',
+    title: 'Administration', intro: 'Hantera användare och deras åtkomst till den här instansen.', refreshUsers: 'Uppdatera användarlistan',
     
     products: 'Produkter', catalogueHelp: 'Ändringar här påverkar katalogen för alla på den här instansen. Inbyggda produkter kan återställas.',
     catalogueHelp_lite: 'Ändringar sparas bara i den här webbläsaren. Inbyggda produkter kan återställas.',
@@ -203,6 +203,7 @@ const locale = {
     batch: 'Batch {{value}}', straight: 'Rak mönsterpassning', half_drop: 'Halvförskjuten mönsterpassning',
   },
   recoveryUi: {
+    libraryUnavailable: 'Det gick inte att läsa in dina sparade planer.',
     retry: 'Försök igen',
     loadFailed: 'Planen kunde inte läsas in. Den kan fortfarande vara sparad. Försök igen.',
     access: 'Planen kunde inte öppnas. Kontrollera att du är inloggad på rätt konto och försök igen.',
@@ -335,6 +336,7 @@ const locale = {
     haveAccount: 'Har du redan ett konto?',
   },
   help: {
+    saveFailText_lite: 'Kontrollera meddelandet när du sparar. Lite lagrar planer i den här webbläsaren på den här enheten. Om webbläsardata har rensats kan du återställa en exporterad säkerhetskopia från Projekt.',
     fewestSheets: 'Skivoptimeraren försöker placera delarna på så få skivor som möjligt.',
     sheetPlacement: 'Varje skivdiagram visar var delarna placeras och kapas. Koordinaterna mäts från det övre vänstra hörnet.',
     turnedParts: 'En streckad kontur markerar en del som roterats 90° för att få plats. Stäng av rotation om fiberriktningen eller mönstret måste följa en bestämd riktning.',
@@ -470,6 +472,10 @@ const locale = {
     deleteUserConfirm: 'Ta bort användaren "{{email}}"? Detta kan inte ångras.',
     cancel: 'Avbryt', delete: 'Ta bort', project: 'Projekt', notInProject: 'Inget projekt', newProject: 'Nytt projekt…', defaultProjectName: 'Mina planer', load: 'Ladda', close: 'Stäng', name: 'Namn', parts: 'Delar', actions: 'Åtgärder', board: 'bräda', boards: 'brädor', length: 'längd', lengths: 'längder', stock: 'Råmaterial', materialBought: 'Inköpt material', offcut: 'Restbit', efficiency: 'Utnyttjande', cost: 'Kostnad', saveAs: 'Spara som', createNewPlan: 'Skapa ny plan', updateExistingPlan: 'Uppdatera befintlig plan', openDashboard: 'Öppna Mina projekt', pricePlan: 'Prissätt den här planen', applyChangedPrices: 'Tillämpa ändrade priser', priceAgain: 'Prissätt planen igen', total: 'Totalt', before: 'Före', now: 'Nu', change: 'Ändring', users: 'Användare', active: 'Aktiva', admins: 'Administratörer', status: 'Status', role: 'Roll', created: 'Skapad', inactive: 'Inaktiv', user: 'Användare', resetPasscode: 'Återställ lösenord', noUsers: 'Inga användare ännu.', fullTiles: 'Hela plattor', cutTiles: 'Kapade plattor', used: 'Använt', cutList: 'Kaplista', straightCut: 'Rak kapning', noCutNeeded: 'Ingen kapning behövs', viewCut: 'Visa kapning {{label}}', howToCut: 'Så här kapar du:', noDiagramSaved: 'Inget diagram sparat', pieceMeta: 'Del {{label}} – {{width}}×{{height}} mm platta', finalSize: 'Slutlig storlek: {{width}}×{{height}} mm', edges: 'Kanter', kind: 'Typ', fromOffcut: 'Från restbit', sliver: 'smal bit', sliverCount: '{{count}} smala bitar', openingDiagram: 'Kapa runt en öppning – se diagrammet', cutListDescription: 'Storlekarna är delarna när de lämnar sågen, i millimeter – ingen fog eller kantspalt tillagd. Varje rads färg motsvarar plattorna i diagrammet.', notchedDescription: '"Kapa runt en öppning" betyder att delen har ett urtag: öppna "Visa kapning" för att se dess exakta storlek och placering.', reusedDescription: 'Från restbit anger antalet delar som görs av en annan plattas restmaterial i stället för en ny platta.', diagonalDescription: 'Diagonala rader visar polygonens kantmått; Visa kapning visar hela plattan, spillet och sågspåret.' },
   projectUi: {
+    manageProject: 'Hantera projekt',
+    printExport: 'Utskrift / export',
+    printShopping: 'Skriv ut inköpslistan',
+    selectionScope: 'Urvalet gäller plandokumenten. Inköpslistan och CSV-filen omfattar allt material i projektet. Skriv ut projekt tar med allt material och de valda planerna.',
     badgeQuick: 'Snabb', badgeSpecified: 'Specificerad', badgePriced: 'Prissatt', planStatus: 'Planens detaljnivå', whatMissing: 'Lägg till saknade detaljer eller priser', addDetails: 'Lägg till detaljer', addOptionalPrices: 'Lägg till valfria priser', exportCsv: 'CSV',
     andPlansInIt_one: 'och {{count}} plan i det',
     andPlansInIt_other: 'och de {{count}} planerna i det',

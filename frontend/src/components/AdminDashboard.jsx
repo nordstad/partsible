@@ -15,6 +15,7 @@ const AdminDashboard = () => {
   const { user: currentUser, singleUser } = useAuth();
   const [stats, setStats] = useState(null), [users, setUsers] = useState(null);
   const [loading, setLoading] = useState(false), [error, setError] = useState(null);
+  const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState(''), [busyId, setBusyId] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [managedId, setManagedId] = useState(null), [resetTarget, setResetTarget] = useState(null);
@@ -43,11 +44,12 @@ const AdminDashboard = () => {
       if (current.current) setLoading(false);
     }
   };
-  const withBusy = async (u, action, message) => {
+  const withBusy = async (u, label, action, message) => {
     if (pending.current || loading) return;
     pending.current = true;
     setBusyId(u.id);
     setError(null);
+    setActionError('');
     setNotice('');
     try {
       await action();
@@ -59,7 +61,7 @@ const AdminDashboard = () => {
         requestAnimationFrame(() => focusDestination(noticeRef.current));
       }
     } catch (err) {
-      if (current.current) setError(err.message);
+      if (current.current) setActionError(`${label} · ${u.email}: ${err.message}`);
     } finally {
       pending.current = false;
       if (current.current) setBusyId(null);
@@ -109,6 +111,9 @@ const AdminDashboard = () => {
         </button>
       </div>
       {notice && <p ref={noticeRef} tabIndex={-1} className="admin-feedback" role="status">{notice}</p>}
+      {actionError && <div className="admin-feedback alert-danger" role="alert"><p>{actionError}</p>
+        <button type="button" className="btn" disabled={busy} onClick={loadData}>{t('adminUi.refreshUsers')}</button>
+      </div>}
       {error && <div className="admin-feedback alert-danger" role="alert"><p>{error}</p>
         <button type="button" className="btn" disabled={loading || busy} onClick={loadData}>{t('recoveryUi.retry')}</button>
       </div>}
@@ -150,10 +155,10 @@ const AdminDashboard = () => {
                   </dl>
                   <div className="admin-access-actions" aria-busy={busyId === u.id}>
                     <button type="button" className="btn" disabled={busy || isSelf} title={isSelf ? t('ui.ownAdminTitle') : undefined}
-                      onClick={() => withBusy(u, () => toggleUserAdmin(u.id, !u.is_admin), t(u.is_admin ? 'adminUi.adminRemoved' : 'adminUi.adminGranted', { email: u.email }))}>
+                      onClick={() => withBusy(u, t(u.is_admin ? 'ui.removeAdmin' : 'ui.makeAdmin'), () => toggleUserAdmin(u.id, !u.is_admin), t(u.is_admin ? 'adminUi.adminRemoved' : 'adminUi.adminGranted', { email: u.email }))}>
                       {t(u.is_admin ? 'ui.removeAdmin' : 'ui.makeAdmin')}</button>
                     <button type="button" className="btn" disabled={busy || isSelf} title={isSelf ? t('ui.ownActiveTitle') : undefined}
-                      onClick={() => withBusy(u, () => toggleUserActive(u.id), t(u.is_active ? 'adminUi.deactivated' : 'adminUi.activated', { email: u.email }))}>
+                      onClick={() => withBusy(u, t(u.is_active ? 'ui.deactivate' : 'ui.activate'), () => toggleUserActive(u.id), t(u.is_active ? 'adminUi.deactivated' : 'adminUi.activated', { email: u.email }))}>
                       {t(u.is_active ? 'ui.deactivate' : 'ui.activate')}</button>
                     <button type="button" className="btn" disabled={busy} onClick={() => {
                       setResetTarget(u.id); setPassword(''); setPasswordError('');
@@ -186,7 +191,7 @@ const AdminDashboard = () => {
     <ConfirmDialog open={!!pendingDelete} title={t('ui.delete')} message={pendingDelete && t('ui.deleteUserConfirm', { email: pendingDelete.email })}
       onConfirm={() => {
         const u = pendingDelete;
-        withBusy(u, () => deleteUser(u.id), t('adminUi.deleted', { email: u.email }));
+        withBusy(u, t('ui.delete'), () => deleteUser(u.id), t('adminUi.deleted', { email: u.email }));
         setPendingDelete(null);
       }} onCancel={() => setPendingDelete(null)} />
   </CatalogPage>;

@@ -1,6 +1,6 @@
 const locale = {
   adminUi: {
-    title: 'Administration', intro: 'Manage access and the product catalogue on this instance.',
+    title: 'Administration', intro: 'Manage users and their access to this instance.', refreshUsers: 'Refresh users',
     
     products: 'Products', catalogueHelp: 'Changes here affect the catalogue for everyone on this instance. Built-in products can be restored.',
     catalogueHelp_lite: 'Changes are saved in this browser only. Built-in products can be restored.',
@@ -203,6 +203,7 @@ const locale = {
     batch: 'Batch {{value}}', straight: 'Straight match', half_drop: 'Half-drop match',
   },
   recoveryUi: {
+    libraryUnavailable: 'Could not load your saved plans.',
     retry: 'Try again',
     loadFailed: 'Could not load this plan. It may still be saved. Try again.',
     access: 'This plan could not be accessed. Check that you are signed in to the right account, then try again.',
@@ -336,6 +337,7 @@ const locale = {
     haveAccount: 'Already have an account?',
   },
   help: {
+    saveFailText_lite: 'Check the save message. Lite stores plans in this browser on this device. If its storage was cleared, you can restore an exported backup from Projects.',
     fewestSheets: 'The sheet optimiser aims to fit your parts onto as few sheets as possible.',
     sheetPlacement: 'Each sheet diagram shows where to place and cut the parts. Coordinates are measured from the top-left corner.',
     turnedParts: 'A dashed outline marks a part rotated 90° to fit. Disable rotation if the grain or pattern must run in one direction.',
@@ -433,6 +435,10 @@ const locale = {
     account: 'Account', projectPreview: 'Project preview', close: 'Close', loadingPreview: 'Loading preview…', users: 'Users', active: 'Active', admins: 'Admins', boardPlans: 'Board plans', sheetPlans: 'Sheet plans', usersInstance: 'Users on this instance', status: 'Status', role: 'Role', created: 'Created', inactive: 'Inactive', user: 'User', removeAdmin: 'Remove admin', makeAdmin: 'Make admin', deactivate: 'Deactivate', activate: 'Activate', resetPasscode: 'Reset password', resetPasswordPrompt: 'New password for "{{email}}" (at least 6 characters):', noUsers: 'No users yet.', ownAdminTitle: "Can't change your own admin status", ownActiveTitle: 'You cannot change your own account\'s active status', ownDeleteTitle: "Can't delete your own account", resetPasswordTitle: "Reset this user's password", deleteUserConfirm: 'Delete user "{{email}}"? This cannot be undone.', noDiagramSaved: 'No diagram saved', modelFileRequired: 'Please select a model file', noModelComponents: 'No board or sheet parts found. Partsible needs solids it can recognise as these types of part.', modelReadFailed: 'Failed to read this model', noFileYet: 'No file yet', readsFromModel: 'Reads from your model', planAndKeep: 'Plan and keep them', waitsForCutlists: 'Waits for selected cutlists', cutlistsFound: 'Cutlists found', cutlistsIntro: 'Every distinct size in {{model}}, grouped so you can plan them together or send just one to its own optimiser.', include: 'Include', cutlist: 'Cutlist', planAlone: 'Plan alone', chooseFile: 'Choose a different file', pieceMeta: 'Piece {{label}} - {{width}}×{{height}} mm tile', finalSize: 'Final size: {{width}}×{{height}} mm', edges: 'Edges', kind: 'Kind', fromOffcut: 'From offcut', sliver: 'sliver', sliverCount: '{{count}} narrow pieces', openingDiagram: 'Cut around an opening — see diagram', cutListDescription: 'Sizes are the piece as it leaves the saw, in millimetres — no joint or perimeter gap added. The colour of each row matches that size’s tiles in the diagram above, so a busy layout stays readable without every tile needing its own printed dimensions.', notchedDescription: '"Cut around an opening" pieces have a notch: open "View cut" to see its exact size and position.', reusedDescription: 'From offcut counts pieces made from another tile\'s leftover material rather than a new tile.', diagonalDescription: 'Diagonal rows show the polygon edge measurements; View cut shows the full tile, waste, and saw line.', offcutExplanation: 'In the offcut is the cost of material left after cutting. Per metre of parts is the total material cost divided by the total length of the finished parts.', diagramRedrawn: 'A change in boards or offcut means the cut diagram above was redrawn too.', noPrices: "The plan on screen has no prices in it yet. Price it and the cost appears here, and beside the plan's other figures at the top of this step."
   },
   projectUi: {
+    manageProject: 'Manage project',
+    printExport: 'Print / export',
+    printShopping: 'Print shopping list',
+    selectionScope: 'Selection applies to plan documents. The shopping list and CSV include all project materials. Print project includes all materials and the selected plans.',
     badgeQuick: 'Quick', badgeSpecified: 'Specified', badgePriced: 'Priced', planStatus: 'Plan detail level', whatMissing: 'Add missing details or prices', addDetails: 'Add details', addOptionalPrices: 'Add optional prices', exportCsv: 'CSV',
     andPlansInIt_one: 'and the {{count}} plan in it',
     andPlansInIt_other: 'and the {{count}} plans in it',

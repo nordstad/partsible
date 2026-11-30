@@ -84,6 +84,10 @@ describe('AdminDashboard', () => {
     expect(panel).toBeInTheDocument();
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Deactivate' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh users' }));
+    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Deactivate' })).toBeEnabled());
+    expect(api.toggleUserActive).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alert')).toHaveTextContent('Deactivate · someone@example.com');
   });
 
   it('keeps loaded users visible when a refresh fails', async () => {

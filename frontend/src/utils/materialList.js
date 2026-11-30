@@ -1,9 +1,8 @@
 import { materialLabel, cleanMaterial } from './materialLabel';
 import { sheetPurchases } from './sheetStock';
 import { sheetProjectDescription } from './sheetMaterial';
-import { formatMillimetres } from './measurements';
+import { formatMillimetres as mm } from './measurements';
 
-const mm = (value) => (Number.isFinite(value) ? Math.round(value).toLocaleString('sv-SE') : '—');
 const LEGACY_CURRENCY = 'SEK';
 
 const withMergeData = (row, data) => {
@@ -42,8 +41,8 @@ const boardRows = (project) => {
       plan: project.name,
       material: cleanMaterial(project.material_type) || 'board',
       size: project.board_thickness && project.board_width
-        ? `${mm(project.board_thickness)} × ${mm(project.board_width)} × ${mm(parseFloat(size))} mm`
-        : `${mm(parseFloat(size))} mm`,
+        ? `${mm(project.board_thickness)} × ${mm(project.board_width)} × ${mm(size)} mm`
+        : `${mm(size)} mm`,
       quantity,
       // Older saved board plans predate the currency/VAT snapshot fields. Their
       // prices used the app's original SEK, VAT-inclusive defaults.
@@ -71,8 +70,8 @@ const sheetRows = (project) => {
       plan: project.name,
       material: sheetProjectDescription(project, 'sheet').description,
       size: project.sheet_thickness
-        ? `${formatMillimetres(project.sheet_thickness)} × ${formatMillimetres(width)} × ${formatMillimetres(height)} mm`
-        : `${formatMillimetres(width)} × ${formatMillimetres(height)} mm`,
+        ? `${mm(project.sheet_thickness)} × ${mm(width)} × ${mm(height)} mm`
+        : `${mm(width)} × ${mm(height)} mm`,
       quantity,
       ...(Number(price) > 0 && pricing?.currency
         ? { pricePerUnit: Number(price), currency: pricing.currency, pricesIncludeVat: pricing.prices_include_vat ?? true, vatRate: pricing.vat_rate ?? 25 }

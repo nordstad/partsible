@@ -16,7 +16,7 @@ const UserDashboard = () => {
   const inProject = Boolean(groupId);
 
   return (
-    <CatalogPage bodyClassName="dashboard-body">
+    <CatalogPage bodyClassName={inProject ? '' : 'dashboard-body'}>
       {!inProject && (
         <>
           <h1 className="step-h1">{t('common.myProjects')}</h1>

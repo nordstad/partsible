@@ -7,8 +7,9 @@ import ProtectedRoute from './components/ProtectedRoute';
 import { isStaticMode } from './utils/mode';
 import { RouteErrorBoundary, RouteRecovery } from './components/RouteRecovery';
 
-const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
-const AdminRoute = lazy(() => import('./components/AdminRoute'));
+// Lite has no accounts or /admin route. Exclude its hosted-only modules from the download.
+const AdminDashboard = import.meta.env.VITE_PARTSIBLE_MODE === 'static' ? null : lazy(() => import('./components/AdminDashboard'));
+const AdminRoute = import.meta.env.VITE_PARTSIBLE_MODE === 'static' ? null : lazy(() => import('./components/AdminRoute'));
 const CuttingOptimizer = lazy(() => import('./components/CuttingOptimizer'));
 const BoardPlanPage = lazy(() => import('./components/BoardPlanPage'));
 const SheetOptimizer = lazy(() => import('./components/SheetOptimizer'));

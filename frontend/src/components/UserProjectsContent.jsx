@@ -28,6 +28,7 @@ import {
 import { svgBlobToPngBlob } from '../utils/svgToPng';
 import { printProjectPlans } from '../utils/printProject';
 import { buildMaterialListHtml, buildMaterialCsv, isPlanPriced } from '../utils/materialList';
+import { formatMillimetres } from '../utils/measurements';
 import { materialLabel, cleanMaterial } from '../utils/materialLabel';
 import { restoreBoardParts } from '../utils/boardParts';
 import { rememberProjectChoice } from '../hooks/useProjectChoice';
@@ -66,7 +67,9 @@ const formatDate = (dateString) => {
   return `${yy}-${mm}-${dd}`;
 };
 
-const hasPrintableDocument = (project) => Boolean(project.has_svg_image || project.cutlist_image || (project.projectType === 'wallpaper' && project.plan_result));
+const hasPrintableDocument = (project) => Boolean(
+  project.optimization_result || project.layout_result || project.plan_result || project.has_svg_image || project.cutlist_image,
+);
 
 // The three saved project shapes don't share a "parts" concept — a tile
 // layout has no parts list, just a chosen candidate — so this returns the
@@ -109,7 +112,7 @@ const planFacts = (project, t) => {
     type: t('common.boardCutting'),
     count: t(count === 1 ? 'workflow.partsSummary_one' : 'workflow.partsSummary', {
       count,
-      demand: Number.isFinite(demand) && demand > 0 ? Math.round(demand).toLocaleString('sv-SE') : '—',
+      demand: demand > 0 ? formatMillimetres(demand) : '—',
       kerf: project.saw_blade_width,
     }),
     stock: `${materialLabel(cleanMaterial(project.material_type) || 'board', t)} · ${project.board_thickness || '—'}×${project.board_width || '—'}mm`,
@@ -155,6 +158,7 @@ const UserProjectsContent = ({ groupId }) => {
   const [editingId, setEditingId] = useState(null);
   const [editingName, setEditingName] = useState('');
   const [editingGroup, setEditingGroup] = useState(false);
+  const manageButton = useRef(null);
   const [editingGroupName, setEditingGroupName] = useState('');
   const [editingSpareMargin, setEditingSpareMargin] = useState(10);
   const [editingBusy, setEditingBusy] = useState(false);
@@ -162,6 +166,7 @@ const UserProjectsContent = ({ groupId }) => {
   const editTarget = useRef(null);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [paperSize, setPaperSize] = useState('a4');
+  const [exportOpen, setExportOpen] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [selectedPlanIds, setSelectedPlanIds] = useState(() => new Set());
   const [projectView, setProjectView] = useState('overview');
@@ -176,6 +181,8 @@ const UserProjectsContent = ({ groupId }) => {
   useEffect(() => {
     setSelectedPlanIds(new Set());
     setProjectView('overview');
+    setExportOpen(false);
+    setEditingGroup(false);
   }, [groupId]);
 
   const loadProjects = async () => {
@@ -284,10 +291,9 @@ const UserProjectsContent = ({ groupId }) => {
       const withDiagrams = mode === 'shopping' ? [] : (await Promise.all(printable.map(async (p) => {
         const pf = planFacts(p, t);
         const facts = [pf.type, pf.count, pf.stock, t('projectUi.saved', { date: formatDate(p.created_at) })];
-        const sheetVisualizations = p.projectType === 'sheet'
-          ? p.optimization_result?.sheet_visualizations
-          : null;
-        if (sheetVisualizations?.length) {
+        if (p.projectType === 'sheet' && p.optimization_result && (
+          p.optimization_result.sheet_visualizations?.length || p.optimization_result.visualization || !(p.has_svg_image || p.cutlist_image)
+        )) {
           return {
             name: p.name,
             facts,
@@ -296,7 +302,7 @@ const UserProjectsContent = ({ groupId }) => {
         }
         if (p.projectType === 'board' && p.optimization_result) return { name: p.name, facts, bodyHtml: buildBoardPlanHtml(p, t, i18n.language) };
         if (p.projectType === 'tile' && p.layout_result) return { name: p.name, facts, bodyHtml: buildTilePlanHtml(p, t, i18n.language) };
-        if (p.projectType === 'wallpaper') {
+        if (p.projectType === 'wallpaper' && p.plan_result) {
           return {
             name: p.name,
             facts,
@@ -318,7 +324,7 @@ const UserProjectsContent = ({ groupId }) => {
       }))).flat();
       await printProjectPlans({
         title,
-        meta: `${t(shoppingPlans.length === 1 ? 'projectUi.printPlan' : 'projectUi.printPlans', { count: mode === 'shopping' ? shoppingPlans.length : printable.length })} · ${t('projectUi.printed', { date: formatDate(new Date()) })}`,
+        meta: `${t('projectUi.planCount', { count: mode === 'shopping' ? shoppingPlans.length : printable.length })} · ${t('projectUi.printed', { date: formatDate(new Date()) })}`,
         paper: paperSize,
         plans: withDiagrams,
         shoppingListHtml: mode === 'diagrams' ? undefined : buildMaterialListHtml(
@@ -452,6 +458,7 @@ const UserProjectsContent = ({ groupId }) => {
     editTarget.current = null;
     setEditingGroup(false);
     setEditingGroupName('');
+    manageButton.current?.focus();
   };
 
   const saveEditGroup = async (group) => {
@@ -567,7 +574,7 @@ const UserProjectsContent = ({ groupId }) => {
             className="plan-item-thumb"
             onClick={openPlan}
             disabled={!printableDocument}
-            title={printableDocument ? t('projectUi.openDiagram') : t('projectUi.noPlanDiagram')}
+             title={printableDocument ? t('projectUi.openPlan') : t('projectUi.noPlanDiagram')}
             aria-label={t('projectUi.openPlan', { name: project.name })}
           >
             <PlanThumb project={project} />
@@ -650,7 +657,7 @@ const UserProjectsContent = ({ groupId }) => {
 
   /* ── inside one project ─────────────────────────────────────────────── */
 
-    if (groupId) {
+  if (groupId) {
     const group = groupId === LOOSE ? null : groups.find((g) => g.id === groupId);
 
     if (groupId !== LOOSE && !group) {
@@ -678,124 +685,102 @@ const UserProjectsContent = ({ groupId }) => {
         {errorNotice}
 
         <header className="proj-head">
-          {group && editingGroup && <h1 className="proj-head-name">{title}</h1>}
-          {group && editingGroup ? (
+          <div className="proj-head-info">
+            <h1 className="proj-head-name">{title}</h1>
+            <p className="proj-head-meta">
+              {t('projectUi.planCount', { count: plans.length })}{group
+                ? ` · ${t('projectUi.projectCreated', { date: formatDate(group.created_at) })}`
+                : ` ${t('projectUi.savedWithoutProject')}`}
+            </p>
+          </div>
+          <div className="proj-head-act">
+            {plans.length > 0 && <button type="button" className="btn btn-sm" aria-expanded={exportOpen}
+              onClick={() => setExportOpen(!exportOpen)}>{t('projectUi.printExport')}</button>}
+            {group && <button type="button" className="btn-text" ref={manageButton} aria-expanded={editingGroup}
+              aria-disabled={editingBusy} onClick={() => editingGroup ? cancelEditGroup() : startEditGroup(group)}>{t('projectUi.manageProject')}</button>}
+          </div>
+          {group && editingGroup && (
             <form
               className="project-group-edit"
               aria-busy={editingBusy}
               onSubmit={(event) => { event.preventDefault(); saveEditGroup(group); }}
               onKeyDown={(event) => { if (event.key === 'Escape') cancelEditGroup(); }}
             >
-              <input
+              <label>{t('projectUi.projectName')}<input
                 type="text"
                 className="form-input name-edit"
                 readOnly={editingBusy}
                 value={editingGroupName}
                 onChange={(event) => setEditingGroupName(event.target.value)}
-                aria-label={t('projectUi.projectName')}
                 autoFocus
-              />
-              <label className="synthetic" htmlFor="project-spare-margin">{t('settings.spareMargin')}</label>
-              <input id="project-spare-margin" type="number" min="0" max="100" step="1" readOnly={editingBusy} className="form-input dimension-input" value={editingSpareMargin}
-                onChange={(event) => setEditingSpareMargin(event.target.value)} />
+              /></label>
+              <label>{t('settings.spareMargin')}<input type="number" min="0" max="100" step="1" readOnly={editingBusy} className="form-input dimension-input" value={editingSpareMargin}
+                onChange={(event) => setEditingSpareMargin(event.target.value)} /></label>
               <button type="submit" className="btn btn-sm btn-primary" disabled={editingBusy}>{editingBusy ? t('common.saving') : t('common.saveSettings')}</button>
               <button type="button" className="btn btn-sm" disabled={editingBusy} onClick={cancelEditGroup}>{t('ui.cancel')}</button>
+              <button type="button" className="btn btn-sm btn-outline-danger" onClick={modalTrigger(() => handleDeleteGroup(group, plans.length))}
+                disabled={editingBusy || busyId === group.id}>{t('projectUi.deleteProject')}</button>
             </form>
-          ) : (
-            <h1 className="proj-head-name">
-              {title}
-              {group && (
-                <button
-                  type="button"
-                  className="name-edit-btn"
-                  onClick={() => startEditGroup(group)}
-                  aria-label={t('projectUi.rename', { name: group.name })}
-                  title={t('projectUi.renameProjectTitle')}
-                >
-                  <Pencil size={15} />
-                </button>
-              )}
-            </h1>
           )}
-
-          <p className="proj-head-meta">
-            {group
-              ? `${plans.length ? t(plans.length === 1 ? 'projectUi.printPlan' : 'projectUi.printPlans', { count: plans.length }) : t('projectUi.empty')} · ${t('projectUi.projectCreated', { date: formatDate(group.created_at) })}`
-              : `${t(plans.length === 1 ? 'projectUi.printPlan' : 'projectUi.printPlans', { count: plans.length })} ${t('projectUi.savedWithoutProject')}`}
-          </p>
-
-          {(plans.length > 0 || group) && (
-            <span className="proj-head-act">
-              {plans.length > 0 && (
-                <span className="print-set">
-                  <select
-                    className="form-select print-paper"
-                    value={paperSize}
-                    onChange={(e) => setPaperSize(e.target.value)}
-                    aria-label={t('projectUi.paperSize')}
-                    title={t('projectUi.paperSizeTitle')}
-                  >
-                    <option value="a4">A4</option>
-                    <option value="letter">Letter</option>
-                  </select>
-                  {plans.length > 1 && <button
-                    className="btn"
-                    onClick={() => handlePrint(selectedPlans, title, 'diagrams')}
-                    disabled={printing || selectedPlans.length === 0}
-                  >
-                    {t('projectUi.printDiagrams', { count: selectedPlans.length })}
-                  </button>}
-                  <button
-                    className="btn"
-                    onClick={() => handlePrint(selectedPlans, title, 'shopping', plans)}
-                    disabled={printing || plans.length === 0}
-                  >
-                    {t('projectUi.printShoppingList')}
-                  </button>
-                  <button
-                    className="btn"
-                    onClick={() => handleCsv(plans, title)}
-                    disabled={printing || plans.length === 0}
-                  >
-                    {t('projectUi.exportCsv')}
-                  </button>
-                  <button
-                    className="btn"
-                    onClick={() => handlePrint(selectedPlans, title, 'project', plans)}
-                    disabled={printing || selectedPlans.length === 0}
-                  >
-                    {t('projectUi.printProject')}
-                  </button>
-                  {plans.length > 1 && <button
-                    className="btn"
-                    onClick={() => setSelectedPlanIds(new Set(printablePlans.map((p) => p.id)))}
-                    disabled={printing || selectedPlans.length === printableCount}
-                  >
-                    {t('projectUi.selectAllPlans')}
-                  </button>}
-                  {plans.length > 1 && <button
-                    className="btn"
-                    onClick={() => setSelectedPlanIds(new Set())}
-                    disabled={printing || selectedPlans.length === 0}
-                  >
-                    {t('projectUi.clearSelection')}
-                  </button>}
-                </span>
-              )}
-              {group && (
-                <button
-                  className="btn btn-outline-danger"
-                  onClick={modalTrigger(() => handleDeleteGroup(group, plans.length))}
-                  disabled={busyId === group.id}
-                >
-                  {t('projectUi.deleteProject')}
-                </button>
-              )}
-            </span>
+          {plans.length > 0 && exportOpen && (
+            <div className="print-set">
+              <select
+                className="form-select print-paper"
+                value={paperSize}
+                onChange={(e) => setPaperSize(e.target.value)}
+                aria-label={t('projectUi.paperSize')}
+                title={t('projectUi.paperSizeTitle')}
+              >
+                <option value="a4">A4</option>
+                <option value="letter">Letter</option>
+              </select>
+              {plans.length > 1 && <button
+                className="btn"
+                onClick={() => handlePrint(selectedPlans, title, 'diagrams')}
+                disabled={printing || selectedPlans.length === 0}
+              >
+                {t('projectUi.printSelected', { count: selectedPlans.length })}
+              </button>}
+              <button
+                className="btn"
+                onClick={() => handlePrint(selectedPlans, title, 'shopping', plans)}
+                disabled={printing || plans.length === 0}
+              >
+                {t('projectUi.printShopping')}
+              </button>
+              <button
+                className="btn"
+                onClick={() => handleCsv(plans, title)}
+                disabled={printing || plans.length === 0}
+              >
+                {t('projectUi.exportCsv')}
+              </button>
+              <button
+                className="btn"
+                onClick={() => handlePrint(selectedPlans, title, 'project', plans)}
+                disabled={printing || selectedPlans.length === 0}
+              >
+                {t('projectUi.printProject')}
+              </button>
+              {plans.length > 1 && <button
+                className="btn"
+                onClick={() => setSelectedPlanIds(new Set(printablePlans.map((p) => p.id)))}
+                disabled={printing || selectedPlans.length === printableCount}
+              >
+                {t('projectUi.selectAllPlans')}
+              </button>}
+              {plans.length > 1 && <button
+                className="btn"
+                onClick={() => setSelectedPlanIds(new Set())}
+                disabled={printing || selectedPlans.length === 0}
+              >
+                {t('projectUi.clearSelection')}
+              </button>}
+              {plans.length > 1 && <p className="synthetic">{t('projectUi.selectionScope')}</p>}
+            </div>
           )}
         </header>
 
-        {plans.length > 1 && <p className="synthetic">{t('documentUi.projectExportScope')}</p>}
         <nav className="project-view-nav" aria-label={t('projectUi.projectViews')}>
           {[
             ['overview', 'projectUi.overview'],
@@ -827,13 +812,6 @@ const UserProjectsContent = ({ groupId }) => {
           </section>
         )}
 
-        {projectView !== 'diagrams' && (
-          <ProjectShoppingList
-            projects={plans}
-            spareMargin={group?.spare_margin_percent ?? userSpareMargin}
-          />
-        )}
-
         {projectView !== 'shopping' && plans.length > 0 ? (
           <div className="plan-list">{plans.map(renderPlan)}</div>
         ) : projectView !== 'shopping' ? (
@@ -844,6 +822,12 @@ const UserProjectsContent = ({ groupId }) => {
             <Link to="/cutting" className="btn btn-primary">{t('projectUi.planACut')}</Link>
           </div>
         ) : null}
+        {projectView !== 'diagrams' && (
+          <ProjectShoppingList
+            projects={plans}
+            spareMargin={group?.spare_margin_percent ?? userSpareMargin}
+          />
+        )}
         {projectView === 'diagrams' && plans.length > 0 && (
           <div className="project-diagram-note synthetic">
             {t('projectUi.diagramViewIntro')}

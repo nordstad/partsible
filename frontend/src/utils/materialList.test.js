@@ -294,15 +294,20 @@ it('renders a printable shopping list', () => {
   expect(html).toContain('<td>2</td>');
 });
 
-it('keeps fractional board lengths in shopping rows', () => {
-  const rows = buildMaterialRows([{
+it('preserves fractional board stock in the purchase rows, CSV and printout', () => {
+  const projects = [{
     name: 'Fractional boards',
     projectType: 'board',
     material_type: 'oak',
-    optimization_result: { board_lengths_used: [2500.5] },
-  }]);
-
-  expect(rows[0].size).toBe('2\u00a0501 mm');
+    board_thickness: 44.5, board_width: 94.5,
+    optimization_result: { board_lengths_used: [2399.5, 2999.75] },
+  }];
+  const sizes = ['44,5 × 94,5 × 2\u00a0399,5', '44,5 × 94,5 × 2\u00a0999,75'];
+  expect(materialRowsForPurchase(projects, 0).map(row => row.size)).toEqual(sizes.map(size => `${size} mm`));
+  for (const size of sizes) {
+    expect(buildMaterialCsv(projects, t, 0)).toContain(`"${size.replaceAll('\u00a0', ' ')}"`);
+    expect(buildMaterialListHtml(projects, t, 0)).toContain(`${size} mm`);
+  }
 });
 
 it('keeps stock and sheet dimensions distinct when display values are close', () => {

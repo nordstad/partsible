@@ -28,6 +28,9 @@ import { formatMillimetres as mm } from '../utils/measurements';
 import { focusSection } from '../utils/focusSection';
 import { focusDestination } from '../utils/focusDestination';
 import { getProjectGroups, getUserSheetProjects, getUserSettings, optimizeSheetCutting, saveSheetProject } from '../utils/api';
+import { usePlannerLibrary } from '../hooks/usePlannerLibrary';
+import PlanPageShell from './plan/PlanPageShell';
+import PlannerLibraryStatus from './PlannerLibraryStatus';
 
 const blankPart = id => ({ id, width: '', height: '', quantity: '', name: '' });
 const algorithmKeys = { bottom_left_fill: 'ui.bottomLeft', best_fit_2d: 'ui.bestFit', genetic_2d: 'ui.genetic', guillotine_cut: 'ui.guillotine' };
@@ -68,7 +71,11 @@ const SheetOptimizer = () => {
   const [result, setResult] = useState(null), [appliedStock, setAppliedStock] = useState(null);
   const [loading, setLoading] = useState(false), [apiError, setApiError] = useState('');
   const revision = useRef(0), apiErrorHeading = useRef(null);
-  const [groups, setGroups] = useState([]), [projects, setProjects] = useState([]);
+  const [groups, setGroups] = useState([]);
+  const library = usePlannerLibrary(user?.id, getUserSheetProjects);
+  const { plans: projects } = library;
+  const editId = new URLSearchParams(location.search).get('edit');
+  const requestedProject = projects.find(project => String(project.id) === editId);
   const [projectsStatus, setProjectsStatus] = useState('loading'), [projectLoadAttempt, setProjectLoadAttempt] = useState(0);
   const [planName, setPlanName] = useState(''), [editingProject, setEditingProject] = useState(null);
   const [saveMode, setSaveMode] = useState('new'), [saveAttempted, setSaveAttempted] = useState(false);
@@ -96,7 +103,6 @@ const SheetOptimizer = () => {
         prices_include_vat: settings.default_prices_include_vat ?? true,
       });
     }).catch(() => {});
-    getUserSheetProjects().then(items => { if (current) setProjects(items); }).catch(() => {});
     return () => { current = false; };
   }, [user?.id]);
   useEffect(() => {
@@ -171,10 +177,8 @@ const SheetOptimizer = () => {
     setAttempted(false); setMaterialMessage(''); setLoadOpen(false); setStep(0);
   };
   useEffect(() => {
-    const id = new URLSearchParams(location.search).get('edit');
-    const project = projects.find(project => String(project.id) === id);
-    if (id && project) { loadProject(project); navigate(location.pathname, { replace: true }); }
-  }, [location.search, projects]);
+    if (requestedProject) { loadProject(requestedProject); navigate(location.pathname, { replace: true }); }
+  }, [requestedProject, location.pathname, navigate]);
   useEffect(() => {
     if (new URLSearchParams(location.search).get('import') !== '3d') return;
     try {
@@ -263,7 +267,8 @@ const SheetOptimizer = () => {
         product: snapshot(), algorithm, allowRotation: rotation, result, pricing: null,
       });
       if (!isCurrent()) return;
-      setSaved(project); setProjects(previous => saveMode === 'update' ? previous.map(item => item.id === project.id ? project : item) : [project, ...previous]);
+      setSaved(project);
+      library.retry();
     } catch (error) { if (isCurrent()) setSaveError({ stage, message: error.message || t('auditUi.saveFailed') }); }
     finally { if (isCurrent()) { saveRequest.current = null; setSaving(false); } }
   };
@@ -283,6 +288,8 @@ const SheetOptimizer = () => {
   ];
   const resultProject = result ? { material_type: product.type ? description.name : '', product: snapshot(), sheet_thickness: Number(thickness), stock_options: appliedStock, optimization_result: result } : null;
 
+  if (editId) return <PlanPageShell t={t} loading error={library.error} retry={library.retry}
+    missing={!library.loading && !library.error && !requestedProject} />;
   return <CatalogPage>
     <PlanSteps steps={steps} current={step} onSelect={setStep} disabled={saving} />
     {apiError && <div className="alert-danger" role="alert" data-testid="api-error"><h2 ref={apiErrorHeading} tabIndex={-1}>{apiError}</h2></div>}
@@ -366,7 +373,7 @@ const SheetOptimizer = () => {
     </form>}
     <ConfirmDialog open={confirmUpdate} title={t('ui.updatePlanTitle')} message={t('ui.updatePlanConfirm', { name: editingProject?.name || planName })} confirmLabel={t('ui.updateExistingPlan')} danger={false} onConfirm={() => { setConfirmUpdate(false); savePlan(); }} onCancel={() => setConfirmUpdate(false)} />
     {loadOpen && <Modal aria-label={t('workflow.loadSavedPlan')} title={t('ui.savedPlans')} onClose={() => setLoadOpen(false)}><div className="sheet-load-plans">
-      {!projects.length ? <p>{t('ui.nothingSavedShort')}</p> : projects.map(project => <div key={project.id}><span>{project.name}</span><button type="button" className="btn-primary" onClick={() => loadProject(project)}>{t('ui.load')}</button></div>)}
+      <PlannerLibraryStatus library={library}>{!projects.length ? <p>{t('ui.nothingSavedShort')}</p> : projects.map(project => <div key={project.id}><span>{project.name}</span><button type="button" className="btn-primary" onClick={() => loadProject(project)}>{t('ui.load')}</button></div>)}</PlannerLibraryStatus>
     </div></Modal>}
   </CatalogPage>;
 };

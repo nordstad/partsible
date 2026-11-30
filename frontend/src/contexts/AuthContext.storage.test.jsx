@@ -13,8 +13,9 @@ vi.mock('./LanguageContext', () => ({
 
 const denied = () => { throw new DOMException('Denied', 'SecurityError'); };
 const Probe = () => {
-  const { user, loading, authStorageError, logout } = useAuth();
-  return <><p>{JSON.stringify({ user, loading, authStorageError })}</p><button onClick={logout}>Logout</button></>;
+  const { user, loading, authStorageError, setupCheckError, retrySetup, logout } = useAuth();
+  return <><p>{JSON.stringify({ user, loading, authStorageError, setupCheckError })}</p>
+    <button onClick={retrySetup}>Retry</button><button onClick={logout}>Logout</button></>;
 };
 
 beforeEach(() => {
@@ -45,7 +46,7 @@ it('can recover on a new startup without deleting the retained token', async () 
 
 it('finishes loading with a storage error if expired-token cleanup is denied', async () => {
   api.getAuthToken.mockReturnValue('expired-token');
-  api.getCurrentUser.mockRejectedValue(new Error('Expired'));
+  api.getCurrentUser.mockRejectedValue(Object.assign(new Error('Expired'), { status: 401 }));
   api.logoutUser.mockImplementation(denied);
   render(<AuthProvider><Probe /></AuthProvider>);
   expect(await screen.findByText(/"authStorageError":true/)).toHaveTextContent('"loading":false');
@@ -56,6 +57,17 @@ it('does not delete a token when the API interceptor cannot reread sign-in stora
   api.getCurrentUser.mockRejectedValue(Object.assign(new Error('Storage unavailable'), { name: 'AuthStorageError' }));
   render(<AuthProvider><Probe /></AuthProvider>);
   expect(await screen.findByText(/"authStorageError":true/)).toHaveTextContent('"loading":false');
+  expect(api.logoutUser).not.toHaveBeenCalled();
+});
+
+it('retains the token on a temporary identity failure and retries the same session', async () => {
+  api.getAuthToken.mockReturnValue('retained-token');
+  api.getCurrentUser.mockRejectedValueOnce(Object.assign(new Error('Unavailable'), { status: 503 }))
+    .mockResolvedValueOnce({ id: 'retained-user' });
+  render(<AuthProvider><Probe /></AuthProvider>);
+  expect(await screen.findByText(/"setupCheckError":true/)).toHaveTextContent('"user":null');
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText(/retained-user/)).toHaveTextContent('"setupCheckError":false');
   expect(api.logoutUser).not.toHaveBeenCalled();
 });
 

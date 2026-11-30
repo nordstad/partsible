@@ -30,34 +30,26 @@ const database = async (page, operation, stores = {}) => page.evaluate(async ({ 
   } finally { db.close(); }
 }, { operation, stores });
 
-// Language persistence validates through the cold Python runtime, including
-// after a reload. Use the runtime startup budget, not the UI assertion default.
-const waitForStartupLanguage = (page, language = 'en-GB') =>
-  expect.poll(async () => (await database(page, 'read')).settings[0]?.preferred_language, { timeout: 120000 })
-    .toBe(language);
-
 const start = async (page) => {
   await page.goto('/#/dashboard');
   await expect(page.getByRole('heading', { name: 'Backup', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Backup', exact: true }).click();
   await expect(page.getByText(/^Storage:/)).toBeVisible({ timeout: 120000 });
-  // Initial locale persistence is an ordinary startup write, not an import.
-  // Finish it before seeding synthetic work or measuring no-write guarantees.
-  await waitForStartupLanguage(page);
 };
 
 const choose = (page, backup = fixture, name = 'backup.json') => page.getByLabel('Backup file', { exact: true })
   .setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
 
-test('backup waits for cold runtime language persistence before reading saved work', async ({ page }) => {
-  await page.route('**/pyodide/runtime/pyodide.asm.wasm', async route => {
-    // Initial language persistence validates through Python. Keep startup past
-    // the default five-second assertion timeout, as cold Linux WebKit can be.
-    await new Promise(resolve => setTimeout(resolve, 6000));
-    await route.continue();
+test('a cold launcher and backup view work without starting the calculation engine', async ({ page }) => {
+  const downloads = [];
+  await page.route('**/pyodide/runtime/**', route => {
+    downloads.push(route.request().url());
+    return route.abort();
   });
+  await page.goto('/');
+  await expect(page.locator('.hp-h1')).toBeVisible();
   await start(page);
-  expect((await database(page, 'read')).settings[0].preferred_language).toBe('en-GB');
+  expect(downloads).toEqual([]);
 });
 
 test('a committed restore shows in Settings and a stale restore writes nothing', async ({ page }) => {
@@ -130,7 +122,6 @@ test('Backup disclosure preserves warnings, cancels approval, and survives a vis
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(panel.getByRole('note')).toBeVisible();
   await expect(panel.getByText(/^Storage:/)).toBeVisible();
-  await waitForStartupLanguage(page);
   const before = await database(page, 'read');
   // Safari on macOS uses Option-Tab to include buttons in keyboard navigation.
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
@@ -303,7 +294,6 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await page.goto('/#/dashboard');
       const copy = locale.lite.backup;
       await expect(page.getByRole('heading', { name: copy.title })).toBeVisible();
-      await waitForStartupLanguage(page, language);
       const group = { ...fixture.stores.groups[0], name: 'Existing project' };
       await database(page, 'write', { groups: [group] });
       await page.reload();
