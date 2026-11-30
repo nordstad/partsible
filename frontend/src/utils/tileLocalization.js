@@ -15,7 +15,7 @@ export const tileDiagramLabels = (count, t) => ({
   cuts: t('documentUi.cutSizesLegend', { count }),
 });
 
-export const tileCandidateLabel = (label, t) => {
+export const tileCandidateLabel = (label, t, numberedAlternative = false) => {
   const rotated = label.endsWith(' (rotated)');
   const labels = (rotated ? label.slice(0, -10) : label).split(' & ');
   if (labels.every((part) => Object.hasOwn(labelKeys, part))) {
@@ -23,7 +23,7 @@ export const tileCandidateLabel = (label, t) => {
     return rotated ? t('ui.candidateRotated', { label: translated }) : translated;
   }
   const alternative = /^Alternative (\d+)$/.exec(label);
-  return alternative ? t('ui.candidateAlternative', { number: alternative[1] }) : label;
+  return alternative ? t(numberedAlternative ? 'ui.candidateAlternativeNumber' : 'ui.candidateAlternative', { number: alternative[1] }) : label;
 };
 
 // Only fresh solver output goes through this adapter. Saved diagrams remain

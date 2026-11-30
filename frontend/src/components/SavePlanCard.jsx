@@ -7,6 +7,7 @@ const SavePlanCard = ({
   id, nameId, modeId, nameLabel, projectName, onProjectName, nameError,
   editingProject, onEditingProject, saveMode, onSaveMode, userProjects,
   projectGroups, groupId, onGroupId, newName, onNewName,
+  disabled = false, status, nameTip = true, projectLoading = false, projectError = false, onProjectRetry, projectHint, createOnSaveHint,
 }) => {
   const { t } = useTranslation();
   const pickPlan = (plan) => {
@@ -19,10 +20,11 @@ const SavePlanCard = ({
     <SectionCard
       id={id}
       title={t('workflow.planDetails')}
-      status={<SectionStatus missing={projectName.trim() ? [] : [nameLabel]} />}
+      status={status || <SectionStatus missing={projectName.trim() ? [] : [nameLabel]} />}
     >
+      <fieldset className="save-plan-fields" disabled={disabled} aria-busy={disabled}>
       <div style={{ marginBottom: '20px' }}>
-        <FormField label={nameLabel} required tip={t('ui.savedNameHint')}>
+        <FormField label={nameLabel} required tip={nameTip ? t('ui.savedNameHint') : undefined}>
           <input
             id={nameId}
             type="text"
@@ -77,7 +79,13 @@ const SavePlanCard = ({
         newName={newName}
         onNewNameChange={onNewName}
         fallbackName={projectName}
+        loading={projectLoading}
+        error={projectError}
+        onRetry={onProjectRetry}
+        hint={projectHint}
+        createOnSaveHint={createOnSaveHint}
       />
+      </fieldset>
     </SectionCard>
   );
 };

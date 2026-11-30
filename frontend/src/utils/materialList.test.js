@@ -2,6 +2,33 @@ import { applySpareMargin, buildMaterialCsv, buildMaterialListHtml, isPlanPriced
 
 const t = (key) => ({ 'ui.materialPine': 'pine' }[key] || key);
 
+it('keeps mixed sheet prices and material distinctions truthful in shopping and export', () => {
+  const project = {
+    name: 'Mixed sheets', projectType: 'sheet', sheet_thickness: 18,
+    product: { catalogue_id: 'plywood', name: 'Plywood', details: { species: 'birch', grade: 'BB/BB' }, detail_labels: { species: 'Birch' } },
+    stock_options: {
+      available_sheet_formats: [
+        { id: 'a', width: 1200, height: 2500, price_per_sheet: 500 },
+        { id: 'b', width: 1000, height: 1200, price_per_sheet: 350 },
+      ],
+      pricing: { currency: 'SEK', prices_include_vat: true, vat_rate: 25 },
+    },
+    optimization_result: { sheets: [
+      { sheet_width: 1200, sheet_height: 2500 },
+      { sheet_width: 1000, sheet_height: 1200 },
+    ] },
+  };
+  const rows = materialRowsForPurchase([project], 0);
+  expect(rows.map(row => row.pricePerUnit)).toEqual([500, 350]);
+  expect(summarizeMaterialPricing(rows)).toMatchObject({ total: 850, complete: true });
+  expect(rows.every(row => row.material === 'Plywood · Birch · BB/BB')).toBe(true);
+  const other = { ...project, product: { ...project.product, details: { species: 'birch', grade: 'B/BB' } } };
+  expect(materialRowsForPurchase([project, other], 0)).toHaveLength(4);
+  expect(buildMaterialCsv([project], t, 0)).toContain('Birch');
+  const unknown = materialRowsForPurchase([{ ...project, product: null, material_type: '' }], 0)[0];
+  expect(purchaseMaterialLabel(unknown, t)).toBe('sheetStock.unspecified');
+});
+
 const tileProject = (name, thickness, quantity = 27, price = 10) => ({
   name, projectType: 'tile',
   tile_data: { material_type: 'Ceramic', width: 300, height: 600, thickness },

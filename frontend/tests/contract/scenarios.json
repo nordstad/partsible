@@ -1,5 +1,39 @@
 [
  {
+  "name": "sheets: mixed purchasing preserves formats, prices and null dimensions",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/sheet-projects/",
+    "as": "mixed",
+    "body": {
+     "name": "Synthetic mixed stock",
+     "parts_data": [],
+     "kerf_width": 3,
+     "sheet_width": null,
+     "sheet_height": null,
+     "stock_options": {
+      "available_sheet_formats": [
+       {"id": "large", "width": 1200, "height": 2500, "price_per_sheet": 500},
+       {"id": "small", "width": 1000, "height": 1200, "price_per_sheet": 350}
+      ],
+      "optimization_goal": "cost",
+      "pricing": {"currency": "SEK", "vat_rate": 25, "prices_include_vat": true}
+     },
+     "material_type": "",
+     "sheet_thickness": 18
+    }
+   },
+   {"method": "GET", "path": "/sheet-projects/{{mixed.id}}"},
+   {"method": "PUT", "path": "/sheet-projects/{{mixed.id}}", "body": {"name": "Renamed mixed stock"}},
+   {"method": "GET", "path": "/sheet-projects/"},
+   {"method": "PUT", "path": "/sheet-projects/{{mixed.id}}", "body": {"sheet_width": 1500}},
+   {"method": "PUT", "path": "/sheet-projects/{{mixed.id}}", "body": {"sheet_width": 1500, "sheet_height": 3000}},
+   {"method": "GET", "path": "/sheet-projects/{{mixed.id}}"},
+   {"method": "DELETE", "path": "/sheet-projects/{{mixed.id}}"}
+  ]
+ },
+ {
   "name": "settings: defaults, partial update, validation",
   "steps": [
    {

@@ -981,6 +981,8 @@ def _validate_sheet_result(
     sheet_height: float,
     kerf_width: float,
     allow_rotation: bool,
+    *,
+    per_sheet_bounds: bool = False,
 ) -> None:
     """Reject layouts that do not preserve every requested part instance."""
     expected = {rectangle.part_id: rectangle for rectangle in expand_sheet_parts(parts)}
@@ -991,6 +993,11 @@ def _validate_sheet_result(
     ):
         raise ValueError("Sheet optimization produced an incomplete layout")
 
+    bounds = {
+        part.part_id: (sheet.sheet_width, sheet.sheet_height)
+        for sheet in result.sheets
+        for part in sheet.parts
+    }
     for part in placed:
         requested = expected[part.part_id]
         same_orientation = (part.width, part.height) == (
@@ -1005,11 +1012,12 @@ def _validate_sheet_result(
             raise ValueError(
                 f"Sheet optimization changed dimensions for {part.part_id}"
             )
+        width, height = bounds[part.part_id] if per_sheet_bounds else (sheet_width, sheet_height)
         if (
             part.x < 0
             or part.y < 0
-            or part.x + part.width > sheet_width
-            or part.y + part.height > sheet_height
+            or part.x + part.width > width
+            or part.y + part.height > height
         ):
             raise ValueError(f"Sheet optimization placed {part.part_id} out of bounds")
 

@@ -1,64 +1,39 @@
-/*
-  One ranked candidate layout, shown as a small card: its own thumbnail (the
-  server-rendered SVG, already captioned and colored), and the handful of
-  numbers that make the tradeoff legible — tiles to buy, the tightest cut at
-  an edge, slivers, and material used.
-
-  Selection uses the system's own current-state grammar (a 2px amber
-   underline) rather than an amber fill — see frontend/DESIGN.md's One Accent Rule. The
-  card that starts selected is the solver's own recommended candidate, so the
-  one amber signal on this step also carries "this is the one we'd pick."
-*/
-
 import { smallestCutMm } from '../utils/tileCutList';
 import { useTranslation } from 'react-i18next';
 import { tileCandidateLabel } from '../utils/tileLocalization';
+import { formatMillimetres } from '../utils/measurements';
 
 const mm = (n) => (Number.isFinite(n) ? Math.round(n).toLocaleString('sv-SE') : '—');
 
-const TileLayoutCandidateCard = ({ candidate, selected, onSelect, minEdgeCut }) => {
-  const hasSliver = candidate.sliver_count > 0;
+// Ranked comparison rows, not a mandatory grid above the selected drawing.
+const TileLayoutCandidateCard = ({ candidate, index = 0, recommended, selected, onSelect, minEdgeCut }) => {
   const { t } = useTranslation();
   const smallestCut = smallestCutMm(candidate);
-  const label = tileCandidateLabel(candidate.label, t);
-
+  const label = tileCandidateLabel(candidate.label, t, true);
+  const values = [
+    [t('workflow.tilesToBuy'), candidate.tiles_to_purchase_with_waste],
+    [t('ui.tightestCut'), smallestCut === null ? t('ui.noneCut') : `${mm(smallestCut)} mm`],
+    [t('tileResultUi.coverage'), `${(candidate.efficiency * 100).toFixed(1)}%`],
+    [t('ui.distinctCutSizes'), candidate.distinct_cut_sizes],
+    [minEdgeCut ? t('tileResultUi.belowMinimum', { threshold: minEdgeCut }) : t('ui.sliversBelow'), candidate.sliver_count],
+    [t('tileResultUi.edgeDifferences'), candidate.min_diagonal_cut_span != null
+      ? t('tileResultUi.notEvaluated')
+      : `${formatMillimetres(candidate.symmetry_delta_x)} · ${formatMillimetres(candidate.symmetry_delta_y)} mm`],
+  ];
   return (
-    <button
-      type="button"
-      className="tile-candidate"
-      data-selected={selected}
-      onClick={onSelect}
-      aria-pressed={selected}
-    >
-      <div className="tile-candidate-thumb">
+    <button type="button" className="tile-candidate" data-selected={selected} onClick={onSelect} aria-pressed={selected}>
+      <span className="tile-candidate-identity">
         <img src={candidate.visualization} alt={t('ui.candidateDiagram', { label })} />
-      </div>
-      <div className="tile-candidate-body">
-        <b className="tile-candidate-label">{label}</b>
-        <dl className="tile-candidate-facts">
-          <div>
-            <dt>{t('ui.tilesToBuyWithSpare')}</dt>
-            <dd>{candidate.tiles_to_purchase_with_waste}</dd>
-          </div>
-          <div>
-            <dt>{t('ui.tightestCut')}</dt>
-            <dd>{smallestCut === null ? t('ui.noneCut') : `${mm(smallestCut)} mm`}</dd>
-          </div>
-          <div>
-            <dt>{t('ui.used')}</dt>
-            <dd>{(candidate.efficiency * 100).toFixed(1)}%</dd>
-          </div>
-          <div>
-            <dt>{t('ui.distinctCutSizes')}</dt>
-            <dd>{candidate.distinct_cut_sizes}</dd>
-          </div>
-        </dl>
-        {hasSliver && (
-          <p className="tile-candidate-warn">
-            {t('ui.sliverWarning', { count: candidate.sliver_count, threshold: minEdgeCut })}
-          </p>
-        )}
-      </div>
+        <span><b>{t('tileResultUi.layoutNumber', { number: index + 1 })}{selected ? ` · ${t('tileResultUi.selected')}` : ''}</b>
+          <span className="tile-comparison-label">{label}</span>
+          {recommended && <em>{t('tileResultUi.recommended')}</em>}
+        </span>
+      </span>
+      <span className="tile-candidate-values">
+        {values.map(([name, value], index) => <span key={name} className={index === 4 && candidate.sliver_count ? 'tile-candidate-warn' : undefined}>
+          <span className="tile-candidate-term">{name}</span><span className="tile-candidate-value">{value}</span>
+        </span>)}
+      </span>
     </button>
   );
 };

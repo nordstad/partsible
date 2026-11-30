@@ -10,7 +10,7 @@ import {
   freeTextSelection, initialSelection, selectionLead, selectionName, crossSectionKey,
 } from './catalogue';
 import { canonicalMaterial, matchMaterial } from './materialMatch';
-import { validateBoards, SAW_KERF_MIN, SAW_KERF_MAX } from './validators';
+import { validateBoards, SAW_KERF_MIN, SAW_KERF_MAX, isValidBoardQuantity, isValidSheetQuantity } from './validators';
 import { millimetresError } from './measurementInput';
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -32,10 +32,15 @@ const mergeBy = (entries, keyOf, make) => {
    names that mean the same ("C24", "c24", "Regel C24") are one material; the
    group keeps the first spelling it saw. */
 const materialKey = (catalogue, kind, material) => (catalogue && material ? canonicalMaterial(catalogue, material, kind) : material);
+const sourceOf = (item, rowId) => ({
+  row_id: rowId,
+  ...(item.cad_id ? { cad_id: item.cad_id } : {}),
+  ...(item.assembly_path ? { assembly_path: item.assembly_path } : {}),
+});
 
 export const groupBoards = (items, catalogue = null) => {
   const grouped = new Map();
-  items.forEach((item) => {
+  items.forEach((item, index) => {
     const width = Math.round(item.width);
     const thickness = Math.round(item.thickness);
     if (width <= 0 || thickness <= 0) return;
@@ -48,7 +53,7 @@ export const groupBoards = (items, catalogue = null) => {
     g.quantity += item.quantity;
     g.names.push(item.name);
     g.lengths.push({ length: Math.round(item.length), qty: item.quantity });
-    g.parts.push({ name: item.name || '', length: Math.round(item.length), quantity: item.quantity });
+    g.parts.push({ name: item.name || '', length: Math.round(item.length), quantity: item.quantity, source: sourceOf(item, `B-P${index + 1}`) });
   });
   return [...grouped.values()].map((g) => ({
     ...g,
@@ -59,18 +64,23 @@ export const groupBoards = (items, catalogue = null) => {
 
 export const groupSheets = (items, catalogue = null) => {
   const grouped = new Map();
-  items.forEach((item) => {
+  items.forEach((item, index) => {
     const thickness = Math.round(item.thickness);
     if (thickness <= 0) return;
     const material = item.material || null;
     const id = `sheet|${materialKey(catalogue, 'sheet', material) || ''}|${thickness}`;
     if (!grouped.has(id)) {
-      grouped.set(id, { id, kind: 'sheet', material, thickness, quantity: 0, names: [], sizes: [] });
+      grouped.set(id, { id, kind: 'sheet', material, thickness, quantity: 0, names: [], sizes: [], parts: [] });
     }
     const g = grouped.get(id);
     g.quantity += item.quantity;
     g.names.push(item.name);
     g.sizes.push({ length: Math.round(item.length), width: Math.round(item.width), qty: item.quantity });
+    g.parts.push({
+      id: `model_sheet_${index + 1}`, name: item.name || '',
+      height: Math.round(item.length), width: Math.round(item.width), quantity: item.quantity,
+      source: sourceOf(item, `S-P${index + 1}`),
+    });
   });
   return [...grouped.values()].map((g) => ({
     ...g,
@@ -150,10 +160,10 @@ export const initialConfig = (group, defaults = {}, catalogue = null) => {
 export const boardPricing = (config) => {
   const prices = new Map();
   config.boards.forEach(({ length, price }) => {
-    const mm = parseFloat(length);
+    const mm = Number(length);
     if (!Number.isFinite(mm) || mm <= 0) return;
-    const perMetre = parseFloat(price);
-    if (!prices.has(mm) || !(prices.get(mm) > 0)) prices.set(mm, perMetre > 0 ? perMetre : 0);
+    const perMetre = Number(price);
+    if (!prices.has(mm) || !(prices.get(mm) > 0)) prices.set(mm, Number.isFinite(perMetre) && perMetre > 0 ? perMetre : 0);
   });
   const lengths = [...prices.keys()];
   const pricedCount = lengths.filter((mm) => prices.get(mm) > 0).length;
@@ -171,8 +181,9 @@ export const boardPricing = (config) => {
 };
 
 export const sheetPricing = (config) => {
-  const price = parseFloat(config.sheetPrice);
-  return { state: price > 0 ? 'complete' : 'none', price: price > 0 ? price : null };
+  const price = Number(config.sheetPrice);
+  const priced = Number.isFinite(price) && price > 0;
+  return { state: priced ? 'complete' : 'none', price: priced ? price : null };
 };
 
 export const pricingState = (group, config) => (group.kind === 'board'
@@ -235,13 +246,25 @@ export const applySettingsToAll = (configs, groups, sourceId) => {
 export const validateGroupConfig = (group, config, t) => {
   const kerfMax = group.kind === 'board' ? SAW_KERF_MAX : 50;
   const kerf = millimetresError(config.kerf, SAW_KERF_MIN, kerfMax, t);
+  const priceError = value => String(value ?? '').trim() !== '' && (!Number.isFinite(Number(value)) || Number(value) < 0)
+    ? t('modelFlow.priceError') : '';
+  const parts = group.kind === 'board' ? boardPartsForGroup(group) : sheetPartsForGroup(group);
+  const source = millimetresError(group.thickness, 1, Number.MAX_SAFE_INTEGER, t)
+    || (group.kind === 'board' && millimetresError(group.width, 1, Number.MAX_SAFE_INTEGER, t))
+    || (parts.length && parts.every(part => (
+      group.kind === 'board'
+        ? !millimetresError(part.length, 1, 15000, t) && isValidBoardQuantity(part.quantity)
+        : !millimetresError(part.width, 1, 5000, t) && !millimetresError(part.height, 1, 5000, t) && isValidSheetQuantity(part.quantity)
+    )) ? '' : t('modelFlow.sourceError'));
   if (group.kind === 'board') {
     const boards = validateBoards(config.boards.map((b) => b.length), t);
-    return { boards, kerf, hasErrors: boards.some(Boolean) || !!kerf };
+    const prices = config.boards.map(b => priceError(b.price));
+    return { boards, prices, kerf, source, hasErrors: boards.some(Boolean) || prices.some(Boolean) || !!kerf || !!source };
   }
   const width = millimetresError(config.sheetWidth, 100, 10000, t);
   const height = millimetresError(config.sheetHeight, 100, 10000, t);
-  return { width, height, kerf, hasErrors: !!(width || height || kerf) };
+  const price = priceError(config.sheetPrice);
+  return { width, height, kerf, price, source, hasErrors: !!(width || height || kerf || price || source) };
 };
 
 /* What "Plan alone" hands to the board and sheet pages. The whole selection
@@ -249,6 +272,10 @@ export const validateGroupConfig = (group, config, t) => {
 export const boardPartsForGroup = (group) => (group.parts || group.lengths.map((part) => ({
   name: '', length: part.length, quantity: part.qty,
 }))).map((part) => ({ ...part, length: String(part.length), quantity: String(part.quantity) }));
+
+export const sheetPartsForGroup = (group) => (group.parts || group.sizes.map((part, index) => ({
+  id: `sheet_${index + 1}`, name: '', width: part.width, height: part.length, quantity: part.qty,
+}))).map(part => ({ ...part, width: String(part.width), height: String(part.height), quantity: String(part.quantity) }));
 
 export const standaloneHandoff = (group, config, planName, sheetWord = 'Sheet') => {
   const productFields = config.product?.type ? { product: config.product } : {};
@@ -262,6 +289,7 @@ export const standaloneHandoff = (group, config, planName, sheetWord = 'Sheet') 
         ...productFields,
         boardThickness: group.thickness,
         boardWidth: group.width,
+        ...(config.boards ? { boards: config.boards, sawKerf: config.kerf } : {}),
         source: 'model-cutlist',
       },
     };
@@ -270,13 +298,12 @@ export const standaloneHandoff = (group, config, planName, sheetWord = 'Sheet') 
     key: 'partsible-3d-sheet-import',
     path: '/sheet-cutting?import=3d',
     data: {
-      parts: group.sizes.map((s, i) => ({
-        width: s.width, height: s.length, quantity: s.qty,
-        name: `${group.names[0] || sheetWord}_${i + 1}`, id: `sheet_${i + 1}`,
-      })),
+      parts: sheetPartsForGroup(group),
       projectName: planName,
       ...productFields,
       sheetThickness: group.thickness,
+      sheetWidth: config.sheetWidth, sheetHeight: config.sheetHeight,
+      kerf: config.kerf, allowRotation: config.allowRotation, sheetPrice: config.sheetPrice,
       source: 'model-cutlist-sheet',
     },
   };

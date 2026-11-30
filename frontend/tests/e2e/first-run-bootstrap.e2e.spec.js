@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
 
+// Creating the first account consumes the fresh-instance state. A retry cannot
+// repeat this journey without a new database.
+test.describe.configure({ retries: 0 });
+
 test('creates the first administrator through the browser on a fresh Compose install', async ({ page }) => {
   const email = `first-admin-${Date.now()}@example.com`;
   const password = ['Partsible', Date.now(), 'bootstrap'].join('-') + '!1';
@@ -14,7 +18,13 @@ test('creates the first administrator through the browser on a fresh Compose ins
   await setupDialog.getByLabel('Confirm password', { exact: true }).fill(password);
   await setupDialog.getByRole('button', { name: /create admin account/i }).click();
 
-  await expect(page.getByRole('link', { name: email })).toBeVisible();
+  const account = page.getByRole('button', { name: `Account: ${email}`, exact: true });
+  await expect(account).toBeVisible();
+  await expect(setupDialog).toHaveCount(0);
+  await account.click();
+  await expect(page.locator('.app-nav-account-options')).toContainText(email);
+  await expect(page.getByRole('link', { name: 'My projects', exact: true })).toBeVisible();
+  await account.click();
   await expect(page.getByRole('link', { name: 'Admin', exact: true })).toBeVisible();
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:8002';

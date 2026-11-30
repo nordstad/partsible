@@ -71,7 +71,7 @@ const Swatch = ({ color, shape }) => {
   );
 };
 
-const TileCutListTable = ({ candidate, selectedLabel, onCloseSelection, highlightedLabel, onHighlight, navigationRef, onShowInList }) => {
+const TileCutListTable = ({ candidate, selectedLabel, onCloseSelection, highlightedLabel, onHighlight, navigationRef, onShowInList, refined = false }) => {
   const { t } = useTranslation();
   const text = (key, vars) => translateWithFallback(t, key, vars);
   const [template, setTemplate] = useState(null);
@@ -89,7 +89,7 @@ const TileCutListTable = ({ candidate, selectedLabel, onCloseSelection, highligh
     <section className="tile-cut-panel" ref={navigationRef}>
       <div className="section-rule">
          <h2 className="section-title">{text('ui.cutList')}</h2>
-         <span className="folio">{text('ui.cutListIntro')}</span>
+          <span className="folio">{text(refined ? 'tileResultUi.finishedSizes' : 'ui.cutListIntro')}</span>
       </div>
       <div className="tile-cut-scroll">
       <table className="cat-table tile-cut-list">
@@ -110,7 +110,7 @@ const TileCutListTable = ({ candidate, selectedLabel, onCloseSelection, highligh
           {cutGroups.map((group, i) => (
             <tr key={i} data-cut-label={group.label || undefined} tabIndex="-1" className={group.label && highlightedLabel === group.label ? 'is-diagram-highlighted' : undefined} onPointerEnter={() => onHighlight?.(group.label)} onPointerLeave={() => onHighlight?.(null)} onFocus={() => onHighlight?.(group.label)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) onHighlight?.(null); }}>
               <td style={{ textAlign: 'left', color: 'var(--ink)' }}>
-                <span className="tile-cut-size"><Swatch color={group.color} shape={group.shape} /><span>{mm(group.width)} × {mm(group.height)}</span></span>
+                <span className="tile-cut-size"><Swatch color={group.color} shape={group.shape} /><span>{refined && group.label ? `${group.label} · ` : ''}{mm(group.width)} × {mm(group.height)}</span></span>
                 {group.sliverCount > 0 && (
                   <span style={{ color: 'var(--revision)', fontWeight: 700, marginLeft: '8px' }}>
                      {group.sliverCount === group.count ? text('ui.sliver') : text('ui.sliverCount', { count: group.sliverCount })}
@@ -135,10 +135,12 @@ const TileCutListTable = ({ candidate, selectedLabel, onCloseSelection, highligh
       </table>
       </div>
       <p className="synthetic" style={{ marginTop: '10px' }}>
-         {text('ui.cutListDescription')}
-         {candidate.notched_count > 0 && ` ${text('ui.notchedDescription')}`}
-         {candidate.reused_offcut_count > 0 && ` ${text('ui.reusedDescription')}`}
-         {hasDiagonalCuts && ` ${text('ui.diagonalDescription')}`}
+         {refined ? text('tileResultUi.cutListHint') : <>
+           {text('ui.cutListDescription')}
+           {candidate.notched_count > 0 && ` ${text('ui.notchedDescription')}`}
+           {candidate.reused_offcut_count > 0 && ` ${text('ui.reusedDescription')}`}
+           {hasDiagonalCuts && ` ${text('ui.diagonalDescription')}`}
+         </>}
       </p>
       {activeTemplate && (
          <Modal aria-label={text('ui.cutTemplateAria', { label: activeTemplate.label })} title={text('ui.cutTemplate', { label: activeTemplate.label })} sheetStyle={{ maxWidth: '720px', maxHeight: '90vh', overflow: 'auto' }} onClose={closeTemplate}>

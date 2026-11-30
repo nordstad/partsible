@@ -23,6 +23,36 @@
     }
   },
   {
+    "name": "sheet_mixed_cost",
+    "op": "sheet_optimization",
+    "seed": 1,
+    "payload": {
+      "parts": {"panel": {"width": 900, "height": 1100, "quantity": 3}},
+      "available_sheet_formats": [
+        {"id": "large", "width": 1200, "height": 2500, "price_per_sheet": 500},
+        {"id": "small", "width": 1000, "height": 1200, "price_per_sheet": 350}
+      ],
+      "optimization_goal": "cost",
+      "pricing": {"currency": "SEK"},
+      "algorithm": "genetic_2d"
+    }
+  },
+  {
+    "name": "sheet_mixed_waste",
+    "op": "sheet_optimization",
+    "seed": 1,
+    "payload": {
+      "parts": {"panel": {"width": 900, "height": 1100, "quantity": 3}},
+      "available_sheet_formats": [
+        {"id": "large", "width": 1200, "height": 2500, "price_per_sheet": 500},
+        {"id": "small", "width": 1000, "height": 1200, "price_per_sheet": 350}
+      ],
+      "optimization_goal": "waste",
+      "pricing": {"currency": "SEK"},
+      "algorithm": "guillotine_cut"
+    }
+  },
+  {
     "name": "board_best_fit",
     "op": "cutting_plan",
     "seed": 1,

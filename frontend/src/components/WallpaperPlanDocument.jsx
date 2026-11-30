@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import RoomOverview from './RoomOverview';
 import WallPicker from './WallPicker';
 import WallpaperPieceGallery from './WallpaperPieceGallery';
+import WallpaperWallDrawing from './WallpaperWallDrawing';
+import Disclosure from './Disclosure';
 import { WallElevation } from './WallpaperOptimizer';
 import PlanSummary from './plan/PlanSummary';
 import i18n from '../i18n';
@@ -24,9 +26,12 @@ export const summaryRows = (plan, wallpaper, t, savedAt, language = i18n.languag
   return rows;
 };
 
-const WallpaperPlanDocument = ({ plan, walls, corners, closed, wallpaper, savedAt = null }) => {
+const WallpaperPlanDocument = ({ plan, walls, corners, closed, wallpaper, savedAt = null, live = false, selectedWall, onSelectWall }) => {
   const { t, i18n } = useTranslation();
-  const [wallIndex, setWallIndex] = useState(() => walls.findIndex((wall) => !wall.skip));
+  const [localWallIndex, setLocalWallIndex] = useState(() => walls.findIndex((wall) => !wall.skip));
+  const [overviewOpen, setOverviewOpen] = useState(false);
+  const wallIndex = selectedWall ?? localWallIndex;
+  const setWallIndex = onSelectWall || setLocalWallIndex;
   const [openPieceId, setOpenPieceId] = useState(null);
   const labels = pieceLabels(plan, t);
   const wall = walls[wallIndex];
@@ -35,10 +40,15 @@ const WallpaperPlanDocument = ({ plan, walls, corners, closed, wallpaper, savedA
   const origin = wall.profile === 'sloped' ? t('wallpaperUi.originLocalLower') : t('wallpaperUi.originBottomLeft');
   const wallNames = walls.map((item) => item.name);
 
-  return <div className="wallpaper-plan-document">
+  return <div className={`wallpaper-plan-document${live ? ' wallpaper-review-live' : ''}`}>
     <PlanSummary title={t('wallpaperUi.summaryTitle')} rows={summaryRows(plan, wallpaper, t, savedAt, i18n.language)} />
-    {walls.filter((item) => !item.skip).length > 1 && <section className="plan-overview"><div><WallPicker walls={walls} value={wallIndex} onChange={setWallIndex} /><p className="synthetic">{t('wallpaperUi.overviewHint')}</p></div><RoomOverview walls={walls} corners={corners} plan={plan} closed={closed} activeWallIndex={wallIndex} onSelectWall={setWallIndex} /></section>}
-    <section><div className="section-rule"><h2 className="section-title">{wall.name}</h2><span className="synthetic">{t('wallpaperUi.originLabel', { origin })}</span></div><div className="wallpaper-measured-sheet"><WallElevation wall={wall} wallIndex={wallIndex} plan={plan} wallNames={wallNames} labels={labels} /></div></section>
+    {walls.filter((item) => !item.skip).length > 1 && (live
+      ? <WallPicker walls={walls} value={wallIndex} onChange={setWallIndex} />
+      : <section className="plan-overview"><div><WallPicker walls={walls} value={wallIndex} onChange={setWallIndex} /><p className="synthetic">{t('wallpaperUi.overviewHint')}</p></div><RoomOverview walls={walls} corners={corners} plan={plan} closed={closed} activeWallIndex={wallIndex} onSelectWall={setWallIndex} /></section>)}
+    {live
+      ? <WallpaperWallDrawing key={wallIndex} wall={wall} wallIndex={wallIndex} plan={plan} wallNames={wallNames} labels={labels} />
+      : <section><div className="section-rule"><h2 className="section-title">{wall.name}</h2><span className="synthetic">{t('wallpaperUi.originLabel', { origin })}</span></div><div className="wallpaper-measured-sheet"><WallElevation wall={wall} wallIndex={wallIndex} plan={plan} wallNames={wallNames} labels={labels} interactive /></div></section>}
+    {live && walls.length > 1 && <Disclosure title={t('wallpaperFlow.roomOverview')} open={overviewOpen} onToggle={() => setOverviewOpen(value => !value)}><RoomOverview walls={walls} corners={corners} plan={plan} closed={closed} activeWallIndex={wallIndex} onSelectWall={setWallIndex} /></Disclosure>}
     <section><div className="section-rule"><h2 className="section-title">{t('wallpaperUi.stripTableTitle')}</h2></div><div className="document-table-scroll" role="region" tabIndex={0} aria-label={t('wallpaperUi.stripTableTitle')}><table className="strip-table"><thead><tr><th>{t('wallpaperUi.colStrip')}</th><th>{t('wallpaperUi.colWidth')}</th><th>{t('wallpaperUi.colCut')}</th><th>{t('wallpaperUi.colHang')}</th><th>{t('wallpaperUi.colNote')}</th><th aria-label={t('wallpaperUi.showDrawing')} /></tr></thead><tbody>{pieces.map((piece) => { const strip = stripOf(plan, piece); const flags = pieceFlags(piece, strip); const narrow = (strip.width || strip.x_end - strip.x_start) < wallpaper.roll_width - 0.5; const note = flags.length ? flags.map((flag) => t(`wallpaperUi.note${flag[0].toUpperCase()}${flag.slice(1)}`)).concat(narrow ? t('wallpaperUi.noteNarrow') : []).join(' · ') : narrow ? t('wallpaperUi.noteNarrow') : t('wallpaperUi.notePlain'); return <tr key={piece.id}><th>{labels.get(piece.id)}</th><td>{mm(strip.width || strip.x_end - strip.x_start)}{strip.return_overlap ? ` + ${mm(strip.return_overlap)}` : ''}</td><td>{mm(piece.cut_length ?? piece.length)}</td><td>{Math.round(piece.y_start)}–{Math.round(piece.y_end)}</td><td>{note}</td><td>{needsDrawing(piece, strip) && <button type="button" className="btn-text" onClick={() => setOpenPieceId(piece.id)}>{t('wallpaperUi.showDrawing')}</button>}</td></tr>; })}</tbody></table></div>{toRanges(coveredStrips(plan, wallIndex)).map(([from, to]) => <p className="synthetic" key={from}>{t('wallpaperUi.stripsCovered', { range: from === to ? stripLabel(t, from) : `${stripLabel(t, from)}–${stripLabel(t, to)}` })}</p>)}</section>
     <section><div className="section-rule"><h2 className="section-title">{t('wallpaperUi.specialDrawings')}</h2></div>{specialPieces.length ? <WallpaperPieceGallery pieces={specialPieces} strips={plan.strips} repeat={Number(wallpaper.repeat) || 0} wallNames={wallNames} labels={labels} legend={false} openId={openPieceId} onOpen={setOpenPieceId} /> : <p className="synthetic">{t('wallpaperUi.noSpecialPieces')}</p>}<p className="synthetic">{t('wallpaperUi.diagramLegend')}</p><p className="synthetic">{t('wallpaperUi.hatchLegend')}</p></section>
   </div>;

@@ -66,6 +66,7 @@ const setup = async (page, language) => {
   };
   await page.goto('/tile-layout');
   await expect(page.locator('#language-select')).toHaveValue(language);
+  await page.locator('.tile-example-action .btn-text').click();
   return { pending, saves, unexpectedWrites, release };
 };
 
@@ -81,7 +82,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await page.locator('#tile-surface-width').fill('2600');
       await expect(calculate).toBeEnabled();
       await state.release(0);
-      await expect(page.getByRole('heading', { name: locale.tileUi.pickLayout, exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: locale.tileResultUi.title, exact: true })).toHaveCount(0);
       await expect(page.getByRole('button', { name: locale.ui.nameAndSave, exact: true })).toHaveCount(0);
       await expect(page.locator('.plan-step-btn').nth(1)).toBeDisabled();
       await expect(page.locator('.plan-step-btn').nth(2)).toBeDisabled();
@@ -116,7 +117,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
           await expect(page.getByText('Current layout', { exact: true })).toBeVisible();
           await expect(page.getByText('Outdated layout', { exact: true })).toHaveCount(0);
           await expect(page.getByTestId('api-error')).toHaveCount(0);
-          await expect(page.locator('.tile-diagram-heading')).toContainText('2\u00a0600');
+          await expect(page.locator('.tile-result-paper-head')).toContainText('2\u00a0600');
           await page.getByRole('button', { name: locale.ui.nameAndSave, exact: true }).click();
           await page.locator('#tile-plan-name').fill('Current layout');
           await page.locator('form').evaluate((form) => form.requestSubmit());

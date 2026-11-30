@@ -1,5 +1,260 @@
 [
  {
+  "name": "sheets: mixed purchasing preserves formats, prices and null dimensions",
+  "steps": [
+   {
+    "request": "POST /sheet-projects/",
+    "status": 200,
+    "body": {
+     "algorithm": null,
+     "allow_rotation": true,
+     "created_at": "<time>",
+     "cutlist_image": null,
+     "has_svg_image": false,
+     "id": "<id:1>",
+     "kerf_width": 3.0,
+     "material_type": "",
+     "name": "Synthetic mixed stock",
+     "optimization_result": null,
+     "parts_data": [],
+     "pricing": null,
+     "product": null,
+     "project_group_id": null,
+     "sheet_height": null,
+     "sheet_thickness": 18.0,
+     "sheet_width": null,
+     "stock_options": {
+      "available_sheet_formats": [
+       {
+        "height": 2500.0,
+        "id": "large",
+        "price_per_sheet": 500.0,
+        "width": 1200.0
+       },
+       {
+        "height": 1200.0,
+        "id": "small",
+        "price_per_sheet": 350.0,
+        "width": 1000.0
+       }
+      ],
+      "optimization_goal": "cost",
+      "pricing": {
+       "currency": "SEK",
+       "prices_include_vat": true,
+       "vat_rate": 25.0
+      }
+     },
+     "updated_at": "<time>"
+    }
+   },
+   {
+    "request": "GET /sheet-projects/{{mixed.id}}",
+    "status": 200,
+    "body": {
+     "algorithm": null,
+     "allow_rotation": true,
+     "created_at": "<time>",
+     "cutlist_image": null,
+     "has_svg_image": false,
+     "id": "<id:1>",
+     "kerf_width": 3.0,
+     "material_type": "",
+     "name": "Synthetic mixed stock",
+     "optimization_result": null,
+     "parts_data": [],
+     "pricing": null,
+     "product": null,
+     "project_group_id": null,
+     "sheet_height": null,
+     "sheet_thickness": 18.0,
+     "sheet_width": null,
+     "stock_options": {
+      "available_sheet_formats": [
+       {
+        "height": 2500.0,
+        "id": "large",
+        "price_per_sheet": 500.0,
+        "width": 1200.0
+       },
+       {
+        "height": 1200.0,
+        "id": "small",
+        "price_per_sheet": 350.0,
+        "width": 1000.0
+       }
+      ],
+      "optimization_goal": "cost",
+      "pricing": {
+       "currency": "SEK",
+       "prices_include_vat": true,
+       "vat_rate": 25.0
+      }
+     },
+     "updated_at": "<time>"
+    }
+   },
+   {
+    "request": "PUT /sheet-projects/{{mixed.id}}",
+    "status": 200,
+    "body": {
+     "algorithm": null,
+     "allow_rotation": true,
+     "created_at": "<time>",
+     "cutlist_image": null,
+     "has_svg_image": false,
+     "id": "<id:1>",
+     "kerf_width": 3.0,
+     "material_type": "",
+     "name": "Renamed mixed stock",
+     "optimization_result": null,
+     "parts_data": [],
+     "pricing": null,
+     "product": null,
+     "project_group_id": null,
+     "sheet_height": null,
+     "sheet_thickness": 18.0,
+     "sheet_width": null,
+     "stock_options": {
+      "available_sheet_formats": [
+       {
+        "height": 2500.0,
+        "id": "large",
+        "price_per_sheet": 500.0,
+        "width": 1200.0
+       },
+       {
+        "height": 1200.0,
+        "id": "small",
+        "price_per_sheet": 350.0,
+        "width": 1000.0
+       }
+      ],
+      "optimization_goal": "cost",
+      "pricing": {
+       "currency": "SEK",
+       "prices_include_vat": true,
+       "vat_rate": 25.0
+      }
+     },
+     "updated_at": "<time>"
+    }
+   },
+   {
+    "request": "GET /sheet-projects/",
+    "status": 200,
+    "body": [
+     {
+      "algorithm": null,
+      "allow_rotation": true,
+      "created_at": "<time>",
+      "cutlist_image": null,
+      "has_svg_image": false,
+      "id": "<id:1>",
+      "kerf_width": 3.0,
+      "material_type": "",
+      "name": "Renamed mixed stock",
+      "optimization_result": null,
+      "parts_data": [],
+      "pricing": null,
+      "product": null,
+      "project_group_id": null,
+      "sheet_height": null,
+      "sheet_thickness": 18.0,
+      "sheet_width": null,
+      "stock_options": {
+       "available_sheet_formats": [
+        {
+         "height": 2500.0,
+         "id": "large",
+         "price_per_sheet": 500.0,
+         "width": 1200.0
+        },
+        {
+         "height": 1200.0,
+         "id": "small",
+         "price_per_sheet": 350.0,
+         "width": 1000.0
+        }
+       ],
+       "optimization_goal": "cost",
+       "pricing": {
+        "currency": "SEK",
+        "prices_include_vat": true,
+        "vat_rate": 25.0
+       }
+      },
+      "updated_at": "<time>"
+     }
+    ]
+   },
+   {
+    "request": "PUT /sheet-projects/{{mixed.id}}",
+    "status": 422,
+    "body": {
+     "detail": "Provide both dimensions to replace stock options"
+    }
+   },
+   {
+    "request": "PUT /sheet-projects/{{mixed.id}}",
+    "status": 200,
+    "body": {
+     "algorithm": null,
+     "allow_rotation": true,
+     "created_at": "<time>",
+     "cutlist_image": null,
+     "has_svg_image": false,
+     "id": "<id:1>",
+     "kerf_width": 3.0,
+     "material_type": "",
+     "name": "Renamed mixed stock",
+     "optimization_result": null,
+     "parts_data": [],
+     "pricing": null,
+     "product": null,
+     "project_group_id": null,
+     "sheet_height": 3000.0,
+     "sheet_thickness": 18.0,
+     "sheet_width": 1500.0,
+     "stock_options": null,
+     "updated_at": "<time>"
+    }
+   },
+   {
+    "request": "GET /sheet-projects/{{mixed.id}}",
+    "status": 200,
+    "body": {
+     "algorithm": null,
+     "allow_rotation": true,
+     "created_at": "<time>",
+     "cutlist_image": null,
+     "has_svg_image": false,
+     "id": "<id:1>",
+     "kerf_width": 3.0,
+     "material_type": "",
+     "name": "Renamed mixed stock",
+     "optimization_result": null,
+     "parts_data": [],
+     "pricing": null,
+     "product": null,
+     "project_group_id": null,
+     "sheet_height": 3000.0,
+     "sheet_thickness": 18.0,
+     "sheet_width": 1500.0,
+     "stock_options": null,
+     "updated_at": "<time>"
+    }
+   },
+   {
+    "request": "DELETE /sheet-projects/{{mixed.id}}",
+    "status": 200,
+    "body": {
+     "message": "Sheet project deleted successfully"
+    }
+   }
+  ]
+ },
+ {
   "name": "settings: defaults, partial update, validation",
   "steps": [
    {
@@ -470,6 +725,7 @@
      "sheet_height": 1220.0,
      "sheet_thickness": 0.0,
      "sheet_width": 2440.0,
+     "stock_options": null,
      "updated_at": "<time>"
     }
    },
@@ -871,6 +1127,7 @@
      "product": {
       "catalogue_id": null,
       "country": null,
+      "detail_labels": {},
       "details": {
        "grade": null,
        "profile": null,
@@ -1043,6 +1300,7 @@
       "product": {
        "catalogue_id": null,
        "country": null,
+       "detail_labels": {},
        "details": {
         "grade": null,
         "profile": null,
@@ -1361,6 +1619,7 @@
       "product": {
        "catalogue_id": null,
        "country": null,
+       "detail_labels": {},
        "details": {
         "grade": null,
         "profile": null,
@@ -1435,6 +1694,7 @@
      "product": {
       "catalogue_id": null,
       "country": null,
+      "detail_labels": {},
       "details": {
        "grade": null,
        "profile": null,
@@ -2069,6 +2329,7 @@
      "sheet_height": 1220.0,
      "sheet_thickness": 0.0,
      "sheet_width": 2440.0,
+     "stock_options": null,
      "updated_at": "<time>"
     }
    },
@@ -2101,6 +2362,7 @@
      "product": {
       "catalogue_id": null,
       "country": null,
+      "detail_labels": {},
       "details": {
        "grade": null,
        "profile": null,
@@ -2123,6 +2385,7 @@
      "sheet_height": 1220.0,
      "sheet_thickness": 0.0,
      "sheet_width": 2440.0,
+     "stock_options": null,
      "updated_at": "<time>"
     }
    },
@@ -2155,6 +2418,7 @@
      "sheet_height": 1220.0,
      "sheet_thickness": 0.0,
      "sheet_width": 2440.0,
+     "stock_options": null,
      "updated_at": "<time>"
     }
    },
@@ -2188,6 +2452,7 @@
       "sheet_height": 1220.0,
       "sheet_thickness": 0.0,
       "sheet_width": 2440.0,
+      "stock_options": null,
       "updated_at": "<time>"
      },
      {
@@ -2216,6 +2481,7 @@
       "product": {
        "catalogue_id": null,
        "country": null,
+       "detail_labels": {},
        "details": {
         "grade": null,
         "profile": null,
@@ -2238,6 +2504,7 @@
       "sheet_height": 1220.0,
       "sheet_thickness": 0.0,
       "sheet_width": 2440.0,
+      "stock_options": null,
       "updated_at": "<time>"
      },
      {
@@ -2297,6 +2564,7 @@
       "sheet_height": 1220.0,
       "sheet_thickness": 0.0,
       "sheet_width": 2440.0,
+      "stock_options": null,
       "updated_at": "<time>"
      }
     ]
@@ -2361,6 +2629,7 @@
      "sheet_height": 1220.0,
      "sheet_thickness": 0.0,
      "sheet_width": 2440.0,
+     "stock_options": null,
      "updated_at": "<time>"
     }
    },
@@ -2424,6 +2693,7 @@
      "sheet_height": 1220.0,
      "sheet_thickness": 0.0,
      "sheet_width": 2440.0,
+     "stock_options": null,
      "updated_at": "<time>"
     }
    },
@@ -2456,6 +2726,7 @@
      "sheet_height": 1220.0,
      "sheet_thickness": 0.0,
      "sheet_width": 2440.0,
+     "stock_options": null,
      "updated_at": "<time>"
     }
    },
@@ -2488,6 +2759,7 @@
      "sheet_height": 1220.0,
      "sheet_thickness": 18.0,
      "sheet_width": 2440.0,
+     "stock_options": null,
      "updated_at": "<time>"
     }
    },
@@ -2521,6 +2793,7 @@
       "sheet_height": 1220.0,
       "sheet_thickness": 18.0,
       "sheet_width": 2440.0,
+      "stock_options": null,
       "updated_at": "<time>"
      },
      {
@@ -2549,6 +2822,7 @@
       "sheet_height": 1220.0,
       "sheet_thickness": 0.0,
       "sheet_width": 2440.0,
+      "stock_options": null,
       "updated_at": "<time>"
      },
      {
@@ -2608,6 +2882,7 @@
       "sheet_height": 1220.0,
       "sheet_thickness": 0.0,
       "sheet_width": 2440.0,
+      "stock_options": null,
       "updated_at": "<time>"
      }
     ]
@@ -2698,6 +2973,7 @@
       "sheet_height": 1220.0,
       "sheet_thickness": 18.0,
       "sheet_width": 2440.0,
+      "stock_options": null,
       "updated_at": "<time>"
      },
      {
@@ -2726,6 +3002,7 @@
       "sheet_height": 1220.0,
       "sheet_thickness": 0.0,
       "sheet_width": 2440.0,
+      "stock_options": null,
       "updated_at": "<time>"
      }
     ]

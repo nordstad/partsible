@@ -1,6 +1,6 @@
 ---
 name: Partsible
-description: The self-hosted README — a plain, warm open-source homepage with one amber signal, for a cutting-plan tool that proves itself with a real diagram.
+description: The self-hosted README — warm paper by day, crisp charcoal and vivid orange by night, with aligned structure and restrained interaction.
 colors:
   ground: "#fafaf7"
   ground-2: "#f2efe6"
@@ -14,6 +14,11 @@ colors:
   accent: "#a34f18"
   accent-ink: "#ffffff"
   accent-bg: "#fdf0e4"
+  header: "#fafaf7"
+  header-control: "#f2efe6"
+  interactive-line: "#8a846f"
+  card-hover: "#f2efe6"
+  icon-bg: "#fdf0e4"
   revision: "#cc2200"
   revision-bg: "#fdeeea"
   shop: "#16150f"
@@ -22,22 +27,27 @@ colors:
   builtin: "#3d6a2c"
   builtin-bg: "#eaf2e3"
   done: "#3d6a2c"
-  night-ground: "#17150f"
-  night-ground-2: "#201d15"
-  night-ground-3: "#322d20"
-  night-card: "#201d15"
-  night-ink: "#ece7d8"
-  night-ink-2: "#c7c2ae"
-  night-ink-3: "#8f8b78"
-  night-ink-4: "#4a4738"
-  night-rule-hair: "#322d20"
-  night-accent: "#e0813a"
-  night-accent-ink: "#17150f"
-  night-accent-bg: "#3a2413"
+  night-ground: "#0e1014"
+  night-ground-2: "#171b22"
+  night-ground-3: "#303845"
+  night-card: "#1b2028"
+  night-ink: "#f8fafc"
+  night-ink-2: "#cbd1db"
+  night-ink-3: "#afb9c8"
+  night-ink-4: "#454f5e"
+  night-rule-hair: "#303845"
+  night-accent: "#ff7a18"
+  night-accent-ink: "#0e1014"
+  night-accent-bg: "#42200b"
+  night-header: "#111419"
+  night-header-control: "#222832"
+  night-interactive-line: "#626d7e"
+  night-card-hover: "#222833"
+  night-icon-bg: "#2b323d"
   night-revision: "#ff6b45"
   night-revision-bg: "#2e1410"
-  night-field: "#14120d"
-  night-field-line: "#8f8b78"
+  night-field: "#0b0d11"
+  night-field-line: "#7e8b9e"
   night-builtin: "#9fcb8b"
   night-builtin-bg: "#1c2716"
   night-done: "#9fcb8b"
@@ -50,10 +60,10 @@ typography:
     letterSpacing: "-.03em"
   headline:
     fontFamily: "Archivo, system-ui, sans-serif"
-    fontSize: "34px"
+    fontSize: "40px"
     fontWeight: 800
-    lineHeight: 1.12
-    letterSpacing: "-.015em"
+    lineHeight: 1.08
+    letterSpacing: "-.02em"
   'title':
     fontFamily: "Archivo, system-ui, sans-serif"
     fontSize: "15px"
@@ -142,10 +152,10 @@ components:
     rounded: "{rounded.2xl}"
     padding: "22px"
   hp-card-icon:
-    backgroundColor: "{colors.accent-bg}"
+    backgroundColor: "var(--icon-bg)"
     textColor: "{colors.accent}"
     rounded: "{rounded.md}"
-    size: "42px"
+    size: "44px"
 ---
 
 # Design System: Partsible
@@ -156,15 +166,36 @@ This is the repository's normative interface contract. Current rules below take
 precedence over the historical rationale explicitly identified as such. Obsidian
 holds the review programme and evidence, not a second design system. The product
 UI is an **Operate** surface; Help and saved instructions prioritize **Read**.
-Preserve the existing warm-paper visual identity; remediation is not a restyle.
+Preserve the warm-paper day edition and the approved charcoal night edition.
+
+### Approved Start-Page Baseline — 2026-11-27
+
+The start page is the first page approved in a page-by-page design review.
+Shared header and night-theme tokens apply across the app, but do not imply
+approval of other pages. Continue their review individually, using this page
+as the visual baseline. Decisions and rejected previews are archived in the
+Obsidian Partsible project's `UI/` directory; this file remains normative.
+
+- Prefer crisp charcoal, near-white type and vivid orange over low-separation
+  warm dark surfaces or pale, washed-out brown/peach alternatives.
+- Keep Archivo; strengthen hierarchy through size, weight and contrast rather
+  than replacing the font. Neutral charcoal tiles hold orange tool icons.
+- Treat invisible alignment lines as a design requirement: shared header/body
+  containers and gutters, with an inset header divider.
+- Use subtle, interaction-triggered card motion only; no bounce, glow, idle
+  movement or extra hero animation. Honor reduced-motion preferences.
+- Keep the hero headline and material illustration. Use shorter, larger
+  supporting copy, a slightly smaller desktop illustration and tighter spacing.
+- Retain tool order, destinations, authentication behavior and the day-default
+  preference. No new CTA, tool grouping or model-first reorder was approved.
 
 ### Creative North Star: "The Self-Hosted README"
 
 Partsible reads like a well-made open-source project's own homepage, not a printed
-catalog and not a SaaS pitch deck. The whole product sits on warm, slightly
-grey-cream paper with ink type, rounded cards, and exactly one signal color —
-a warm amber-orange — reserved for the call to action, the one figure that
-matters, and the active state. Where the previous system ("The Trade Catalog")
+catalog and not a SaaS pitch deck. Day uses warm grey-cream paper and ink;
+night uses deep charcoal and near-white type. Rounded cards and one signal
+color — amber by day, vivid orange by night — identify actions and active
+states. Where the previous system ("The Trade Catalog")
 proved itself through print density — ruled tables, folio numbers, a die-cut
 tab rail — this system proves itself through what the tools produce: the
 homepage's hero is one illustration of the materials the tools plan — a
@@ -181,8 +212,8 @@ last of the old catalog's reference-number vocabulary ("4.12A," "Fig. 4.12,"
 "Section 4," the Help contents' "9.01–9.06") wherever it survived under the
 new skin.
 
-The day edition (paper) is the default; the night edition (the same system on
-warm dark stock) re-picks its own ink, accent, and rule values rather than
+The day edition (paper) is the default; the night edition (charcoal) re-picks
+its own ink, accent, and rule values rather than
 inverting the day ones — `useDarkMode` starts at `false`. Every semantic role
 is a CSS custom property in `frontend/src/index.css`, so both editions come
 from one stylesheet.
@@ -227,7 +258,10 @@ requires correcting unsupported inputs before recalculation or a new save.
 - **Consistency across pages:** Reuse the same visual and interaction language
   for equivalent tasks: navigation, actions, fields, validation, loading,
   dialogs, and result summaries. Consistency does not require identical layouts
-  for different tasks.
+  for different tasks. Approved Board components are the baseline for equivalent
+  Sheet and Tile tasks, not inspiration to reinterpret independently. Reuse their
+  shared implementation by default; a task-specific difference needs a documented
+  reason. Page-by-page review does not waive these already-approved shared rules.
 - **Task-first UX:** Make the next action, current state, and error recovery
   clear. Prioritize laptop and desktop workflows, followed by tablets. Mobile
   must look good and work, but must not dictate the main workflow.
@@ -249,7 +283,8 @@ one red for correction.
 
 ### Primary
 
-- **Signal Amber** (`{colors.accent}` `#a34f18`, night `#e0813a`): The one
+- **Signal Amber / Orange** (`{colors.accent}` `#a34f18`, night `#ff7a18`):
+  The one
   color that means "this is the action or the figure that matters." Fills
   primary and order buttons, the "Build" emphasis in the homepage headline,
   the blade that reveals the hero illustration, icon chips on the homepage
@@ -257,8 +292,9 @@ one red for correction.
   focus rings, `::selection`, and the current nav link's underline. Darkened
   from an earlier, brighter `#c1631f` after a contrast audit found white
   button text failed WCAG AA (4.1:1) against it; `#a34f18` clears 4.5:1+ with
-  white text in both editions.
-- **Press Ink** (`{colors.ink}` `#16150f`, night `#ece7d8`): All type, all
+  white text in the day edition. Night uses dark `--accent-ink` on orange,
+  not white text.
+- **Press Ink** (`{colors.ink}` `#16150f`, night `#f8fafc`): All type, all
   rules. In the night edition ink becomes the near-white type color and the
   ground becomes near-black.
 
@@ -278,22 +314,31 @@ one red for correction.
   disabled surfaces.
 - **Grey Board** (`{colors.ground-3}` `#e9e6da`): Disabled controls, the
   off state of the day/night switch.
-- **Card** (`{colors.card}` `#ffffff`, night `#201d15`): The raised-surface
+- **Card** (`{colors.card}` `#ffffff`, night `#1b2028`): The raised-surface
   color for cards, sheets, and plates — one step brighter than the page in
   both editions, so a card visibly separates from the ground behind it.
 - **Secondary Ink** (`{colors.ink-2}` `#5c594c`): Running prose, captions.
-- **Caption Ink** (`{colors.ink-3}` `#6f6a55`, night `#8f8b78`): Uppercase
+- **Caption Ink** (`{colors.ink-3}` `#6f6a55`, night `#afb9c8`): Uppercase
   labels, muted captions, table headers. Darkened from `#8b8776` after the
   same contrast audit found it fell to 3.4–3.6:1 on paper and card — it now
   clears 4.5:1+ on both.
-- **Hairline** (`{colors.rule-hair}` `#e9e6da`, night `#322d20`): Decorative
+- **Hairline** (`{colors.rule-hair}` `#e9e6da`, night `#303845`): Decorative
   card/table separators. Functional control boundaries use `--field-line`;
   active, focus and error boundaries use their semantic state tokens.
+- **Interactive boundary** (`--interactive-line`, day `--field-line`, night
+  `#626d7e`): Homepage card boundaries and the inset header/footer dividers.
+  Do not strengthen every decorative hairline to make interactive cards clearer.
+- **Icon tile** (`--icon-bg`, day `--accent-bg`, night `#2b323d`): Neutral
+  dark icon backgrounds, not the brown `--accent-bg` reserved for orange tints.
+- **Header** (`--header`, day `--ground`, night `#111419`): Full-width
+  navigation surface. Links use `--ink`, never muted `--ink-2`; the approved
+  dark pairing measures approximately 17.6:1.
 
 ### Color Rules
 
 **The Accent Has Meaning Rule.** Amber identifies the primary next action,
-active location/selection, keyboard focus, or a consequential figure. Those
+active location/selection, keyboard focus, a consequential figure, or the
+explicitly approved header wordmark. Those
 roles may coexist; do not suppress focus or selected state to meet an arbitrary
 one-element quota. Decorative accents and equally prominent competing primary
 actions are not allowed. Revision red signals errors; existing green `--done`
@@ -321,16 +366,18 @@ uppercase label read as a label, not as a second brand voice.
 
 ### Hierarchy
 
-- **Display** (`{typography.display}`): The boards-required figure on a
-  result surface (`.answer-figure`) — the one number an optimizer page exists
-  to produce. Not used on the homepage; the homepage's proof is the diagram
-  itself, not a pulled-out statistic.
+- **Display** (`{typography.display}`): Reserved for result surfaces that
+  explicitly use an answer figure. The approved Board result instead gives
+  boards-to-buy modest emphasis within its shared facts. Not used on the homepage;
+  its proof is the diagram itself, not a pulled-out statistic.
 - **Headline** (`{typography.headline}`): The homepage's single H1
-  (`.hp-h1`), 34px, dropping to 28px under 900px.
+  (`.hp-h1`), 40px, dropping to 29px at 900px and below.
 - **Title** (`{typography.title}`): Section titles (`.section-title`) and
-  homepage card titles (`.hp-card h2` at 16.5px) — both sit directly under
+  homepage card titles (`.hp-card h2` at 19px/700) — both sit directly under
   the page's one H1, so card titles are real `<h2>`s, never a skipped level.
 - **Body** (`{typography.body}`): Base 14px at 1.45 line-height.
+  Homepage card descriptions use 14px/1.55; its short hero lede uses 17px/1.6
+  (16px at 900px and below), capped at 43ch.
 - **Data** (`{typography.data}`): Table figures, right-aligned, tabular.
 - **Label** (`{typography.label}`): Archivo Narrow, uppercase, 11px,
   `.1em` tracking — job-block terms, form labels, table headers.
@@ -354,9 +401,12 @@ exceptions must remain readable; do not introduce arbitrary new sizes.
 
 ## Layout
 
-A single centered column, `max-width: 1080px`, replacing the old two-column
-catalog-plus-trim-edge frame entirely. Content padding is 24px at desk width,
-16px on a phone (`.cat-body`).
+A single centered column, `--content-max: 1080px`, replacing the old two-column
+catalog-plus-trim-edge frame entirely. Header and body share `--page-gutter`:
+24px above 767px and 16px at 767px and below. The logo, hero, card edges and
+footer align at the left; the last header control, cards and footer align at
+the right. Keep the header background full-width but inset its bottom divider
+to these content edges. Do not add visible grid guides to production.
 
 The homepage's lead spread (`.hp-top`) is a named CSS Grid whose areas
 **reorder by breakpoint**, not just reflow: desktop pairs the hero text with
@@ -366,23 +416,123 @@ lands right after a short headline instead of being pushed off-screen by the
 diagram. This reorder was added specifically because the first version buried
 the cards below the fold on a phone.
 
+Desktop hero columns share the cards' 16px gap. The illustration uses 92% of
+its column, aligned right and vertically centered against the text block;
+below 900px it is centered at up to 480px, still after the cards. Desktop
+row gaps are 24px, narrow-layout gaps 20px. Keep the existing headline;
+descriptions on the cards carry the detailed capability list, not the hero.
+
 Planners are **stepped**, not an inputs-and-answer spread: enter requirements,
 read the result, save it. The `.plan-steps` rail renders only the current step.
-Simple upload and save forms retain a 620px measure; diagrams use the full
-1080px content width. Board, sheet and tile entry share the same `.is-form`
-620px measure, with their sections stacked in reading order at every width.
-Do not add per-planner desktop columns: user review rejected the uneven
-two-column composition, which left empty space without removing scrolling.
-Individual related fields may still share a row within a section.
-Model batch settings are a separate comparison task: `.is-model-settings`
-uses the wider measure at 1000px and above, with two columns of independent
-cutlists, not a widened upload field. Below that breakpoint the same DOM returns
-to one column. Inputs stay compact, not stretched to fill space.
+**The Full-Width Planning Workspace Rule.** Planner input workspaces use the
+full shared content width, aligned with the header/body grid. This applies to
+Board, Sheet, Tile and the Model upload/Cutlists steps; a narrow stack is not
+an intentional Tile or Model exception.
+Keep individual measurements compact and related fields grouped, rather than
+stretching controls to fill a card. Arrange sections for the task: full-width
+stacked sections or meaningful columns, not identical topology for every planner.
+Save forms retain a 620px measure; this rule does not widen them or redesign
+saved documents. Diagrams use the full 1080px content container.
+Sheet entry uses the approved full-width, stacked material-and-sizes layout,
+not Board's one-dimensional workbench. One optional material identity and actual
+thickness apply to every offered sheet size. Its optional species, grade and
+finish disclosure contains labelled fields, not explanatory or source prose.
+Width × height rows lead; thickness, kerf and consequential grain/rotation
+guidance stay visible below them. Add standard size sits beside Add sheet size
+below the rows, disables duplicates, and is absent without catalogue formats.
+Prices and optimisation share a disclosure. Lowest cost stays selectable when
+prices are incomplete, with recovery to the first missing positive price.
+Material/specification changes retire results, retain sizes and the chosen goal,
+and clear inherited prices. Unspecified material must never become plywood.
+Sheet part names receive a full labelled row on mobile. Sheet results show
+actual per-sheet sizes, grouped purchases and only complete purchase totals;
+saved summaries, print and shopping retain those distinctions without adopting
+a new saved-document visual design. The shared planning-readiness component
+keeps incomplete attempts actionable and focuses the first correction.
+Tile Surface/input uses full-width stacked sections, disclosures and planning
+readiness, not Board's parts/stock columns. Group each width/height pair in a
+compact two-column grid; surface, tile and joint/perimeter measurements remain
+paired on phones.
+New Tile surface and tile width/height fields start empty. The Surface step
+summary prompts for input until complete; never format missing measurements as
+a string of dashes, units or partial geometry. Sample geometry is never an
+implicit default or placeholder: the quiet **Try an example** action
+explicitly fills a 2400 × 1200 mm surface and 300 × 600 mm tiles. Its associated
+information tip explains the sample and that openings, material, prices and
+other settings stay unchanged. Loading the example retires completed/pending
+layouts like any geometry edit; it does not calculate or save. Retain editable
+setup defaults (including 10 mm thickness, joint and perimeter gap), required
+cues, and the existing saved-input load behavior.
+Material gets a full-width phone row, followed by compact thickness. Keep physical
+gaps, bond, conditional running-row offset and rotation permission visible, with
+directional-face guidance beside rotation. Section titles use the same 17px
+hierarchy and shared Board status badges as the approved planners. Group optional
+tile price in its own disclosure with currency/VAT context; preserve prices when
+closed.
+The existing edge-width/breakage/candidate/reuse disclosure stays tile-specific;
+its controls use shared required/optional labels, units and field-linked errors.
+Use shared `PlanningReadiness` for an operable Calculate layout action (disabled
+only while calculating). Validate current inputs without debounce; incomplete
+attempts reveal errors, open the necessary disclosure and focus the first
+correction without calling the solver. Pristine missing fields remain neutral.
+Calculation failures retain the draft and focus the error heading for retry.
+Input parity is bounded to input and the calculation handoff. Tile results follow
+the approved result rules below; Save, saved documents and stored diagrams retain
+their existing behavior/presentation.
+Board entry uses the approved **Workbench** exception: a full-width material
+strip, then required parts beside a 340px stock column with a 24px gap.
+This uses the shared 1032px inner grid, not results alongside unfinished inputs.
+Below 981px the columns stack in DOM/focus order: material, parts, stock,
+pricing, submit. Product search and the top-labelled product catalogue
+align; thickness, width and kerf remain compact and visible.
+At 640px and below, each part's optional name has its own labelled row.
+Start with one blank editable part and retain the example shortcut.
+All board prices and the optimisation strategy share one disclosure; stock
+lengths and kerf never collapse. Do not use independent scrolling input panes.
+Board readiness uses the approved **B — Actionable planning bar**: a non-sticky
+footer groups missing-input links with the consistently named planning action.
+The action stays operable except while calculating; an incomplete attempt shows
+inline errors and focuses the first required correction in form order, without
+calling the solver. Do not add a second progress wizard or confirmation steps.
+Missing sections have readable amber labels; completed profile/parts use green
+filled-in labels. Stock has a neutral count, not a check implying verification.
+Lowest-cost strategy remains selectable before prices are complete. When selected,
+show one concise missing-price message and action that opens/focuses pricing.
+Require positive finite prices for every valid stock length before a cost run;
+keep the chosen strategy when stock/prices change, with no silent fallback.
+Keep “Limits and help” out of the Board form. Its reference information belongs
+in Help and the board-cutting guide, not another disclosure or replacement card.
+Model batch settings are a separate comparison task: `.model-settings-grid`
+uses two columns of independent cutlists at 1000px and above, within the
+full shared content width. Model upload uses that same width. Below that
+breakpoint the same DOM returns to one column. Inputs stay compact, not stretched
+to fill space.
 Optional board pricing/strategy uses `Disclosure`; stock and kerf never collapse.
+
+**Approved Model batch flow — 2026-11-29:** use **Model → Cutlists → Plans →
+Save**. Cutlists owns selection, material, stock, kerf, disclosed optional prices
+and visible sheet rotation/grain guidance. The schematic lineup starts collapsed.
+Calculate without persistence; Plans reviews one selected result at a time through
+the shared Board/Sheet inspection, purchase, pricing and export patterns.
+Source-reference tables retain names, CAD IDs and assembly paths alongside
+dimensions and quantities. Fresh model artwork includes a source key; never
+invent a specific source identity for ambiguous equal-length board cuts.
+Do not regenerate historical saved artwork.
+
+Save follows the shared form, loading/retry, focus and completion patterns.
+Create new plans by default, even when size matches. Replacing requires an
+explicit target for each plan and confirmation naming the existing work.
+Changing project clears those choices. A failed historical-plan lookup blocks
+saving until retry succeeds. While saving, lock batch navigation and inputs;
+after a partial save retain successful IDs and the created project, lock
+successful rows, and retry only failed writes without recalculation. Source
+edits retire calculated/saved status; late extraction, calculation, lookup or
+save completions must not revive an obsolete view. Plan-alone handoff retains
+source metadata, stock, kerf and sheet rotation.
 
 The global menu is always sticky at the viewport top. The step rail starts in
 normal document flow and sticks beneath the menu only when scrolling reaches
-it. Its offset follows the menu's measured height, including wrapped mobile
+it. Its offset follows the menu's measured height, including expanded mobile
 navigation and locale changes; never pin both surfaces at `top: 0`. Focus and
 anchor destinations account for both sticky surfaces so headings remain visible.
 
@@ -446,10 +596,10 @@ and focus treatments below are deliberately quiet:
 ### Shadow Vocabulary
 
 - **Card rest** (`box-shadow: 0 1px 2px rgba(22,21,15,.05)`): Every `.card`,
-  `.hp-card` at rest — barely perceptible, just enough to read as "paper
+  except `.hp-card`, which has no added shadow — just enough to read as "paper
   lifted a hair off the page."
-- **Card hover** (`box-shadow: 0 6px 16px -10px rgba(22,21,15,.18)`): The
-  homepage launcher cards on hover, paired with the border turning amber.
+- **Homepage hover:** A crisp boundary and surface change, not a shadow or glow.
+  Motion details are in Cards / Containers below.
 - **Recessed field** (`box-shadow: inset 0 2px 3px rgba(0,0,0,.07)`): every
   `.form-input` and `.form-select`. The one inward shadow: it makes a field read
   as something to fill in rather than something to press.
@@ -470,8 +620,8 @@ glass, glow, or a gradient wash.
 Rounded is the real form language now: `4px` (checkboxes) → `6px` (plate
 bars, `.cell-in-plan`) → `8–10px` (buttons, inputs) → `12px` (`.job-block`,
 `.btn-order`, cut-diagram frame) → `16px` (cards, `.answer-field`, the
-inserted sheet) → `9999px` (the day/night
-switch, radio dots). This is a full reversal of the previous system's
+inserted sheet) → `9999px` (radio dots). The header theme control uses an 8px
+radius, not an accent-filled pill. This is a full reversal of the previous system's
 zero-radius rule; Tailwind's `borderRadius` scale now resolves to real
 values rather than clamping every step to 0.
 
@@ -510,34 +660,78 @@ its secondary actions are solid ink (`.btn-primary`), and anything lesser is a
 hollow and recessed. Every step of every planner follows this rule. The
 back button at the foot of a step is a `.btn-text` link with an arrow, so the
 amber primary is the only strong thing in the foot. The save step is a "Plan
-details" `SectionCard` (`SavePlanCard`, wallpaper inline): plan name and project
+details" `SectionCard` (`SavePlanCard`): plan name and project
 use shared `FormField`s with no placeholder. Plan name and project choice are
 required. New-project name is optional: its associated visible hint names the
 blank/whitespace fallback (plan/model name, otherwise localized "My plans").
 The section's completion status must agree with those semantics. Existing
 project choices do not create a new group.
 
+**Approved Board save — 2026-11-28:** retain the left-aligned 620px form and
+deliberate whitespace. Use the explicit **Plan name** label, short required-field
+legend, 17px section title and 13px readiness status. Readiness means **Ready to
+save**, not persisted; empty names get actionable amber guidance and attempted
+invalid names get field-linked red feedback/focus. Keep the shared field grammar
+and optional new-project fallback. Explain create-on-save once beside that field;
+the first-project default remains localized **My plans**.
+
+Use the stable **Save plan** primary, or **Update plan** with the existing
+overwrite confirmation. Loading/unavailable projects are not a known-empty
+library: disable destination-dependent saving and offer an adjacent retry,
+returning focus to the recovered selector. Pending Board saves lock save fields
+and step navigation, guard duplicate submissions including Enter, and announce
+progress outside the busy fieldset. Leaving retires completion handling and
+prevents an unsent plan write after project creation; already-sent writes cannot
+be cancelled. Failures retain entered values and any created project, show
+recovery near Save and focus its error heading.
+
+Completion focuses/announces the success heading, shows the saved name and
+project without another panel, and leads with **Open plan** using the returned ID.
+Projects and start-another remain quiet secondary links. Do not offer **Move to
+another project** here; moving remains in project management. On phones the
+full-width primary precedes the back link; no sticky footer, repeated result
+summary or extra completion dialog. **Approved Sheet save parity — 2026-11-29:**
+the same save layout, readiness, pending/error recovery and completion rules
+apply to Sheet's live planner. Its back link says **Back to the plan**, matching
+the middle step. Preserve actual sheet formats, material details, per-format
+prices and existing save/load semantics; this does not redesign saved documents
+or change stored diagrams. Shared components retain other planners' existing
+presentation. **Approved Tile save parity — 2026-11-29:** the same form,
+readiness, project loading/retry, pending safeguards, focused error recovery and
+completion rules also apply to Tile. Its back link remains **Back to the layout**.
+Preserve the selected candidate, physical inputs, pricing and stored diagram
+bytes; saved-document presentation and solver behaviour are unchanged.
+
 Equivalent persistence actions use **Save** for the step, **Name and save** for
 entering the save form, **Save this plan** for its heading, and **Save plan**,
 **Save to [project]** or **Update plan** for the actual operation. "Keep" is
 ordinary explanatory prose, not a competing action name. Model batch planning
-may say **Plan and save** because that operation also calculates. Help uses
-the same action vocabulary.
+uses **Calculate plans** separately from **Name and save** and **Save plans**.
+Help uses the same action vocabulary.
 
 ### Cards / Containers
 
 `.card`, `.card-modern`, and `.glass-card` are now genuinely one thing: a
 card surface (`--card` background, 1px hairline, 16px radius, the quiet
-rest shadow) — no longer flattened shims. `.hp-card` is the same recipe at
-14px radius with an icon chip (`--accent-bg` fill, `--accent` icon, 10px
-radius, 42px square).
+rest shadow) — no longer flattened shims. The approved `.hp-card` exception
+uses a 12px radius, `--interactive-line` border, no added shadow, 24px padding
+and 18px internal gaps (20px/14px at 640px and below). Its icon tile is
+44px square with a 10px radius, `--icon-bg` fill and `--accent` symbol.
+
+**Card motion:** Fine pointers with hover support get a 3px lift, a 4px forward
+arrow movement, an orange boundary and a subtle `--card-hover` surface.
+Entry is 220ms, return 160ms, using `cubic-bezier(.16,1,.3,1)` for transforms.
+Press feedback is `scale(.995)` with no lift, 90ms. Never move layout, bounce,
+glow, or add idle motion. Keyboard focus uses a 3px orange outline with 4px
+offset; it does not require hover. Reduced motion disables transitions and
+transforms, retaining instantaneous state colors and focus indicators.
 
 ### Inputs / Fields
 
 - **Style:** `--field` fill (a hair off the card in day, darker than the card
   at night, so a field reads as sunk in), a solid 1.5px `--field-line` edge,
   8px radius, 40px minimum height, the recessed inset shadow. The edge clears
-  3:1 against the card in both editions (3.7:1 day, 4.9:1 night): the earlier
+  3:1 against the card in both editions: the earlier
   hairline edge was too faint to tell a field from text in the night edition.
 - **Dropdown (`.form-select`):** The same field with a divided chevron block on
   the right, so it reads as "choose" rather than "type". Things you fill in
@@ -620,6 +814,22 @@ Cards do not clip their content, so an ⓘ near the top can open over the edge.
 The disabled primary at the foot of the step repeats the first blocker and
 links to it ("Fill in Wall width on Wall D to create the plan. Go to Wall D").
 
+**Shared planner-input status badges (Board baseline).** Board, Sheet and Tile
+input forms use `planner-input` and shared `SectionStatus`; do not replace them
+with route-specific text or badge styling. Use the approved Archivo 600,
+12px/1.45 type, 6px radius, 1px outline and 6px × 10px inset for every state:
+amber-tinted missing-input guidance, green-tinted completion, neutral outlined
+counts without a checkmark, and revision-red errors. Counts describe available
+stock, not verification or completion. `SectionStatus neutral` renders both
+Board's lengths count and Sheet's entered-size count. Sheet says **1 sheet size
+entered** / **2 sheet sizes entered**, not "available": it counts entered rows,
+not supplier availability or the quantity to buy. Labels remain localized
+and task-specific; long labels wrap on phones with no clipped text.
+The shared amber attention tokens are `--planner-attention`, `-bg` and `-line`:
+day `#755015` / `#fff4d9` / `#a5813d`, night
+`#f4c36c` / `#332a1b` / `#806535`. These preserve the approved Board palette.
+This input-only presentation does not restyle Save or saved-document statuses.
+
 Optional work uses a disclosure with a current-setting summary (board cutting's
 "Prices & cost optimisation · No prices · Least waste"), or an optional card
 where the task needs persistent context. A card's title is the section's
@@ -631,6 +841,70 @@ A page-wide setting is shown once, not inside each card: the 3D model page's
 catalogue choice sits above the cutlist cards (`CatalogueChoice`, with
 `showCatalogue={false}` on each `ProductPicker`).
 
+**Approved Wallpaper flow — 2026-11-29.** Keep the five-step workflow and use
+the full shared workspace for Wallpaper, Room, Plan and Review. Save retains
+the shared 620px form, readiness, project-load retry, pending guards, overwrite
+confirmation and Open plan completion. Start new walls with empty dimensions;
+offer the four-wall example explicitly without changing roll settings or saving.
+Returning from Sloped to Rectangle normalizes hidden heights and lower edges;
+loading historical records does not. Validate complete numeric prices and reserve
+percentages, and keep incomplete Create plan actionable with field-linked focus.
+The room editor precedes its context overview in reading and keyboard order.
+On phones the five-step rail scrolls locally and reveals the selected step.
+
+Plan leads with purchase facts, a visible Hanging strategy section, then the
+selected wall. Show Recommended, Balanced ends, Full-width left and Full-width
+right as named choices, with the selected layout's rolls, narrowest strip and
+lengthwise cuts. Recalculation keeps the selected wall and comparison state,
+locks conflicting actions and commits the strategy only with a successful result.
+Failure retains the previous strategy and result. Custom first widths are not
+misrepresented as a named strategy.
+
+Room overview, advanced first-strip-width comparison and calculation details
+are optional disclosures. Advanced rows explain roll/cut differences relative to
+the selected layout in sentence case, show all calculated candidates, and flag
+widths below the recommended minimum even when technically feasible. Unsafe
+alternatives say Use with warning; do not disguise them as equivalent safe choices.
+One purchase table
+retains cents and currency. Live Plan and Review offer Enlarge and PNG from the
+original wall geometry; inspection IDs are unique and exports retain the current
+theme and font. Review keeps the shared document facts and piece drawings, while
+its live-only controls do not change saved documents or stored diagrams.
+
+Room overviews fit their SVG canvas to the room's proportions rather than
+letterboxing a square room inside a wide thumbnail. Keep the saved-plan overview
+up to 400px wide and the printable overview 140mm wide, with readable wall names
+and dimensions. Display scaling must not change room measurements or stored data.
+
+Wall elevations always retain a short ID for every strip. Keep IDs within strips
+when they fit; narrow strips get individual leader labels, never a global removal
+of labels. Pack dense callouts into separate rows above the width dimension.
+The key is an ordered, column-labelled reference of finished widths and heights
+or constituent pieces, without repeating an identical strip ID in its own row.
+Screen selection, hover and keyboard focus link the strip and key row; print and
+PNG retain all IDs and leaders without relying on those interactions. Numbering
+describes left-to-right position, not a prescribed hanging start. On phones the
+drawing scrolls locally at a readable scale, with a visible scroll hint; the key
+fits the viewport. Shared rendering may improve existing saved plans, but their
+stored geometry, IDs and original diagrams are never rewritten.
+
+Place strip and piece IDs only in clear paper areas, checking the wall outline,
+openings and available height as well as width. Thin bands and crowded regions
+use packed leader labels above or below the drawing. Do not overlay explanatory
+paragraphs or piece-height captions on the wall. Openings use compact O1/O2
+references; names, dimensions and explicit-mm offsets sit in a wrapped detail
+key below the drawing. Include that key in the SVG so PNG and print retain it.
+Clearances apply to both themes, sloped walls and long user-entered names; never
+solve a collision by shrinking critical labels or changing physical geometry.
+
+Recommended wallpaper starts remain the default: full-width first when suitable,
+with explanations for narrower alternatives. Explicit full-width-left/right
+choices apply to connected runs, as viewed facing the walls; the rightmost full
+strip includes any corner overlap. Explain balanced cut strips in plain language.
+Retain explicit choices and show narrow-edge/corner warnings rather than silently
+substituting a balanced start. Comparisons may override a chosen style, and saved
+plans retain their recorded choice.
+
 **Repeated cards (wallpaper walls).** A list of like things — the walls of a
 room — is one card each, with a letter badge, the name, a one-line summary
 ("2400 × 2400 mm · 1 opening") and the status. Only one is open at a time;
@@ -639,7 +913,7 @@ The open card gets the amber outline as the active state. A relation between
 two neighbours (a corner) sits between their cards as a one-line
 `.corner-link` that opens on "Change", and opens itself when it needs a
 decision. Settings that belong to the whole list (closed room, corner overlap)
-get their own card after the list. On wide screens a `.room-nav` panel beside
+get a disclosure after the list. On wide screens a `.room-nav` panel beside
 the cards lists every card's status and jumps to it; on a phone it is not
 shown, because the closed cards are already the overview.
 
@@ -687,13 +961,81 @@ aggregates raw stock to buy.
 Board diagram cells prioritise the cut length, with a part name only when it
 also fits. A cut schedule is included in the image only when a piece is too
 narrow to label. The live diagram downloads as PNG. The live "What to buy"
-table uses the available width and keeps stock dimensions separate from length.
-The board result summary uses one consistent label-and-value style, and shows
-the stock profile only once when it is already present in the product name.
-Do not repeat a comparison/answer metric as a second dashboard. Tile candidate
-cards own purchase-with-allowance, utilization and distinct-size comparison;
-the selected detail table adds needed-before-allowance, cut/reuse counts and
-edge/sliver constraints. The sheet answer pairs its count with **Sheets to buy**
+table uses the available width; material and profile are identified once above
+the result, not repeated on every purchase row.
+
+**Approved Board result — 2026-11-28:** five solver facts → cutting diagram →
+one purchase/cost section → existing save navigation. Keep the summary's shared
+label/value language; boards to buy gets modest emphasis (26px versus 20px),
+not a giant hero metric. Phone facts use aligned label/value rows at 24px/16px;
+result section titles use 17px, supporting fact labels 13px and table headers
+12px. These are intentional result-specific roles, not a new global type ramp.
+The diagram
+has one toolbar with matching solid-secondary enlarge and PNG actions, and one
+factual caption instead of repeated scale/click instructions. The complete
+diagram fits the phone width; do not crop or force panning in the default view.
+Intrinsic-size panning belongs in enlargement.
+
+Prices add columns and one currency-qualified total to the same purchase table.
+Add/change prices returns to the existing input-pricing disclosure and focuses
+the correction there. Optional cost details retain offcut value, cost per useful
+metre, strategy and before/now comparison; never add another shopping table or
+repeat the total as another dashboard. Keep prices/currency readable at 320px.
+
+The optional **Show cuts as text** disclosure contains board-by-board lengths
+in order and full named source rows where present. Names never replace lengths,
+shrink to fit or overflow cells. The solver returns lengths, not source-row IDs:
+ambiguous equal-length source names stay in the text list rather than being
+assigned arbitrarily to diagram pieces. A name below a length uses regular
+Archivo; the length stays bold. New diagrams use tighter outer margins, grouped
+numbers, lowercase mm, measured offcuts above each board's right end, and red
+kerf-centre hairline annotations. Separate the offcut label for very short stock
+when the headers cannot share a line. These annotations do not change physical
+kerf or placement. Preserve the same scale, muted part colours and offcut hatch.
+Tiny unlabelled cuts retain a wrapped standalone SVG schedule. Live, enlarged
+and PNG images share localized semantic labels and embedded self-hosted Archivo
+400/700 faces; user names are never translated. Existing saved image bytes and
+saved-document/save-form layouts are not migrated or redesigned.
+
+**Approved Tile result — 2026-11-29:** use the Board/Sheet full-width alignment,
+palette, Archivo, restrained facts, 17px section hierarchy and paired
+solid-secondary Enlarge/PNG toolbar. No giant orange purchase figure. Tile's
+five facts are tiles to buy, full pieces, all cut pieces (cut plus notched),
+reused offcuts and **Surface covered**. The solver's efficiency is covered area
+divided by net surface area, not utilization of purchased tiles.
+
+Keep previous/select/next candidate navigation visible. **Compare layouts**
+starts closed on every viewport and exposes ranked rows with thumbnails,
+purchase-with-allowance, narrowest cut, coverage, distinct sizes, slivers and
+opposite-edge differences. Selection does not close comparison. Explicit
+**Recommended** belongs to the solver's recommended index, independently of the
+selected candidate; keep alternative numbers distinct. Diagonal symmetry is
+**Not evaluated**: its scoring zeros must not imply perfect symmetry.
+
+Selected sliver warnings stay visible before the complete, fitted diagram;
+routine notch guidance is neutral. Preserve unfamiliar solver warnings.
+The cut list follows in ordinary page flow, with letters/colours, two-way
+highlighting, original cut templates and Show in cut list focus. No independently
+scrolling diagram/list split or default phone panning. Enlargement inspects the
+original returned asset. PNG exports that same selected original asset locally.
+Notched pieces retain their cut letters wherever a complete label fits on kept
+material outside openings, including in fresh enlarged/exported diagrams.
+Decorative notch hatching must not intercept diagram hover, focus or cut actions.
+Tiny retained areas still use the cut list/templates rather than overlapping text.
+
+Edge details retain separate axis widths or diagonal span, symmetry, sliver and
+opening counts. Disclosed calculation details preserve needed-before-allowance,
+cut/notch breakdown, offsets, rotation, reuse and guard settings. A single
+purchase section shows quantity and the rounded allowance; optional price columns
+add one currency-qualified total and VAT basis. Add/change prices returns to the
+existing Surface pricing disclosure and focuses its field without recalculating.
+Comparison values and purchase quantities serve different tasks; do not add a
+second dashboard. Preserve solver ranking, geometry, save payloads and stored
+diagrams. Live-only cut-list and legend refinements do not restyle saved documents;
+Surface/input and Save remain outside this result redesign.
+
+Do not repeat a comparison/answer metric as a second dashboard.
+The sheet answer pairs its count with **Sheets to buy**
 and shows utilization once in its facts. Repeating a quantity in a stock total
 or physical sheet selector serves a different task and is intentional, not
 another hero.
@@ -724,6 +1066,33 @@ summary list. On phones, its facts form one bordered list with labels on the
 left, values on the right, and hairline row dividers; print keeps its own
 layout. Do not force a common selector: the wallpaper wall picker is
 synchronised to the room drawing while the sheet selector is an image overview.
+
+**Approved Sheet live plan — 2026-11-29:** follow Board's restrained facts →
+diagram → one purchase/cost section → save handoff. Identify material, actual
+thickness and supplied details beneath the title, once rather than on every
+purchase row. Show sheets to buy, purchased area, unused area and utilization;
+do not invent a reusable-offcut or kerf-loss breakdown. Calculation details
+retain the applied objective, packing algorithm, kerf and rotation permission,
+and explain that unused area includes kerf loss.
+
+The diagram toolbar pairs Enlarge with All sheets · PNG. Select physical sheets
+by their actual dimensions and utilization, retaining their part count. Fit the
+complete drawing on phones; intrinsic-size inspection is inside the shared
+dialog. Use warm paper, ink outlines, stable muted part colours, hatched unused
+area and red kerf-centre annotations. Print dimensions before names; rotate a
+label when needed without rotating the physical sheet, and keep tiny pieces in
+a wrapped, standalone dimension/name schedule. Exact placement text retains
+source names, dimensions, coordinates and 90° state before the purchase section.
+
+Live Sheet artwork is generated from returned geometry only, not another solve.
+Inline, enlarged and combined PNG artwork share the same generator and embedded
+self-hosted Archivo 400/700 faces as Board. The combined export uses one scale,
+includes every sheet regardless of selection, and retains the material identity,
+details and actual dimensions. Add/change prices returns to the existing input
+disclosure and focuses a price. Per-format prices remain attached to the actual
+purchased sizes; incomplete purchase prices never produce a total. This bounded
+live-result design does not change backend diagrams, saved-image bytes, saved
+documents, print layouts or persistence behavior.
 
 ### Tile Diagrams and Cut Lists
 
@@ -956,6 +1325,31 @@ their country; obsolete load/mutation successes and failures cannot replace
 current data, close a new country's form, or end its pending state. Already-sent
 mutations may finish in their original country; this is not network cancellation.
 
+**Approved Administration refinement — 2026-11-29:** keep administration a small
+full-width task workspace, not an analytics dashboard. One Administration heading
+and short instance-scoped introduction precede Users / Catalogue navigation.
+Single-user instances retain catalogue management without account controls.
+Users has an unboxed, compact user/active/admin summary, not a metric-card grid.
+Keep one **Manage access** action per user; the inline panel owns role, activation,
+password reset and confirmed deletion. Mark the current account **You** and
+explain its protected actions in text. Successful changes announce the affected
+account. Refresh and mutations retain loaded rows and focus rather than replacing
+the workspace with a spinner; pending actions cannot overlap.
+
+Catalogue uses an aligned country/search/filter toolbar, resolved-country text,
+and one primary **Add product** action. Keep Edit visible; Hide/Restore,
+Delete/Revert and Suggest are secondary **More actions** disclosures using ordinary
+buttons, Escape and outside-focus dismissal. Editors are titled inline sections,
+with compact measurement controls, grouped stock fields and disclosed Sources
+and notes. Focus the editor/correction and return to its trigger on cancellation.
+Retain country ownership, original payloads, validation and destructive
+confirmations. Lite copy must say changes stay in this browser, not an instance.
+
+Below 800px, admin tables become stacked, labelled rows with visible actions,
+not horizontally clipped tables. User plan counts and creation date remain
+available inside Manage access on small screens. Preserve all supported themes
+and locales; avoid charts, decorative statistics and an additional sidebar.
+
 A disabled primary action must state the requirement that blocks it at the point
 of action and provide a direct route to fix it. In board cutting, no required
 parts shows a status beside the Required parts heading and a “Go to required
@@ -966,7 +1360,7 @@ message.
 Correction links in board, sheet, tile, and model batch settings focus the first
 invalid field in DOM order, then an empty required field, never an unrelated
 empty optional field. Their scroll respects reduced motion. Edited invalid tile
-openings expose field-specific feedback while calculation is disabled; untouched
+openings expose field-specific feedback before a calculation attempt; untouched
 empty openings stay neutral. Shared field feedback associates only the faulty
 control with its error and clears that association after correction.
 Committed Lite restores also refresh mounted product-picker suggestions without
@@ -1026,19 +1420,59 @@ warnings use theme-aware semantic colors; enabled catalogue rows are never faded
 through ancestor opacity. Field errors describe only affected controls; related
 opening fields may share one explanation without repeating live alerts.
 
-- **Style:** `.app-nav` — one top bar, wordmark left, plain links center,
-  day/night switch right. The current route's link gets a 2px amber
-  underline; nothing else marks "current."
+- **Style:** `.app-nav` — one sticky full-width surface, wordmark left,
+  16px/600 near-white links in the charcoal edition, account/language and a
+  neutral theme button right. Links and desktop groups have 16px gaps; the
+  wordmark is 22px with a 30px symbol. Account/language controls have a 12px gap.
+  The wordmark text uses `--accent` (night orange `#ff7a18`, day amber
+  `#a34f18`) to distinguish the brand from menu labels; retain the symbol's
+  existing artwork. This user-approved brand use does not license orange prose.
+  Lite's additional, longer catalogue label uses 10px tool-link gaps and 8px
+  desktop group gaps to preserve the same type/control sizes and single row.
+  The current route's link gets a 2px accent underline. Keep its divider
+  inset to the shared page grid, not full viewport width.
+- **Approved single-row refinement (2026-11-27):** The user selected
+  **A — Single row** after rejecting the sparse, forced two-row signed-in
+  implementation. Above 1100px, keep tool links (including Admin) on the
+  branding/control row, at the existing 80px header height. Do not shrink
+  typography or widen the shared container to fit an email address.
+- **Tool-link hover:** Fine pointers reveal a 2px orange underline from left to
+  right and lift only the text 1px. Enter over 180ms and return over 120ms using
+  `cubic-bezier(.16,1,.3,1)`; do not move the hit target, underline or neighboring
+  links. The current-page underline/text remain stationary. Keyboard focus
+  retains its outline and reveals the line without requiring hover. Reduced
+  motion keeps instant underline/focus feedback with no lift or transition.
+  No bounce, glow, idle motion or animation dependency.
+- **Wordmark hover:** The home link's symbol tilts -6° and rises 1px, using
+  the same 180ms entry / 120ms return and easing as tool links. The orange
+  text stays stationary: the user explicitly rejected its rightward movement.
+  Transform only the symbol; the link, alignment grid and neighboring controls
+  never move. Fine-pointer hover only; reduced motion
+  disables all transforms/transitions. Keyboard focus has a 3px accent outline.
 - **Labels match content 1:1.** Each nav link names exactly the tool its
-  matching homepage card names ("STL model," "STEP / CAD" as two separate
-  links) rather than a combined label that hides that there are two
-  different upload targets.
-- **Narrow screens:** Under 1024px, links wrap to their own row under the
-  wordmark row rather than collapsing into a drawer — there is no hamburger in
-  this system. Signed in, the links and account controls do not fit on one
-  row below that width in any language.
-- **Account:** The signed-in email is cut with an ellipsis (full address in its
-  title), so a long address never pushes into the links.
+  matching homepage card names. The model route accepts STL and STEP;
+  do not invent separate upload destinations.
+- **Narrow screens:** At 1100px and below, a labelled 44px menu button
+  discloses tool links in two columns, then account and language controls.
+  Keep logo, theme and menu controls visible when collapsed. The disclosure
+  uses `aria-expanded` and `aria-controls`, not application-menu roles;
+  closed content is removed from keyboard navigation. Escape closes and
+  restores trigger focus. Following a route closes it; crossing the desktop
+  breakpoint resets it and recovers focus if a desktop link becomes hidden.
+  The panel is in document flow, not a modal or floating overlay.
+- **Account:** A 44px account-icon button opens an ordinary disclosure containing
+  the full wrapping email, **My projects** link and **Sign out** button. Its
+  localized accessible name/title includes the email. Closed actions are absent
+  from the tab order; Enter/Space opens it, Tab follows normal link/button order,
+  Escape closes it and returns focus to its trigger. Outside clicks, focus leaving,
+  navigation and crossing the compact breakpoint dismiss it. Escape closes this
+  nearest disclosure before the expanded mobile navigation. Opening/closing the
+  mobile menu also dismisses account actions. The dropdown opens inward from the
+  right on desktop and from the left in the mobile menu; long emails must not
+  widen it. A current dashboard uses the account button's orange boundary.
+  Lite and single-user mode retain a direct, localized **My projects** folder-icon
+  link instead of inventing account actions. Only explicit recovery-status text
+  may move tools to a second desktop row to keep the explanation readable.
 - **Modal header (`.masthead`):** A quieter, separate pattern reused only
   for the Load sheet — plate-paper background, plain title,
   an underlined text "Close" instead of a colored chip.
@@ -1075,9 +1509,9 @@ but make the diagram the single source for the sequence.
 drawing at 895×490) of the
 materials the tools plan: a plywood sheet, oak boards with a hatched
 offcut, a tile grid with its amber start tile, wallpaper strips off a roll,
-and the cutting plan between them. No card, border, or caption; it fills the
-right-hand column so the drawing's edges line up with the tool card below
-it. It is
+and the cutting plan between them. No card, border, or caption; its slightly
+smaller desktop composition is right-aligned in the right-hand grid column.
+It is
 decorative (`aria-hidden`); the headline and tool cards carry the meaning.
 
 **Intentional exception:** this illustration is the only place on the site
@@ -1136,12 +1570,14 @@ as CSS viewport sizes. Homepage footer destinations wrap rather than overflow.
 - **Inserted sheet (`.cat-overlay` / `.cat-sheet`):** A 50%-ink scrim behind
   a rounded, card-colored sheet — this system's modal.
 
-### Day / Night Switch
+### Day / Night Control
 
-A 42×24px pill (`{rounded.full}`) with a 1.5px hairline border; off is
-plate-paper, on is amber, the thumb is card-colored and slides 120ms linear.
-Grows to 52×30px on phones. No icon in the thumb — the position is the
-whole affordance, with `aria-label`/`title` covering the rest.
+A neutral 44×44px button, 8px radius, `--header-control` background and
+`--field-line` border. A drawn sun in night mode offers the day edition;
+a drawn moon in day mode offers the night edition. Its localized accessible
+name/title names that action, and `aria-pressed` reflects whether night is on.
+Keep the existing stored preference and day default. Do not restore the
+solid orange switch: it competed with the navigation and primary actions.
 
 ## Do's and Don'ts
 

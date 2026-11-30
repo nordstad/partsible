@@ -30,5 +30,8 @@ describe('buildWallpaperPlanHtml', () => {
     expect(html).not.toContain('>two<');
     expect(html.match(/class="wp-print-piece"/g)).toHaveLength(1);
     expect(html).not.toContain('Roll 1');
+    expect(html.match(/data-testid="strip-id"/g)).toHaveLength(2);
+    expect(html).toContain('Strip numbers increase from left to right');
+    expect(html).not.toContain('aria-pressed');
   });
 });

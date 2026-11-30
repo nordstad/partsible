@@ -21,6 +21,8 @@ vi.mock('../utils/api', async () => ({
     { id: 'other', email: 'someone@example.com', is_active: true, is_admin: false, project_count: 1, sheet_project_count: 1, created_at: '2026-01-02T00:00:00Z' },
   ]),
   deleteUser: vi.fn().mockResolvedValue({}),
+  toggleUserAdmin: vi.fn().mockResolvedValue({}),
+  toggleUserActive: vi.fn().mockResolvedValue({}),
   resetUserPassword: vi.fn(),
   getAdminCatalogue: vi.fn().mockResolvedValue([]),
   getCatalogue: vi.fn().mockResolvedValue({ data: { country: null, country_name: null, types: [], details: { species: [], treatment: [], profile: [] }, products: [] }, etag: '"x"' }),
@@ -36,12 +38,68 @@ const renderDashboard = () =>
       </AuthProvider>
     </MemoryRouter>
   );
+const manage = async email => {
+  const trigger = await screen.findByRole('button', { name: `Manage access · ${email}` });
+  fireEvent.click(trigger);
+  return trigger.closest('tr').nextElementSibling;
+};
 
 describe('AdminDashboard', () => {
+  it('keeps management actions out of the list until requested and restores focus on close', async () => {
+    renderDashboard();
+    const trigger = await screen.findByRole('button', { name: 'Manage access · someone@example.com' });
+    expect(screen.queryByRole('button', { name: 'Make admin' })).not.toBeInTheDocument();
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('heading', { name: 'someone@example.com' })).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Close', exact: true }));
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('retains the table and focus through a pending access update and announces success', async () => {
+    let resolve;
+    api.toggleUserAdmin.mockReturnValueOnce(new Promise(yes => { resolve = yes; }));
+    renderDashboard();
+    await manage('someone@example.com');
+    const action = screen.getByRole('button', { name: 'Make admin' });
+    action.focus();
+    fireEvent.click(action);
+    expect(screen.getByRole('table', { name: 'Users on this instance' })).toBeInTheDocument();
+    expect(action).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Catalogue' })).toBeDisabled();
+    fireEvent.click(action);
+    expect(api.toggleUserAdmin).toHaveBeenCalledTimes(1);
+    resolve({});
+    await waitFor(() => expect(action).toBeEnabled());
+    expect(action).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent('Administrator access granted to someone@example.com.');
+  });
+
+  it('retains users and the management panel when an access write fails', async () => {
+    api.toggleUserActive.mockRejectedValueOnce(new Error('Synthetic access failure'));
+    renderDashboard();
+    const panel = await manage('someone@example.com');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Deactivate' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Synthetic access failure');
+    expect(panel).toBeInTheDocument();
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Deactivate' })).toBeEnabled();
+  });
+
+  it('keeps loaded users visible when a refresh fails', async () => {
+    renderDashboard();
+    await screen.findByText('someone@example.com');
+    getAdminUsers.mockRejectedValueOnce(new Error('Synthetic refresh failure'));
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Synthetic refresh failure');
+    expect(screen.getByText('someone@example.com')).toBeInTheDocument();
+  });
+
   it('uses a password field, blocks invalid resets, and retains a failed reset for retry', async () => {
     api.resetUserPassword.mockReset().mockRejectedValueOnce(new Error('Synthetic reset failed'));
     renderDashboard();
-    const row = (await screen.findByText('someone@example.com')).closest('tr');
+    const row = await manage('someone@example.com');
     fireEvent.click(within(row).getByRole('button', { name: 'Reset password' }));
     const input = screen.getByLabelText('New password for someone@example.com');
     expect(input).toHaveAttribute('type', 'password');
@@ -89,7 +147,7 @@ describe('AdminDashboard', () => {
   it("disables self-modifying actions on the signed-in admin's own row", async () => {
     renderDashboard();
     await screen.findByText('admin@example.com');
-    const ownRow = screen.getByText('admin@example.com').closest('tr');
+    const ownRow = await manage('admin@example.com');
     expect(ownRow.querySelector('button[title*="own admin status"]')).toBeDisabled();
     expect(ownRow.querySelector('button[title*="own account\'s active status"]')).toBeDisabled();
     expect(ownRow.querySelector('.btn-outline-danger')).toBeDisabled();
@@ -98,7 +156,7 @@ describe('AdminDashboard', () => {
   it('deletes another user after confirming', async () => {
     renderDashboard();
     await screen.findByText('someone@example.com');
-    const otherRow = screen.getByText('someone@example.com').closest('tr');
+    const otherRow = await manage('someone@example.com');
     fireEvent.click(otherRow.querySelector('.btn-outline-danger'));
 
     const dialog = await screen.findByRole('alertdialog');

@@ -48,6 +48,42 @@ const denyStorage = ({ kind, token = false, language = 'en-GB', dark = false }) 
   }
 };
 
+for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) {
+  for (const dark of [false, true]) {
+    test(`Lite: single-row header retains catalogue and projects: ${language}, dark=${dark}`, async ({ page }) => {
+      await mockApi(page, origins.lite);
+      await page.addInitScript(({ language, dark }) => {
+        localStorage.setItem('partsible_language', language);
+        localStorage.setItem('darkMode', String(dark));
+      }, { language, dark });
+      await page.goto(origins.lite);
+      await expect(page.locator('#language-select')).toHaveValue(language);
+      await expect(page.getByRole('link', { name: locale.common.myProjects, exact: true })).toHaveCount(1);
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [1440, 1200, 1101, 1024, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const menu = page.locator('.app-nav-menu');
+        // WebKit can round the CSS breakpoint differently at 1101px. Exercise
+        // the rendered navigation mode rather than guessing it from the width.
+        const compact = await menu.isVisible();
+        if (compact && await menu.getAttribute('aria-expanded') === 'false') await menu.click();
+        await expect(page.locator('.app-nav-links a[href$="/catalogue"]')).toBeVisible();
+        const layout = await page.evaluate(compact => {
+          const last = document.querySelector('.app-nav-links').lastElementChild.getBoundingClientRect();
+          const controls = document.querySelector('.app-nav-right').getBoundingClientRect();
+          return {
+            overflow: document.documentElement.scrollWidth > innerWidth,
+            overlap: last.right > controls.left && last.top < controls.bottom && last.bottom > controls.top,
+            singleRow: compact || Math.abs(last.top + last.height / 2 - controls.top - controls.height / 2) < 1,
+          };
+        }, compact);
+        expect(layout, `${language}, ${width}px`).toEqual({ overflow: false, overlap: false, singleRow: true });
+      }
+    });
+  }
+}
+
 for (const [mode, origin] of Object.entries(origins)) {
   for (const kind of ['read', 'write', 'localAccessor', 'sessionAccessor']) {
     test(`${mode}: optional preference ${kind} denial does not blank startup or disable controls`, async ({ page }) => {
@@ -170,6 +206,7 @@ test('self-hosted: denied token removal never claims a successful sign-out', asy
   await mockApi(page, origins.selfHosted);
   await page.addInitScript(denyStorage, { kind: 'remove', token: true });
   await page.goto(origins.selfHosted);
+  await page.getByRole('button', { name: /^Account:/ }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText(en.common.authStorageUnavailable);
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toHaveCount(0);

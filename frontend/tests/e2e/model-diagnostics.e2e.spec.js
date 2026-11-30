@@ -75,15 +75,16 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
 
 test('a partial model batch retains successes and retries only the failed cutlist', async ({ page }) => {
   const state = await setup(page, 'en-GB', en, false);
-  const planButton = page.getByRole('button', { name: 'Plan 2 cutlists', exact: true });
-  await planButton.click();
-  await expect(page.getByRole('heading', { name: 'Plan and save', exact: true })).toBeVisible();
-  await page.locator('#plan-project').selectOption('synthetic-group');
+  const planButton = page.getByRole('button', { name: en.modelFlow.calculate, exact: true });
   await planButton.click();
   await expect(page.getByRole('alert')).toContainText('Synthetic stock unavailable');
-  await expect(page.getByRole('alert')).toContainText(en.measurementUi.retryFailed);
-  expect(state.saves).toHaveLength(1);
-  await planButton.click();
+  expect(state.saves).toHaveLength(0);
+  await page.getByRole('button', { name: en.modelFlow.retryCalculations }).click();
+  await expect(page.getByRole('button', { name: en.modelFlow.nameAndSave })).toBeEnabled();
+  await page.getByRole('button', { name: en.modelFlow.nameAndSave }).click();
+  await page.locator('#plan-project').selectOption('synthetic-group');
+  await expect(page.getByRole('button', { name: en.modelFlow.savePlans, exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: en.modelFlow.savePlans, exact: true }).click();
   await expect(page.getByRole('link', { name: 'Open project', exact: true })).toBeVisible();
   expect(state.solves).toHaveLength(3);
   expect(state.solves[2]).toEqual(state.solves[1]);
@@ -94,14 +95,13 @@ test('a partial model batch retains successes and retries only the failed cutlis
 
 test('blocked model stock offers a correction link to its invalid field', async ({ page }) => {
   const state = await setup(page, 'en-GB', en, false);
-  const plan = page.getByRole('button', { name: 'Plan 2 cutlists', exact: true });
-  await plan.click();
+  const plan = page.getByRole('button', { name: en.modelFlow.calculate, exact: true });
   const stock = page.locator('.model-group-settings').first();
-  const length = stock.getByRole('spinbutton', { name: 'Board length in millimetres, row 1', exact: true });
+  const length = stock.getByRole('spinbutton', { name: /Board length in millimetres, row 1/ });
   await length.fill('0');
+  await plan.click();
   await expect(length).toHaveAttribute('aria-invalid', 'true');
-  await expect(plan).toBeDisabled();
-  await page.locator('.step-foot .btn-link').click();
+  await expect(plan).toBeEnabled();
   await expect(length).toBeFocused();
   await length.fill('2400');
   await expect(length).not.toHaveAttribute('aria-invalid');

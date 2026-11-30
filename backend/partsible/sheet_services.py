@@ -10,6 +10,7 @@ from partsible.sheet_optimization import (
     get_sheet_algorithm_recommendation,
     optimize_sheet_cutting,
 )
+from partsible.sheet_stock import optimize_sheet_stock
 from partsible.sheet_visualization import (
     generate_sheet_cutting_visualization,
     generate_single_sheet_visualization,
@@ -30,17 +31,37 @@ def run_sheet_optimization(
         if sheet_request.algorithm
         else get_sheet_algorithm_recommendation(parts)
     )
-    result = optimize_sheet_cutting(
-        parts=parts,
-        sheet_width=sheet_request.sheet_width,
-        sheet_height=sheet_request.sheet_height,
-        kerf_width=sheet_request.kerf_width,
-        material_type=sheet_request.material_type,
-        algorithm=algorithm,
-        allow_rotation=sheet_request.allow_rotation,
+    formats = sheet_request.available_sheet_formats
+    result = (
+        optimize_sheet_stock(
+            parts,
+            [stock.model_dump() for stock in formats],
+            sheet_request.kerf_width,
+            sheet_request.allow_rotation,
+            algorithm,
+            sheet_request.optimization_goal,
+        )
+        if formats
+        else optimize_sheet_cutting(
+            parts=parts,
+            sheet_width=sheet_request.sheet_width,
+            sheet_height=sheet_request.sheet_height,
+            kerf_width=sheet_request.kerf_width,
+            material_type=sheet_request.material_type,
+            algorithm=algorithm,
+            allow_rotation=sheet_request.allow_rotation,
+        )
     )
     sheets = [
         SheetLayoutInfo(
+            stock_format_id=next(
+                (
+                    stock.id
+                    for stock in formats or []
+                    if (stock.width, stock.height) == (s.sheet_width, s.sheet_height)
+                ),
+                None,
+            ),
             sheet_width=s.sheet_width,
             sheet_height=s.sheet_height,
             used_area=s.used_area,
@@ -73,6 +94,22 @@ def run_sheet_optimization(
         generate_single_sheet_visualization(sheet.model_dump(), sheet_index)
         for sheet_index, sheet in enumerate(sheets)
     ]
+    purchases = []
+    for stock in formats or []:
+        quantity = sum(sheet.stock_format_id == stock.id for sheet in sheets)
+        if quantity:
+            purchases.append(
+                {
+                    "stock_format_id": stock.id,
+                    "width": stock.width,
+                    "height": stock.height,
+                    "quantity": quantity,
+                    "price_per_sheet": stock.price_per_sheet,
+                    "total_cost": quantity * stock.price_per_sheet
+                    if stock.price_per_sheet is not None
+                    else None,
+                }
+            )
     return SheetOptimizationResponse(
         total_sheets=result.total_sheets,
         total_waste_area=result.total_waste_area,
@@ -83,4 +120,12 @@ def run_sheet_optimization(
         material_type=sheet_request.material_type,
         visualization=visualization,
         sheet_visualizations=sheet_visualizations,
+        optimization_goal=sheet_request.optimization_goal,
+        purchase_summary=purchases,
+        pricing=sheet_request.pricing,
+        total_cost=sum(row["total_cost"] for row in purchases)
+        if purchases
+        and sheet_request.pricing
+        and all(row["total_cost"] is not None for row in purchases)
+        else None,
     )

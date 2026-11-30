@@ -86,6 +86,9 @@ test('planner navigation starts at the top and keeps the main menu above the sti
   await menu.locator('a[href="/cutting"]').focus();
   await expect(menu.locator('a[href="/cutting"]')).toHaveCSS('outline-style', 'solid');
   for (const route of ['/cutting', '/sheet-cutting', '/tile-layout']) {
+    if (await menu.locator('.app-nav-menu').isVisible()) {
+      await menu.locator('.app-nav-menu').click();
+    }
     await menu.locator(`a[href="${route}"]`).click();
     await expect(steps).toBeVisible();
     await expect(page.locator('h1')).toBeFocused();
@@ -108,7 +111,9 @@ test('planner navigation starts at the top and keeps the main menu above the sti
         await page.screenshot({ path: testInfo.outputPath(`sticky-navigation-${width}.png`) });
       }
     }
+    await menu.locator('.app-nav-menu').click();
     await page.locator('#language-select').selectOption('nb-NO');
+    await page.keyboard.press('Escape');
     await expect.poll(async () => {
       const nav = await menu.boundingBox();
       return Math.abs((await steps.boundingBox()).y - nav.height);
@@ -117,29 +122,46 @@ test('planner navigation starts at the top and keeps the main menu above the sti
   expect(writes).toEqual([]);
 });
 
-test('board, sheet and tile entry share stacked sections and the same form measure at every width', async ({ page }, testInfo) => {
+test('board, sheet and tile entry share full-width workspaces with task-specific sections', async ({ page }, testInfo) => {
   const writes = await setup(page, 'en-GB');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const [route, sections] of [
-    ['/cutting', ['#board-parts', '#board-material', '#board-stock']],
-    ['/sheet-cutting', ['#sheet-parts', '#sheet-stock']],
+    ['/cutting', ['#board-material', '#board-parts', '#board-stock']],
+    ['/sheet-cutting', ['#sheet-stock', '#sheet-parts']],
     ['/tile-layout', ['#tile-surface', '#tile-openings', '#tile-tile', '#tile-joint']],
   ]) {
     await page.goto(route);
+    await expect(page.locator('form.step-view')).toBeVisible();
     if (route !== '/tile-layout') {
       await page.getByRole('button', { name: /try an example/i }).click();
       for (let index = 0; index < 8; index += 1) await page.getByRole('button', { name: /add part/i, exact: true }).click();
     }
     for (const width of [1440, 1024, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 1000 });
-      const form = await page.locator('form.step-view.is-form').boundingBox();
-      expect(form.width).toBeLessThanOrEqual(620);
-      if (width >= 768) expect(form.width).toBe(620);
+      const { form, rail, boxes } = await page.evaluate(selectors => {
+        const rect = selector => {
+          const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect();
+          return { x, y, width, height };
+        };
+        return { form: rect('form.step-view'), rail: rect('.plan-steps'), boxes: selectors.map(rect) };
+      }, sections);
+      expect(form.x).toBeCloseTo(rail.x, 0);
+      expect(form.width).toBeCloseTo(rail.width, 0);
+      const wideBoard = route === '/cutting' && width >= 1000;
       let previous;
-      for (const selector of sections) {
-        const current = await page.locator(selector).boundingBox();
-        expect(current.x).toBeCloseTo(form.x, 0);
-        expect(current.width).toBeCloseTo(form.width, 0);
-        if (previous) expect(current.y).toBeGreaterThanOrEqual(previous.y + previous.height);
+      for (const [index, selector] of sections.entries()) {
+        const current = boxes[index];
+        expect(current.x).toBeGreaterThanOrEqual(form.x);
+        expect(current.x + current.width).toBeLessThanOrEqual(form.x + form.width + 1);
+        if (!wideBoard || selector === '#board-material') {
+          expect(current.x).toBeCloseTo(form.x, 0);
+          expect(current.width).toBeCloseTo(form.width, 0);
+        }
+        if (previous && (!wideBoard || selector === '#board-parts')) expect(current.y, `${route} ${selector} at ${width}px`).toBeGreaterThanOrEqual(previous.y + previous.height);
+        if (wideBoard && selector === '#board-stock') {
+          expect(current.x).toBeGreaterThanOrEqual(previous.x + previous.width);
+          expect(current.y).toBeCloseTo(previous.y, 0);
+        }
         previous = current;
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
@@ -226,11 +248,12 @@ test('fresh tile images, names and new-save annotations follow locale without re
     return route.fulfill({ json: { ...saved, id: 'synthetic-saved' } });
   });
   await page.goto('/tile-layout');
-  await page.locator('.step-foot button[type=submit]').click();
+  await page.getByRole('button', { name: en.workflow.tryExample, exact: true }).click();
+  await page.locator('.tile-readiness button[type=submit]').click();
   for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) {
     await page.locator('#language-select').selectOption(language);
     await expect(page.locator('.tile-candidate-label')).toHaveText(locale.ui.candidateMostSymmetric);
-    const enlarge = page.getByRole('button', { name: locale.ui.tileDiagramAria, exact: true });
+    const enlarge = page.getByRole('button', { name: locale.boardResultUi.enlarge, exact: true });
     await enlarge.click();
     const url = await page.getByRole('dialog').getByRole('img').getAttribute('src');
     const decoded = Buffer.from(url.split(',')[1], 'base64').toString('utf8');
@@ -282,7 +305,6 @@ test('model settings compare cutlists at desktop widths and hand off named equal
   await page.goto('/model-cutlist');
   await page.locator('input[type=file]').setInputFiles({ name: 'synthetic.step', mimeType: 'application/step', buffer: Buffer.from('Synthetic intercepted model') });
   await page.getByRole('button', { name: /Read the model/i }).click();
-  await page.getByRole('button', { name: 'Plan 3 cutlists', exact: true }).click();
   const cards = page.locator('.model-settings-grid > section');
   await expect(cards).toHaveCount(3);
   for (const width of [1440, 1024, 768, 390, 320]) {
@@ -294,7 +316,6 @@ test('model settings compare cutlists at desktop widths and hand off named equal
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
     if ([1440, 320].includes(width)) await page.screenshot({ path: testInfo.outputPath(`model-settings-${width}.png`), fullPage: true });
   }
-  await page.locator('.plan-step-btn').nth(1).click();
   await page.getByRole('button', { name: 'Plan alone', exact: true }).first().click();
   await expect(page).toHaveURL(/\/cutting$/);
   await expect(page.getByLabel('Name, item 1', { exact: true })).toHaveValue('Front rail');
@@ -304,23 +325,34 @@ test('model settings compare cutlists at desktop widths and hand off named equal
 
 test('sheet download contains every sheet even while the second sheet is selected', async ({ page }) => {
   await setup(page, 'en-GB');
-  const combined = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000"><text y="40">sheet-one</text><text y="540">sheet-two</text></svg>';
   await page.route('**/api/sheet-optimization', (route) => route.fulfill({ json: {
     ...sheet.optimization_result, total_sheets: 2, overall_efficiency: 50, total_waste_area: 1000000, algorithm_used: 'best_fit_2d',
-    sheets: [sheet.optimization_result.sheets[0], sheet.optimization_result.sheets[0]],
+    sheets: ['sheet-one', 'sheet-two'].map(id => ({
+      ...sheet.optimization_result.sheets[0],
+      parts: [{ ...sheet.optimization_result.sheets[0].parts[0], part_id: id }],
+    })),
     sheet_visualizations: [image, image],
-    visualization: `data:image/svg+xml;base64,${Buffer.from(combined).toString('base64')}`,
+    visualization: image,
   } }));
   await page.goto('/sheet-cutting');
   await page.getByRole('button', { name: /Try an example/i }).click();
-  await page.locator('.step-foot button[type=submit]').click();
-  await page.getByRole('combobox', { name: en.workflow.sheetBySheet }).selectOption('1');
-  await expect(page.locator('.answer-kicker')).toHaveText(en.sheetPlan.sheets);
+  await page.getByRole('button', { name: en.workflow.packSheets, exact: true }).click();
+  await page.getByRole('button', { name: en.workflow.nextSheet, exact: true }).click();
+  await expect(page.locator('.sheet-plan-paper-head')).toContainText('S2');
+  await page.evaluate(() => {
+    const create = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = blob => {
+      if (blob.type.startsWith('image/svg+xml')) window.__sheetExport = blob.text();
+      return create(blob);
+    };
+  });
   const waiting = page.waitForEvent('download');
-  await page.getByRole('button', { name: en.documentUi.downloadAllSheets, exact: true }).click();
+  await page.getByRole('button', { name: en.sheetResultUi.downloadPng, exact: true }).click();
   const downloaded = await waiting;
-  const asset = await readFile(await downloaded.path(), 'utf8');
-  expect(asset).toContain('sheet-one');
-  expect(asset).toContain('sheet-two');
-  expect(downloaded.suggestedFilename()).toMatch(/\.svg$/);
+  const asset = await page.evaluate(() => window.__sheetExport);
+  expect(asset).toContain('data-part-id="sheet-one"');
+  expect(asset).toContain('data-part-id="sheet-two"');
+  const bytes = await readFile(await downloaded.path());
+  expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+  expect(downloaded.suggestedFilename()).toMatch(/\.png$/);
 });

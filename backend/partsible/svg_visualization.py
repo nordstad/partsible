@@ -12,12 +12,23 @@ _SVG_TEXT_ENTITIES = {'"': "&quot;", "'": "&apos;"}
 
 
 def _cut_label(length: float) -> str:
-    return f"{length:.12g}"
+    return f"{length:,.12g}".replace(",", " ")
 
 
 def _cut_label_fits(length: float, width: float) -> bool:
-    label_width = len(_cut_label(length)) * 6 + 8
-    return width >= label_width or (width >= 13 and label_width <= 52)
+    label_width = len(_cut_label(length)) * 8.5 + 12
+    return width >= label_width or (width >= 18 and label_width <= 48)
+
+
+def _description_fits(description: str, width: float) -> bool:
+    # Conservative fit, including wide glyphs, without shrinking a name to fit.
+    return (
+        sum(
+            11.5 if char in "MWmw" or ord(char) > 0x2FF else 6.5 for char in description
+        )
+        + 12
+        <= width
+    )
 
 
 class SVGCuttingVisualizer:
@@ -82,23 +93,24 @@ class SVGCuttingVisualizer:
         """Create SVG elements for a single board row showing the optimal cutting pattern."""
         svg_elements = []
         row_height = 60
-        left_margin = 80
+        left_margin = 24
 
         # Board label positioned consistently above the board rectangle
         label_y = y_pos - 12  # Fixed distance above board
         svg_elements.append(f'''
-        <text x="{left_margin}" y="{label_y}" class="board-label" text-anchor="start">B{board_index + 1} · {board_length:.0f} MM</text>
+        <text x="{left_margin}" y="{label_y}" class="board-label" text-anchor="start">B{board_index + 1} · {_cut_label(board_length)} mm</text>
         ''')
 
         # Board outline (full length)
         board_width = board_length * scale
         svg_elements.append(f'''
         <rect x="{left_margin}" y="{y_pos}" width="{board_width}" height="{row_height}" 
-              fill="none" stroke="#16150f" stroke-width="2"/>
+              fill="none" stroke="#16150f" stroke-width="1.5"/>
         ''')
 
         # Parts and kerf cuts - show the actual cutting pattern
         x_pos = left_margin
+        kerf_markers = []
         for idx, part in enumerate(board):
             part_width = part * scale
             color = part_colors[round(part, 2)]
@@ -119,14 +131,14 @@ class SVGCuttingVisualizer:
                 # Too narrow to letter without bleeding past the rules. The page's
                 # CUT ORDER table lists every cut in order, so nothing is lost.
                 pass
-            elif part_width < len(label) * 6 + 8:
+            elif part_width < len(label) * 8.5 + 12:
                 svg_elements.append(f'''
                 <text x="{text_x}" y="{text_y}" class="part-label-small" 
                       text-anchor="middle" transform="rotate(-90 {text_x} {text_y})">{label}</text>
                 ''')
             else:
-                has_description = (
-                    description and len(description) * 6 + 12 <= part_width
+                has_description = description and _description_fits(
+                    description, part_width
                 )
                 length_y = text_y - 8 if has_description else text_y
                 svg_elements.append(f'''
@@ -134,18 +146,21 @@ class SVGCuttingVisualizer:
                 ''')
                 if has_description:
                     svg_elements.append(f'''
-                    <text x="{text_x}" y="{text_y + 9}" class="part-label-small" text-anchor="middle">{escape(description, _SVG_TEXT_ENTITIES)}</text>
+                    <text x="{text_x}" y="{text_y + 11}" class="part-name" text-anchor="middle">{escape(description, _SVG_TEXT_ENTITIES)}</text>
                     ''')
 
             x_pos += part_width
 
-            # Add kerf cut visualization (gray line) between parts
+            # The band has the physical width. A fixed-screen centre hairline
+            # keeps it identifiable when the whole diagram is scaled down.
             if idx < len(board) - 1:
                 kerf_width = saw_blade_width * scale
                 svg_elements.append(f'''
                 <rect x="{x_pos}" y="{y_pos}" width="{kerf_width}" height="{row_height}" 
                       fill="#cc2200" stroke="none"/>
                 ''')
+                if kerf_width > 0:
+                    kerf_markers.append(x_pos + kerf_width / 2)
                 x_pos += kerf_width
 
         # Show remaining waste area if any
@@ -153,6 +168,16 @@ class SVGCuttingVisualizer:
             len(board) - 1 if len(board) > 1 else 0
         )
         waste_length = board_length - used_length
+        waste_label = _cut_label(max(0, waste_length))
+        # Always outside the hatch: even a tiny offcut has a readable dimension.
+        # Short stock can be narrower than its two headings; separate those lines.
+        offcut_y = label_y if board_width >= 400 else y_pos + row_height + 18
+        offcut_x = left_margin + max(board_width, 160)
+        svg_elements.append(
+            f'<text x="{offcut_x}" y="{offcut_y}" '
+            f'class="offcut-label" data-length="{waste_label}" '
+            f'text-anchor="end">Offcut {waste_label} mm</text>'
+        )
         if waste_length > 0:
             waste_width = waste_length * scale
             # Light gray area for waste
@@ -161,15 +186,12 @@ class SVGCuttingVisualizer:
                   fill="url(#offcut)" stroke="#16150f" stroke-width="1" opacity="1"/>
             ''')
 
-            # Add "WASTE" label if waste area is wide enough
-            if waste_width >= 50:
-                waste_text_x = x_pos + waste_width / 2
-                waste_text_y = y_pos + row_height / 2 + 3
-                svg_elements.append(f'''
-                <text x="{waste_text_x}" y="{waste_text_y}" class="part-label-small" 
-                      text-anchor="middle" fill="#6f6d61">OFFCUT</text>
-                ''')
-
+        for marker in kerf_markers:
+            svg_elements.append(
+                f'<line x1="{marker}" y1="{y_pos + 1}" '
+                f'x2="{marker}" y2="{y_pos + row_height - 1}" '
+                'stroke="#cc2200" stroke-width="1.5" vector-effect="non-scaling-stroke"/>'
+            )
         return "".join(svg_elements)
 
     def _create_header_section(
@@ -188,7 +210,7 @@ class SVGCuttingVisualizer:
             return ""
 
         return f"""
-        <text x="80" y="16" class="figure-caption" text-anchor="start">{escape(project_name, _SVG_TEXT_ENTITIES)}</text>
+        <text x="24" y="18" class="figure-caption" text-anchor="start">{escape(project_name, _SVG_TEXT_ENTITIES)}</text>
         """
 
     def _create_legend(
@@ -230,16 +252,30 @@ class SVGCuttingVisualizer:
 
         return "".join(svg_elements)
 
-    def _create_cut_schedule(self, cut_list: list[list[float]], start_y: int) -> str:
-        """Keep narrow or standalone diagrams executable with a whole-mm schedule."""
-        svg_elements = [
-            f'<text x="80" y="{start_y}" class="board-label">CUT SCHEDULE</text>'
-        ]
+    def _cut_schedule_lines(self, cut_list: list[list[float]]) -> list[str]:
+        """Wrap whole measurements, never losing a tiny cut in a standalone image."""
+        lines = []
         for index, cuts in enumerate(cut_list):
-            values = " · ".join(_cut_label(cut) for cut in cuts)
+            line = f"B{index + 1}:"
+            for cut in cuts:
+                value = _cut_label(cut)
+                if len(line) + len(value) > 90:
+                    lines.append(line)
+                    line = "   "
+                line += (
+                    " " if line.endswith(":") or not line.strip() else " · "
+                ) + value
+            lines.append(line + " mm")
+        return lines
+
+    def _create_cut_schedule(self, lines: list[str], start_y: int) -> str:
+        svg_elements = [
+            f'<text x="24" y="{start_y}" class="board-label cut-schedule-title">Cut order</text>'
+        ]
+        for index, line in enumerate(lines):
             svg_elements.append(
-                f'<text x="80" y="{start_y + 18 + index * 18}" '
-                f'class="legend-text">B{index + 1}: {values} MM</text>'
+                f'<text x="24" y="{start_y + 20 + index * 20}" '
+                f'class="legend-text">{line}</text>'
             )
         return "".join(svg_elements)
 
@@ -277,25 +313,26 @@ class SVGCuttingVisualizer:
             is_mixed_lengths = False
 
         # Calculate dimensions
-        num_boards = len(cut_list)
         # Scale to fit nicely in viewport - adjust based on max board length
         max_board_length = max(max(board_lengths), 1000)  # Minimum scale reference
         scale = min(800 / max_board_length, 1.0)  # Scale to fit in ~800px width max
 
-        width = 1000
-        header_height = 22  # just enough air for the one-line job-name caption
-        row_height = 95  # Increased spacing for better visual separation between boards
+        width = 848
+        header_height = 46 if project_name else 22
+        # Short stock needs a separate offcut line, without colliding with the
+        # next board's heading.
+        row_heights = [117 if length * scale < 400 else 95 for length in board_lengths]
+        rows_height = sum(row_heights)
         needs_schedule = any(
             not _cut_label_fits(part, part * scale)
             for board in cut_list
             for part in board
         )
-        schedule_height = 42 + num_boards * 18 if needs_schedule else 0
+        schedule_lines = self._cut_schedule_lines(cut_list) if needs_schedule else []
+        schedule_height = 42 + len(schedule_lines) * 20 if needs_schedule else 0
         # Add extra space for board labels positioned above each board
         label_padding = 25
-        height = (
-            header_height + (num_boards * row_height) + schedule_height + label_padding
-        )
+        height = header_height + rows_height + schedule_height + label_padding
 
         # Assign colors
         part_colors = self._assign_colors_to_parts(cut_list)
@@ -334,13 +371,13 @@ class SVGCuttingVisualizer:
                     part_labels,
                 )
             )
-            current_y += row_height
+            current_y += row_heights[idx]
 
         if needs_schedule:
             svg_parts.append(
                 self._create_cut_schedule(
-                    cut_list,
-                    header_height + (num_boards * row_height) + label_padding,
+                    schedule_lines,
+                    header_height + rows_height + label_padding,
                 )
             )
         # Add legend

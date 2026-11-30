@@ -3,7 +3,9 @@ import { normalizeBoardParts } from './boardParts';
 import { isValidSheetQuantity, MAX_SHEET_PART_QUANTITY } from './validators';
 import { resolveCatalogueCountry } from './catalogueChoice';
 import { readMillimetres } from './measurementInput';
+import { serializeStockOptions } from './sheetStock';
 import { createLocalTransport } from '../runtime/localTransport';
+import { sourceFields, partDiagramName } from './partSource';
 
 /*
   Where the API lives, worked out from how you reached the app.
@@ -235,11 +237,19 @@ export const serializeBoardParts = (parts) => {
   return payload;
 };
 
-export const serializeBoardPartLabels = (parts) => normalizeBoardParts(parts).reduce((labels, { length, name }) => {
-  if (!name) return labels;
-  labels[length] = labels[length] ? `${labels[length]} · ${name}` : name;
-  return labels;
-}, {});
+export const serializeBoardPartLabels = (parts) => {
+  const namesByLength = new Map();
+  normalizeBoardParts(parts).forEach((part) => {
+    const { length } = part;
+    const name = partDiagramName(part);
+    if (!namesByLength.has(length)) namesByLength.set(length, new Set());
+    namesByLength.get(length).add(name);
+  });
+  // The solver returns lengths, not source-row identities. Do not label every
+  // equal-length piece with a name that belongs to just one of those rows.
+  return Object.fromEntries([...namesByLength].flatMap(([length, names]) =>
+    names.size === 1 && !names.has('') ? [[length, [...names][0]]] : []));
+};
 
 export const serializeBoardLengths = (boards) => [
   ...new Set(
@@ -273,10 +283,11 @@ export const normalizeSheetParts = (parts) => {
     ) {
       normalized.push({
         id,
-        name: part.name || `Part ${index + 1}`,
+        name: part.name || (part.source ? '' : `Part ${index + 1}`),
         width,
         height,
         quantity,
+        ...sourceFields(part),
       });
     }
     return normalized;
@@ -376,15 +387,19 @@ export const getSheetProject = async (id) => {
 };
 
 export const saveSheetProject = async ({
-  id, name, projectGroupId, parts, sheetWidth, sheetHeight, sheetThickness = 0, kerfWidth, materialType, product = null, algorithm, allowRotation, result, pricing,
+  id, name, projectGroupId, parts, sheetWidth, sheetHeight, sheetThickness = 0, kerfWidth, materialType, product = null, algorithm, allowRotation, result, pricing, stockOptions,
 }) => {
   try {
     const payload = {
       name,
       project_group_id: projectGroupId || null,
       parts_data: normalizeSheetParts(parts),
-      sheet_width: readMillimetres(sheetWidth, 100, 10000),
-      sheet_height: readMillimetres(sheetHeight, 100, 10000),
+      ...(stockOptions ? {
+        sheet_width: null, sheet_height: null, stock_options: serializeStockOptions(stockOptions),
+      } : {
+        sheet_width: readMillimetres(sheetWidth, 100, 10000),
+        sheet_height: readMillimetres(sheetHeight, 100, 10000),
+      }),
       sheet_thickness: readMillimetres(sheetThickness),
       kerf_width: readMillimetres(kerfWidth, 1, 50),
       material_type: materialType,
@@ -758,13 +773,15 @@ export const optimizeCutting = async (parts, boards, sawKerf, costData = null) =
   }
 };
 
-export const optimizeSheetCutting = async (parts, sheetWidth, sheetHeight, kerfWidth, materialType, algorithm, allowRotation) => {
+export const optimizeSheetCutting = async (parts, sheetWidth, sheetHeight, kerfWidth, materialType, algorithm, allowRotation, stockOptions) => {
   const payload = {
     parts: serializeSheetParts(parts),
-    sheet_width: readMillimetres(sheetWidth, 100, 10000),
-    sheet_height: readMillimetres(sheetHeight, 100, 10000),
+    ...(stockOptions ? serializeStockOptions(stockOptions) : {
+      sheet_width: readMillimetres(sheetWidth, 100, 10000),
+      sheet_height: readMillimetres(sheetHeight, 100, 10000),
+    }),
     kerf_width: readMillimetres(kerfWidth, 1, 50),
-    material_type: materialType || 'plywood',
+    material_type: materialType || '',
     algorithm: algorithm || undefined,
     allow_rotation: allowRotation !== false
   };

@@ -9,9 +9,9 @@ dimension. Route: `/cutting`.
 
 | Field | What it means |
 | --- | --- |
-| **Required parts** | Every length you need, and how many of each, in millimetres. |
-| **Cut width (kerf)** | The material each cut turns into dust. Every result subtracts it. |
-| **Stock available** | The lengths your supplier actually sells — not what you need. |
+| **Required parts** | Length and quantity for each part, in millimetres. |
+| **Cut width (kerf)** | Material removed by each cut, in whole millimetres. |
+| **Stock available** | The lengths your supplier sells, not your parts. |
 | **Product** | Optional. What you are buying: search the catalogue by name or size (`regel 45x95`), or type your own words. See [Choosing a product](#choosing-a-product). |
 
 You can type parts one row at a time, or paste several lines at once (one
@@ -37,13 +37,30 @@ an old plan.
 
 ## Running the plan
 
-Click **Plan the cuts**. Partsible packs your parts onto the fewest boards it
-can from the stock lengths you gave it, and returns:
+The planning action stays available. If required inputs are missing or invalid,
+the action area lists links to the relevant fields. Clicking **Plan the cuts**
+shows inline guidance and focuses the first field to complete; no calculation
+runs until the inputs are valid. A filled-in profile or stock count does not
+replace checking the physical material.
+
+With valid inputs, click **Plan the cuts**. Partsible packs your parts onto the
+fewest boards it can from the stock lengths you gave it, and returns:
 
 - The number of boards required, and which stock length each one is.
 - A cutting diagram, drawn to one scale, with every board's cuts in order.
 - The cut order for each board — read this off at the saw.
 - Material bought, offcut, blade waste, and efficiency.
+
+The result shows the material once, followed by the plan figures, diagram and
+purchase list. Use **Enlarge** for a readable full-size drawing; the phone
+overview always shows the complete diagram. **Download PNG** exports that same
+diagram. Offcuts are labelled with their remaining length. Red hairlines mark
+the kerf without changing the physical dimensions.
+
+Open **Show cuts as text** for each board's cut order and full part names.
+Lengths take priority in the diagram; names that do not fit remain in the text
+list. If different source parts share a length, their individual names remain
+in that list rather than being assigned arbitrarily to diagram pieces.
 
 ![Board cutting result](../assets/screenshots/board-cutting-result.png)
 
@@ -54,18 +71,43 @@ can from the stock lengths you gave it, and returns:
 ## Saving a plan
 
 Once you have a result, **Name and save** keeps it on your instance under
-your account — organized into a project if you like — so you can open it
-again later from any browser signed into the same instance.
+your account, filed in a project, so you can open it again later from any browser
+signed into the same instance.
+
+Give the plan a name and choose an existing project, or **New project…**.
+The new-project name is optional: its hint shows the name used if you leave it
+blank. A new project is created only when you save. The first project starts
+with the editable name **My plans**.
+
+**Save plan** saves a new plan; **Update plan** asks before replacing a loaded
+plan. While saving, the fields and step navigation are locked. If saving fails,
+your entries remain available to retry. If a project was already created, retry
+uses it rather than creating another. If projects cannot be loaded, retry loading
+them before saving.
+
+After success, **Open plan** goes directly to the saved document. **My projects**
+and starting another plan remain available; move plans from project management.
 
 ## Cost analysis
 
-Open **Prices & cost optimisation** on the parts step, or again on the result
-page, to price your stock (per length or per metre) and see the total cost of
-the plan, including bulk pricing where it applies.
+Open **Prices & cost optimisation** on the parts step to price your stock
+(per length or per metre). The result's **Add stock prices** or **Change prices**
+action takes you back there with your inputs preserved.
+
+Priced results add prices and a currency-qualified total to the purchase list,
+including bulk pricing where it applies. **Cost details** shows offcut value,
+cost per useful metre, the strategy and any available previous-run comparison.
+
+**Least waste** works without prices. **Lowest cost** can be selected before
+prices are entered, but needs a price above zero for every stock length before
+planning. Use the missing-price action to reach the first incomplete price, or
+set one common price for all lengths. The selected strategy is kept when stock
+or prices change; the app does not silently switch back to least waste.
 
 ## Limits
 
 - Part and board length: up to 15 000 mm.
+- Board dimensions and kerf use whole millimetres.
 - Up to 1000 different part lengths, 10 000 of each, and 5000 parts in total.
 - Optimization is heuristic, not proven-optimal — a good plan, not a
   guaranteed minimum.

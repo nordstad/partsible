@@ -78,6 +78,24 @@ def test_legacy_board_map_and_empty_results_are_supported(stores):
     assert call(stores)["status"] == 200
 
 
+def test_mixed_sheet_backup_preserves_each_offer_price_and_historical_payload(stores):
+    record = stores["sheet_projects"][0]
+    record["sheet_width"] = record["sheet_height"] = None
+    record["stock_options"] = {
+        "available_sheet_formats": [
+            {"id": "large", "width": 1200, "height": 2500, "price_per_sheet": 500},
+            {"id": "small", "width": 1000, "height": 1200, "price_per_sheet": 350},
+        ],
+        "optimization_goal": "cost",
+        "pricing": {"currency": "SEK", "vat_rate": 25, "prices_include_vat": True},
+    }
+    before = copy.deepcopy(stores)
+    assert call(stores) == {"status": 200, "body": {}}
+    assert stores == before
+    record["stock_options"]["available_sheet_formats"][0]["price_per_sheet"] = None
+    assert call(stores)["status"] == 422
+
+
 @pytest.fixture
 def wallpaper(stores):
     record = stores["wallpaper_projects"][0]

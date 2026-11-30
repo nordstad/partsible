@@ -26,6 +26,7 @@ from partsible.tile_visualization import (
     FULL_TILE_FILL,
     TileSVGVisualizer,
     assign_size_colors,
+    assign_size_labels,
     generate_diagonal_piece_diagram,
     generate_piece_diagram,
     generate_saved_tile_diagram,
@@ -104,6 +105,106 @@ def test_layout_tile_annotations_do_not_duplicate_dimensions_or_escape_pieces():
     assert _texts(rectangle) == ["A"]
     assert _texts(full_polygon) == []
     assert _texts(small_polygon) == []
+
+
+def test_opening_pieces_keep_letters_on_material_outside_the_opening():
+    surface = Surface(
+        width=2400,
+        height=1200,
+        cutouts=(Cutout(x=1000, y=400, width=300, height=300, label="Window"),),
+    )
+    result = solve_tile_layout(
+        surface,
+        Tile(width=300, height=600),
+        JointSpec(joint_width=3),
+        "running",
+        min_edge_cut=100,
+        candidate_count=5,
+    )
+    candidate = result.candidates[result.recommended_index]
+    root = ET.fromstring(
+        _decode(generate_tile_layout_visualization(candidate, surface))
+    )
+    ns = "{http://www.w3.org/2000/svg}"
+    drawing = root.find(f'{ns}rect[@data-tile-surface="true"]')
+    scale = float(drawing.get("width")) / surface.width
+    x_off, y_off = float(drawing.get("x")), float(drawing.get("y"))
+    labels = assign_size_labels(candidate.tiles)
+    notched = [tile for tile in candidate.tiles if tile.kind == TileKind.NOTCHED]
+    assert len(notched) == 4
+    for tile in notched:
+        letter = labels[tile_size_key(tile)]
+        matching = [node for node in root.findall(f"{ns}text") if node.text == letter]
+        assert len(matching) == 1, f"Notched piece {letter} has no diagram letter"
+        x, y = float(matching[0].get("x")), float(matching[0].get("y"))
+        assert x_off + tile.x * scale < x < x_off + (tile.x + tile.width) * scale
+        assert y_off + tile.y * scale < y < y_off + (tile.y + tile.height) * scale
+        for opening in surface.cutouts:
+            left, top = x_off + opening.x * scale, y_off + opening.y * scale
+            right, bottom = left + opening.width * scale, top + opening.height * scale
+            half_width = len(letter) * 3.5 + 6
+            assert (
+                x + half_width <= left
+                or x - half_width >= right
+                or y + 10 <= top
+                or y - 10 >= bottom
+            )
+
+
+@pytest.mark.parametrize(
+    "points",
+    [
+        [(0, 0), (200, 0), (200, 200), (0, 200)],
+        [(0, 100), (100, 0), (200, 100), (100, 200)],
+    ],
+)
+def test_notched_polygon_letter_avoids_an_internal_opening(points):
+    svg = TileSVGVisualizer()._create_tile_polygon(
+        points,
+        "#abc",
+        True,
+        False,
+        False,
+        200,
+        200,
+        1,
+        0,
+        0,
+        "AA",
+        excluded_rects=((80, 80, 40, 40),),
+    )
+    root = ET.fromstring(f'<svg xmlns="http://www.w3.org/2000/svg">{svg}</svg>')
+    text = root.find("{http://www.w3.org/2000/svg}text")
+    assert text is not None
+    x, y = float(text.get("x")), float(text.get("y"))
+    assert x + 13 <= 80 or x - 13 >= 120 or y + 10 <= 80 or y - 10 >= 120
+    for dx in (-13, 13):
+        for dy in (-10, 10):
+            crosses = [
+                (x2 - x1) * (y + dy - y1) - (y2 - y1) * (x + dx - x1)
+                for (x1, y1), (x2, y2) in zip(
+                    points, points[1:] + points[:1], strict=True
+                )
+            ]
+            assert all(c >= 0 for c in crosses) or all(c <= 0 for c in crosses)
+
+
+def test_notched_letter_is_omitted_when_only_an_unreadably_thin_border_remains():
+    svg = TileSVGVisualizer()._create_tile_rect(
+        0,
+        0,
+        200,
+        200,
+        "#abc",
+        True,
+        False,
+        1,
+        0,
+        0,
+        "A",
+        excluded_rects=((5, 5, 190, 190),),
+    )
+    assert _texts(svg) == []
 
 
 def test_layout_header_has_title_and_surface_on_separate_lines():

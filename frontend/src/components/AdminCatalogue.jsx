@@ -13,6 +13,8 @@ import CatalogueEntryForm from './CatalogueEntryForm';
 import CatalogueSuggest from './CatalogueSuggest';
 import Loader from './Loader';
 import CatalogueCountrySelect from './CatalogueCountrySelect';
+import AdminRowActions from './AdminRowActions';
+import { focusDestination } from '../utils/focusDestination';
 import { useCatalogueChoice } from '../hooks/useCatalogueChoice';
 import { useLocalDataRevision } from '../hooks/useLocalDataRevision';
 import { liteContext } from '../utils/mode';
@@ -25,7 +27,6 @@ import {
   LIST_FILTERS, filterItems, formFromProduct, itemName, itemState, summarizeItem,
 } from '../utils/catalogueAdmin';
 
-const SMALL = { padding: '5px 10px', minHeight: 0 };
 // The cell holding a row's edit or suggest form: undo the table's first-column type.
 const PANEL_CELL = { textAlign: 'left', fontSize: '14px', fontWeight: 400, letterSpacing: 'normal', color: 'var(--ink)', paddingTop: 0 };
 
@@ -49,6 +50,16 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
   const [pendingReset, setPendingReset] = useState(null);
   const current = useRef(false);
   const requestRevision = useRef(0);
+  const editorTrigger = useRef(null);
+  const openPanel = (next, event) => {
+    editorTrigger.current = event.currentTarget.closest('.admin-more')?.querySelector('button') || event.currentTarget;
+    setFormError(null);
+    setPanel(next);
+  };
+  const closePanel = () => {
+    setPanel(null);
+    focusDestination(editorTrigger.current, { scroll: false });
+  };
 
   const refresh = useCallback(async () => {
     if (!current.current) return;
@@ -76,7 +87,7 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
     [items, query, filter, catalogue, i18n.language],
   );
 
-  const run = async (action, { inForm = false } = {}) => {
+  const run = async (action, { inForm = false, trigger = editorTrigger.current } = {}) => {
     if (!current.current || !items || busy) return;
     setBusy(true);
     setError(null);
@@ -86,6 +97,9 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
       if (!current.current) return;
       setPanel(null);
       await refresh();
+      requestAnimationFrame(() => {
+        if (current.current) focusDestination(trigger?.isConnected ? trigger : document.getElementById('catalogue-search'), { scroll: false });
+      });
     } catch (err) {
       if (!current.current) return;
       if (inForm) setFormError(err.message);
@@ -96,13 +110,12 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
   };
 
   const countrySelector = (
-    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
-      <label className="form-label" htmlFor="admin-catalogue-country" style={{ margin: 0 }}>{t('catalogueCountry.label')}</label>
+    <div className="admin-catalogue-scope">
+      <label className="form-label" htmlFor="admin-catalogue-country">{t('catalogueCountry.label')}</label>
       <CatalogueCountrySelect
         id="admin-catalogue-country"
         value={choice || 'auto'}
         onChange={(next) => setChoice(next === 'auto' ? null : next)}
-        style={{ width: 'auto', minWidth: '160px' }}
       />
     </div>
   );
@@ -130,15 +143,17 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
   const typeLabel = (type) => labelIn(catalogue?.types.find((entry) => entry.key === type)?.labels, i18n.language) || type;
 
   return (
-    <div>
+    <div className="admin-catalogue">
       {error && <div className="alert-danger" role="alert" style={{ marginBottom: '16px' }}>{error}</div>}
-      {countrySelector}
-      <p className="synthetic" style={{ whiteSpace: 'normal', marginBottom: '12px' }}>
-        {t('catalogueAdmin.intro', { country: countryName, ...liteContext() })}
-      </p>
+      <div className="admin-section-head"><div><h2>{t('adminUi.products')}</h2>
+        <p className="admin-help">{t('adminUi.catalogueHelp', liteContext())}</p></div>
+        <button type="button" className="btn-order" disabled={busy || !items || !catalogue}
+          onClick={event => openPanel({ mode: 'add' }, event)}>{t('catalogueAdmin.addTitle')}</button>
+      </div>
 
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'end' }}>
-        <div style={{ flex: '1 1 240px' }}>
+      <div className="admin-catalogue-toolbar">
+        <div>{countrySelector}<p className="admin-help">{t('adminUi.usingCatalogue', { country: countryName })}</p></div>
+        <div className="admin-search">
           <label className="form-label" htmlFor="catalogue-search">{t('catalogueAdmin.search')}</label>
           <input id="catalogue-search" type="search" className="form-input" value={query} placeholder={t('productUi.searchPlaceholder')} onChange={(e) => setQuery(e.target.value)} />
         </div>
@@ -148,7 +163,6 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
             {LIST_FILTERS.map((key) => <option key={key} value={key}>{t(`catalogueAdmin.filter.${key}`)}</option>)}
           </select>
         </div>
-        <button type="button" className="btn btn-primary" disabled={busy || !items || !catalogue} onClick={() => { setFormError(null); setPanel({ mode: 'add' }); }}>{t('catalogueAdmin.addTitle')}</button>
       </div>
 
       {panel?.mode === 'add' && catalogue && (
@@ -158,15 +172,15 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
           busy={busy}
           error={formError}
           onSubmit={(payload) => run(() => createCatalogueEntry(payload, country), { inForm: true })}
-          onCancel={() => setPanel(null)}
+          onCancel={closePanel}
         />
       )}
 
       <p className="synthetic" role="status" style={{ margin: '12px 0 6px' }}>
         {t('catalogueAdmin.count', { shown: shown.length, total: items?.length ?? 0 })}
       </p>
-      <div style={{ overflowX: 'auto' }}>
-        <table className="cat-table">
+      <div>
+        <table className="cat-table admin-table admin-products">
           <thead>
             <tr>
               <th>{t('catalogueAdmin.product')}</th>
@@ -182,13 +196,13 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
               return (
                 <Fragment key={product.id}>
                   <tr>
-                    <td style={{ textAlign: 'left', color: 'var(--ink)', fontWeight: 700 }}>
+                    <td className="admin-identity">
                       {itemName(item, catalogue, i18n.language)}
                       {item.origin === 'local' && shippedSizes.has(sizeKey(product)) && (
                         <span className="block" style={{ marginTop: '3px', fontWeight: 500, color: 'var(--accent)' }}>{t('catalogueAdmin.builtInNow')}</span>
                       )}
                     </td>
-                    <td style={{ textAlign: 'left' }}>
+                    <td data-label={t('ui.status')}>
                       <span className="flex gap-1" style={{ flexWrap: 'wrap' }}>
                         <span className={`status-badge status-badge-${itemState(item)}`}>{t(`catalogueAdmin.state.${itemState(item)}`)}</span>
                         {item.hidden && item.origin !== 'builtin' && (
@@ -196,28 +210,30 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
                         )}
                       </span>
                     </td>
-                    <td style={{ textAlign: 'left' }}>{summarizeItem(product)}</td>
-                    <td style={{ minWidth: '320px' }}>
-                      <span className="flex justify-end gap-2" style={{ flexWrap: 'wrap' }}>
-                        <button type="button" className="btn" style={SMALL} disabled={busy} onClick={() => { setFormError(null); setPanel({ mode: 'edit', item }); }}>{t('catalogueAdmin.edit')}</button>
+                    <td data-label={t('catalogueAdmin.summary')}>{summarizeItem(product)}</td>
+                    <td className="admin-row-actions">
+                      <div className="admin-product-actions">
+                        <button type="button" className="btn" disabled={busy} onClick={event => openPanel({ mode: 'edit', item }, event)}>{t('catalogueAdmin.edit')}</button>
+                        <AdminRowActions label={itemName(item, catalogue, i18n.language)} disabled={busy}>
                         {item.hidden ? (
-                          <button type="button" className="btn" style={SMALL} disabled={busy} onClick={() => run(() => restoreCatalogueEntry(product.id, country))}>{t('catalogueAdmin.restore')}</button>
+                          <button type="button" className="btn" disabled={busy} onClick={event => run(() => restoreCatalogueEntry(product.id, country), { trigger: event.currentTarget.closest('.admin-more').querySelector('button') })}>{t('catalogueAdmin.restore')}</button>
                         ) : (
-                          <button type="button" className="btn" style={SMALL} disabled={busy} onClick={() => run(() => hideCatalogueEntry(product.id, country))}>{t('catalogueAdmin.hide')}</button>
+                          <button type="button" className="btn" disabled={busy} onClick={event => run(() => hideCatalogueEntry(product.id, country), { trigger: event.currentTarget.closest('.admin-more').querySelector('button') })}>{t('catalogueAdmin.hide')}</button>
                         )}
                         {isLocalOrModified(item) && (
-                          <button type="button" className="btn btn-outline-danger" style={SMALL} disabled={busy} onClick={modalTrigger(() => setPendingReset(item))}>
+                          <button type="button" className="btn btn-outline-danger" disabled={busy} onClick={modalTrigger(event => setPendingReset({ ...item, trigger: event.currentTarget.closest('.admin-more').querySelector('button') }))}>
                             {item.origin === 'local' ? t('ui.delete') : t('catalogueAdmin.revert')}
                           </button>
                         )}
                         {isLocalOrModified(item) && (
-                          <button type="button" className="btn" style={SMALL} onClick={() => setPanel({ mode: 'suggest', item })}>{t('catalogueAdmin.suggest')}</button>
+                          <button type="button" className="btn" disabled={busy} onClick={event => openPanel({ mode: 'suggest', item }, event)}>{t('catalogueAdmin.suggest')}</button>
                         )}
-                      </span>
+                        </AdminRowActions>
+                      </div>
                     </td>
                   </tr>
                   {open && (
-                    <tr>
+                    <tr className="admin-detail-row">
                       <td colSpan={4} style={PANEL_CELL}>
                         {open === 'edit' && catalogue && (
                           <CatalogueEntryForm
@@ -226,7 +242,7 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
                             busy={busy}
                             error={formError}
                             onSubmit={(payload) => run(() => updateCatalogueEntry(product.id, payload, country), { inForm: true })}
-                            onCancel={() => setPanel(null)}
+                            onCancel={closePanel}
                           />
                         )}
                         {open === 'suggest' && (
@@ -234,7 +250,7 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
                           product={product}
                           typeSource={typeSource(product.type)}
                           typeName={typeLabel(product.type)}
-                          onClose={() => setPanel(null)}
+                          onClose={closePanel}
                         />
                       )}
                       </td>
@@ -256,7 +272,7 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
         title={pendingReset?.origin === 'local' ? t('ui.delete') : t('catalogueAdmin.revert')}
         message={pendingReset && t(pendingReset.origin === 'local' ? 'catalogueAdmin.deleteConfirm' : 'catalogueAdmin.revertConfirm', { name: itemName(pendingReset, catalogue, i18n.language), ...liteContext() })}
         confirmLabel={pendingReset?.origin === 'local' ? t('ui.delete') : t('catalogueAdmin.revert')}
-        onConfirm={() => { const { product } = pendingReset; setPendingReset(null); run(() => resetCatalogueEntry(product.id, country)); }}
+        onConfirm={() => { const { product, trigger } = pendingReset; setPendingReset(null); run(() => resetCatalogueEntry(product.id, country), { trigger }); }}
         onCancel={() => setPendingReset(null)}
       />
     </div>

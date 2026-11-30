@@ -38,21 +38,25 @@ test("a wallpaper plan is solved in the browser, saved, and can be modified from
   await page.getByLabel("Manufacturer").fill("Example");
   await page.getByRole("button", { name: "Measure the room →" }).click();
   await page.getByLabel("Wall width (mm)").fill("3000");
+  await page.getByLabel("Wall height (mm)").fill("2400");
   await page.getByRole("button", { name: "Add wall" }).click();
   await page.getByLabel("Wall width (mm)").last().fill("2000");
+  await page.getByLabel("Wall height (mm)").last().fill("2400");
   await page.getByRole("button", { name: /Create plan/ }).click();
 
   // The first solve downloads and starts the runtime.
   await expect(page.getByRole("heading", { name: "Your wallpaper plan" })).toBeVisible({ timeout: 120000 });
-  await expect(page.getByText(/Buy \d+ rolls/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What to buy", exact: true })).toBeVisible();
+  await expect(page.locator(".wallpaper-purchase tbody td").first()).toHaveText(/[1-9]\d*/);
 
-  await page.getByRole("button", { name: /Save\s*Keep this project/ }).click();
+  await page.getByRole("button", { name: "Prepare cut sheets →", exact: true }).click();
+  await page.getByRole("button", { name: "Name and save →", exact: true }).click();
   await page.getByLabel("Plan name").fill("Lite wallpaper");
   await page.getByRole("button", { name: "Save plan", exact: true }).click();
   await expect(page.getByRole("heading", { name: /plan saved/i })).toBeVisible();
 
   // Stays inside Lite: a plain /dashboard would leave the hash router.
-  await page.getByRole("button", { name: /open your dashboard/i }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "My projects", exact: true }).click();
   await expect(page).toHaveURL(/#\/dashboard$/);
   // Saving files the plan in the default project.
   await page.getByRole("link", { name: /My plans/ }).click();
@@ -94,7 +98,7 @@ test("a plan is solved in the browser, saved, and still there after a reload", a
 
   await page.getByRole("button", { name: /try an example/i }).click();
   await page.getByLabel("Name, item 1").fill("Front rail");
-  await page.getByRole("combobox", { name: "Product" }).fill("Oak");
+  await page.getByRole("combobox", { name: "Product", exact: true }).fill("Oak");
   await page.getByRole("option", { name: "Use “Oak” as my own product" }).click();
   await page.getByLabel("Thickness (mm)").fill("45");
   await page.getByLabel("Width (mm)").fill("45");
@@ -113,7 +117,7 @@ test("a plan is solved in the browser, saved, and still there after a reload", a
   await page.locator("#plan-name").fill("Lite smoke plan");
   await page.getByRole("button", { name: /^save plan$/i }).click();
   await expect(page.getByRole("heading", { name: /plan saved/i })).toBeVisible();
-  await expect(page.getByText(/saved in this browser on this device only/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Lite notice" })).toContainText(/runs in your browser/i);
 
   await page.reload();
   await page.getByRole("link", { name: "My projects" }).click();
@@ -160,7 +164,7 @@ test("Help contents links stay on the Help page", async ({ page }) => {
 test("a backup of what was saved can be downloaded", async ({ page }) => {
   await page.goto(`${APP}#/cutting`);
   await page.getByRole("button", { name: /try an example/i }).click();
-  await page.getByRole("combobox", { name: "Product" }).fill("Pine");
+  await page.getByRole("combobox", { name: "Product", exact: true }).fill("Pine");
   await page.getByRole("option", { name: "Use “Pine” as my own product" }).click();
   await page.getByLabel("Thickness (mm)").fill("45");
   await page.getByLabel("Width (mm)").fill("45");
@@ -171,7 +175,7 @@ test("a backup of what was saved can be downloaded", async ({ page }) => {
   await page.getByRole("button", { name: /^save plan$/i }).click();
   await expect(page.getByRole("heading", { name: /plan saved/i })).toBeVisible();
 
-  await page.getByRole("link", { name: "My projects", exact: true }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "My projects", exact: true }).click();
   await expect(page.getByRole("note").filter({ hasText: /no recent backup/i })).toBeVisible();
 
   await page.getByRole("button", { name: "Backup", exact: true }).click();
@@ -216,7 +220,7 @@ test("a visitor with no country picks one, then browses to a product size, and t
   await prompt.getByRole("button", { name: "Sweden" }).click();
   await expect(prompt).toBeHidden();
 
-  await page.getByRole("combobox", { name: "Product" }).click();
+  await page.getByRole("combobox", { name: "Product", exact: true }).click();
   await page.getByRole("option", { name: /^Decking/ }).first().click();
   await page.getByRole("option", { name: /^Decking 28 × 120 mm/ }).click();
 

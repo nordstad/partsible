@@ -52,16 +52,20 @@ test.describe('Admin catalogue', () => {
     await page.goto('/admin');
     await page.getByRole('button', { name: 'Catalogue', exact: true }).click();
     await page.getByLabel('Search products').fill('45x95');
+    await page.getByRole('row', { name: /Framing timber.*45 × 95 mm/ }).getByRole('button', { name: /^More actions/ }).click();
     await page.getByRole('row', { name: /Framing timber.*45 × 95 mm/ }).getByRole('button', { name: 'Hide' }).click();
     await page.getByLabel('Show').selectOption('hidden');
     const hidden = page.getByRole('row', { name: /Framing timber.*45 × 95 mm/ });
     await expect(hidden).toContainText('Hidden');
+    const hiddenActions = hidden.getByRole('button', { name: /^More actions/ });
+    if (await hiddenActions.getAttribute('aria-expanded') !== 'true') await hiddenActions.click();
     await hidden.getByRole('button', { name: 'Restore' }).click();
     await expect(page.getByText('No products match.')).toBeVisible();
 
     // Clean up the local addition.
     await page.getByLabel('Show').selectOption('local');
     await page.getByLabel('Search products').fill('48x98');
+    await page.getByRole('row', { name: /48 × 98 mm/ }).getByRole('button', { name: /^More actions/ }).click();
     await page.getByRole('row', { name: /48 × 98 mm/ }).getByRole('button', { name: 'Delete' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
     await expect(page.getByText('No products match.')).toBeVisible();
@@ -84,6 +88,7 @@ test.describe('Admin catalogue', () => {
 
     await page.getByLabel('Search products').fill('48x98');
     const pages = context.pages().length;
+    await page.getByRole('row', { name: /48 × 98 mm/ }).getByRole('button', { name: /^More actions/ }).click();
     await page.getByRole('row', { name: /48 × 98 mm/ }).getByRole('button', { name: 'Suggest to Partsible' }).click();
     const form = page.getByRole('form', { name: 'Suggest to Partsible' });
     await expect(form.getByTestId('suggestion-snippet')).toContainText('type: regel');

@@ -7,6 +7,7 @@
 */
 import { Strike } from './icons';
 import { useTranslation } from 'react-i18next';
+import FormField from './FormField';
 
 const SheetPartRow = ({ part, index, handlePartChange, removePart, error, canRemove }) => {
   const { t } = useTranslation();
@@ -17,6 +18,7 @@ const SheetPartRow = ({ part, index, handlePartChange, removePart, error, canRem
       <td>{String(index + 1).padStart(2, '0')}</td>
       <td className="sheet-part-size">
         <div className="sheet-part-dimensions">
+          <FormField label={t('workflow.width')} unit="mm" required>
           <input
             aria-label={t('accessibilityUi.partWidth', { item: index + 1 })}
             type="number"
@@ -29,7 +31,8 @@ const SheetPartRow = ({ part, index, handlePartChange, removePart, error, canRem
             required
             min="1"
           />
-          <span style={{ color: 'var(--ink-3)' }}>×</span>
+          </FormField>
+          <FormField label={t('workflow.height')} unit="mm" required>
           <input
             aria-label={t('accessibilityUi.partHeight', { item: index + 1 })}
             type="number"
@@ -42,9 +45,10 @@ const SheetPartRow = ({ part, index, handlePartChange, removePart, error, canRem
             required
             min="1"
           />
+          </FormField>
         </div>
       </td>
-      <td>
+      <td data-field-label={t('workflow.qty')}>
         <input
           aria-label={t('ui.quantityAria', { item: index + 1 })}
           type="number"
@@ -58,7 +62,7 @@ const SheetPartRow = ({ part, index, handlePartChange, removePart, error, canRem
           min="1"
         />
       </td>
-      <td>
+      <td data-field-label={`${t('workflow.name')} ${t('formUi.optionalMark')}`}>
         <input
            aria-label={`${t('workflow.name')}, ${t('workflow.item').toLowerCase()} ${index + 1}`}
           type="text"

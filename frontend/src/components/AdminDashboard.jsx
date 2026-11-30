@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CatalogPage from './CatalogPage';
 import { getAdminStats, getAdminUsers, toggleUserAdmin, toggleUserActive, deleteUser, resetUserPassword } from '../utils/api';
@@ -8,256 +8,193 @@ import ConfirmDialog from './ConfirmDialog';
 import { modalTrigger } from './Modal';
 import AdminCatalogue from './AdminCatalogue';
 import { validNewPassword } from '../utils/passwordPolicy';
+import { focusDestination } from '../utils/focusDestination';
 
 const AdminDashboard = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user: currentUser, singleUser } = useAuth();
-  const [stats, setStats] = useState(null);
-  const [users, setUsers] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [busyId, setBusyId] = useState(null);
-  const [pendingDelete, setPendingDelete] = useState(null);
-  const [tab, setTab] = useState('users');
-  const [resetTarget, setResetTarget] = useState(null);
-  const [password, setPassword] = useState('');
-  const [passwordError, setPasswordError] = useState('');
-  const passwordPending = useRef(false);
+  const [stats, setStats] = useState(null), [users, setUsers] = useState(null);
+  const [loading, setLoading] = useState(false), [error, setError] = useState(null);
+  const [notice, setNotice] = useState(''), [busyId, setBusyId] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null), [tab, setTab] = useState('users');
+  const [managedId, setManagedId] = useState(null), [resetTarget, setResetTarget] = useState(null);
+  const [password, setPassword] = useState(''), [passwordError, setPasswordError] = useState('');
+  const pending = useRef(false), current = useRef(false), manageTrigger = useRef(null);
+  const panelHeading = useRef(null), noticeRef = useRef(null);
 
   useEffect(() => {
+    current.current = true;
     if (!singleUser) loadData();
+    return () => { current.current = false; };
   }, []);
+  useEffect(() => { if (managedId) focusDestination(panelHeading.current, { scroll: false }); }, [managedId]);
 
   const loadData = async () => {
+    setLoading(true);
+    setError(null);
     try {
-      setLoading(true);
-      setError(null);
-      setUsers(null);
-      setStats(null);
       const [statsData, usersData] = await Promise.all([getAdminStats(), getAdminUsers()]);
+      if (!current.current) return;
       setStats(statsData);
       setUsers(usersData);
     } catch (err) {
-      setError(err.message);
+      if (current.current) setError(err.message);
     } finally {
-      setLoading(false);
+      if (current.current) setLoading(false);
     }
   };
-
-  const withBusy = async (userId, action) => {
+  const withBusy = async (u, action, message) => {
+    if (pending.current || loading) return;
+    pending.current = true;
+    setBusyId(u.id);
+    setError(null);
+    setNotice('');
     try {
-      setBusyId(userId);
       await action();
+      if (!current.current) return;
+      setNotice(message);
       await loadData();
+      if (current.current && pendingDelete) {
+        setManagedId(null);
+        requestAnimationFrame(() => focusDestination(noticeRef.current));
+      }
     } catch (err) {
-      setError(err.message);
+      if (current.current) setError(err.message);
     } finally {
-      setBusyId(null);
+      pending.current = false;
+      if (current.current) setBusyId(null);
     }
   };
-
-  const handleDelete = (u) => {
-    setPendingDelete({
-       message: t('ui.deleteUserConfirm', { email: u.email }),
-      run: () => withBusy(u.id, () => deleteUser(u.id)),
-    });
-  };
-
-  const handleResetPassword = (u) => {
-    if (passwordPending.current) return;
-    setResetTarget(u.id);
-    setPassword('');
-    setPasswordError('');
+  const closePanel = () => {
+    setManagedId(null); setResetTarget(null); setPassword(''); setPasswordError('');
+    focusDestination(manageTrigger.current, { scroll: false });
   };
   const submitPassword = async (event, u) => {
     event.preventDefault();
-    if (passwordPending.current) return;
+    if (pending.current || loading) return;
     if (!validNewPassword(password)) { setPasswordError(t('passwordUi.policy')); return; }
-    passwordPending.current = true;
-    setBusyId(u.id);
-    setPasswordError('');
+    pending.current = true;
+    setBusyId(u.id); setPasswordError(''); setNotice('');
     try {
       await resetUserPassword(u.id, password);
-      setResetTarget(null);
-      setPassword('');
+      if (!current.current) return;
+      setResetTarget(null); setPassword('');
+      setNotice(t('adminUi.passwordUpdated', { email: u.email }));
+      requestAnimationFrame(() => focusDestination(panelHeading.current, { scroll: false }));
     } catch (err) {
-      setPasswordError(err.message);
+      if (current.current) setPasswordError(err.message);
     } finally {
-      passwordPending.current = false;
-      setBusyId(null);
+      pending.current = false;
+      if (current.current) setBusyId(null);
     }
   };
-
-  const tabs = (
-    <div role="group" aria-label={t('common.admin')} style={{ display: 'flex', gap: '18px', borderBottom: '1px solid var(--rule)', marginBottom: '18px' }}>
-      {['users', 'catalogue'].map((key) => (
-        <button
-          key={key}
-          type="button"
-          id={`admin-tab-${key}`}
-          aria-pressed={tab === key}
-          onClick={() => setTab(key)}
-          style={{
-            background: 'none', border: 0, borderBottom: `2px solid ${tab === key ? 'var(--accent)' : 'transparent'}`,
-            padding: '8px 2px', font: 'inherit', fontWeight: 700, cursor: 'pointer',
-            color: tab === key ? 'var(--ink)' : 'var(--ink-3)',
-          }}
-        >
-          {t(`catalogueAdmin.tab.${key}`)}
-        </button>
-      ))}
-    </div>
-  );
-
-  // No accounts to manage: the catalogue is all that is left of this page.
-  if (singleUser) {
-    return (
-      <CatalogPage>
-        <h1 className="step-h1">{t('catalogueAdmin.tab.catalogue')}</h1>
-        <AdminCatalogue />
-      </CatalogPage>
-    );
-  }
-
-  if (tab === 'catalogue') {
-    return (
-      <CatalogPage>
-        {tabs}
-        <h1 className="step-h1">{t('catalogueAdmin.tab.catalogue')}</h1>
-        <div id="admin-panel"><AdminCatalogue /></div>
-      </CatalogPage>
-    );
-  }
-
-  if (loading) {
-    return (
-      <CatalogPage>
-        {tabs}
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '80px 0' }}>
-          <Loader />
+  const busy = busyId !== null || loading;
+  return <CatalogPage bodyClassName="admin-page">
+    <header className="admin-heading">
+      <h1 className="step-h1">{t(singleUser ? 'catalogueAdmin.tab.catalogue' : 'adminUi.title')}</h1>
+      <p className="step-lede">{t(singleUser ? 'adminUi.catalogueIntro' : 'adminUi.intro')}</p>
+    </header>
+    {!singleUser && <div className="admin-tabs" role="group" aria-label={t('common.admin')}>
+      {['users', 'catalogue'].map(key => <button key={key} type="button" id={`admin-tab-${key}`}
+        aria-pressed={tab === key} disabled={busy}
+        onClick={() => { setTab(key); setManagedId(null); setResetTarget(null); setPassword(''); setNotice(''); }}>
+        {t(`catalogueAdmin.tab.${key}`)}
+      </button>)}
+    </div>}
+    {singleUser || tab === 'catalogue' ? <AdminCatalogue /> : <section aria-labelledby="admin-users-heading">
+      <div className="admin-section-head">
+        <div><h2 id="admin-users-heading">{t('catalogueAdmin.tab.users')}</h2>
+          {stats && <dl className="admin-summary">
+            {[[t('ui.users'), stats.total_users], [t('ui.active'), stats.active_users], [t('ui.admins'), stats.admin_users]]
+              .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          </dl>}
         </div>
-      </CatalogPage>
-    );
-  }
-  if (users === null) {
-    return <CatalogPage>{tabs}<p className="alert-danger" role="alert">{error}</p><button type="button" className="btn" onClick={loadData}>{t('recoveryUi.retry')}</button></CatalogPage>;
-  }
-
-  return (
-    <CatalogPage>
-      {tabs}
-      <h1 className="step-h1">{t('catalogueAdmin.tab.users')}</h1>
-      {error && <div className="alert-danger" role="alert" style={{ marginBottom: '16px' }}>{error}</div>}
-
-      {stats && (
-        <dl className="job-block">
-          <div className="job-cell"><dt>{t('ui.users')}</dt><dd>{stats.total_users}</dd></div>
-          <div className="job-cell"><dt>{t('ui.active')}</dt><dd>{stats.active_users}</dd></div>
-          <div className="job-cell"><dt>{t('ui.admins')}</dt><dd>{stats.admin_users}</dd></div>
-          <div className="job-cell"><dt>{t('ui.boardPlans')}</dt><dd>{stats.total_projects}</dd></div>
-          <div className="job-cell"><dt>{t('ui.sheetPlans')}</dt><dd>{stats.total_sheet_projects}</dd></div>
-        </dl>
-      )}
-
-      <div className="flex items-center justify-between" style={{ marginTop: '20px', marginBottom: '10px' }}>
-        <h2 className="section-title">{t('ui.usersInstance')}</h2>
-        <button type="button" className="btn" onClick={loadData}>{t('projects.refresh')}</button>
+        <button type="button" className="btn" disabled={loading || busy} onClick={loadData}>
+          {loading ? t('adminUi.refreshing') : t('projects.refresh')}
+        </button>
       </div>
-
-      <div style={{ overflowX: 'auto' }}>
-      <table className="cat-table">
-        <thead>
-          <tr>
-            <th>{t('auth.email')}</th>
-            <th>{t('ui.status')}</th>
-            <th>{t('ui.role')}</th>
-            <th>{t('ui.boardPlans')}</th>
-            <th>{t('ui.sheetPlans')}</th>
-            <th>{t('ui.created')}</th>
+      {notice && <p ref={noticeRef} tabIndex={-1} className="admin-feedback" role="status">{notice}</p>}
+      {error && <div className="admin-feedback alert-danger" role="alert"><p>{error}</p>
+        <button type="button" className="btn" disabled={loading || busy} onClick={loadData}>{t('recoveryUi.retry')}</button>
+      </div>}
+      {users === null ? !error && <p role="status"><Loader /> {t('adminUi.loadingUsers')}</p> :
+        <table className="cat-table admin-table admin-users" aria-label={t('ui.usersInstance')} aria-busy={loading}>
+          <thead><tr>
+            <th>{t('auth.email')}</th><th>{t('ui.status')}</th><th>{t('ui.role')}</th>
+            <th>{t('ui.boardPlans')}</th><th>{t('ui.sheetPlans')}</th><th>{t('ui.created')}</th>
             <th aria-label={t('ui.actions')} />
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((u) => {
-            const isSelf = u.id === currentUser?.id;
-            return (
-              <tr key={u.id}>
-                <td style={{ textAlign: 'left', color: 'var(--ink)', fontWeight: 700 }}>{u.email}</td>
-                <td>{u.is_active ? t('ui.active') : t('ui.inactive')}</td>
-                <td>{u.is_admin ? t('common.admin') : t('ui.user')}</td>
-                <td>{u.project_count}</td>
-                <td>{u.sheet_project_count}</td>
-                <td>{new Date(u.created_at).toLocaleDateString()}</td>
-                <td style={{ minWidth: '420px' }}>
-                  <span className="flex justify-end gap-2" style={{ flexWrap: 'wrap' }}>
-                    <button
-                      className="btn"
-                      style={{ padding: '5px 10px', minHeight: 0 }}
-                      onClick={() => withBusy(u.id, () => toggleUserAdmin(u.id, !u.is_admin))}
-                      disabled={busyId === u.id || isSelf}
-                      title={isSelf ? t('ui.ownAdminTitle') : undefined}
-                    >
-                      {u.is_admin ? t('ui.removeAdmin') : t('ui.makeAdmin')}
-                    </button>
-                    <button
-                      className="btn"
-                      style={{ padding: '5px 10px', minHeight: 0 }}
-                      onClick={() => withBusy(u.id, () => toggleUserActive(u.id))}
-                      disabled={busyId === u.id || isSelf}
-                      title={isSelf ? t('ui.ownActiveTitle') : undefined}
-                    >
-                      {u.is_active ? t('ui.deactivate') : t('ui.activate')}
-                    </button>
-                    <button
-                      className="btn"
-                      style={{ padding: '5px 10px', minHeight: 0 }}
-                      onClick={() => handleResetPassword(u)}
-                      disabled={busyId === u.id}
-                      title={t('ui.resetPasswordTitle')}
-                    >
-                      {t('ui.resetPasscode')}
-                    </button>
-                    <button
-                      className="btn btn-outline-danger"
-                      style={{ padding: '5px 10px', minHeight: 0 }}
-                      onClick={modalTrigger(() => handleDelete(u))}
-                      disabled={busyId === u.id || isSelf}
-                      title={isSelf ? t('ui.ownDeleteTitle') : undefined}
-                    >
-                      {t('ui.delete')}
-                    </button>
-                  </span>
-                  {resetTarget === u.id && <form onSubmit={(event) => submitPassword(event, u)} style={{ marginTop: '12px', textAlign: 'left' }}>
-                    <label htmlFor={`reset-password-${u.id}`}>{t('passwordUi.resetFor', { email: u.email })}</label>
-                    <input id={`reset-password-${u.id}`} type="password" autoComplete="new-password" className="form-input" value={password}
-                      onChange={(event) => setPassword(event.target.value)} disabled={busyId === u.id} aria-describedby={`reset-policy-${u.id}`} autoFocus />
-                    <p id={`reset-policy-${u.id}`} className="synthetic">{t('passwordUi.policy')}</p>
-                    {passwordError && <p className="alert-danger" role="alert">{passwordError}</p>}
-                    <button type="submit" className="btn" disabled={busyId === u.id}>{t('common.saveSettings')}</button>{' '}
-                    <button type="button" className="btn" disabled={busyId === u.id} onClick={() => { setResetTarget(null); setPassword(''); }}>{t('ui.cancel')}</button>
-                  </form>}
-                </td>
+          </tr></thead>
+          <tbody>{users.map((u, index) => {
+            const isSelf = u.id === currentUser?.id, open = managedId === u.id;
+            const panelId = `admin-user-panel-${index}`;
+            return <Fragment key={u.id}>
+              <tr className={open ? 'is-selected' : undefined}>
+                <td className="admin-identity">{u.email}{isSelf && <span className="admin-you">{t('adminUi.you')}</span>}</td>
+                <td data-label={t('ui.status')}><span className={`status-badge ${u.is_active ? 'admin-active' : 'status-badge-hidden'}`}>{t(u.is_active ? 'ui.active' : 'ui.inactive')}</span></td>
+                <td data-label={t('ui.role')}>{t(u.is_admin ? 'common.admin' : 'ui.user')}</td>
+                <td className="admin-user-meta" data-label={t('ui.boardPlans')}>{u.project_count}</td>
+                <td className="admin-user-meta" data-label={t('ui.sheetPlans')}>{u.sheet_project_count}</td>
+                <td className="admin-user-meta" data-label={t('ui.created')}>{new Date(u.created_at).toLocaleDateString(i18n.language)}</td>
+                <td className="admin-row-actions"><button type="button" className="btn" disabled={busy}
+                  aria-label={`${t('adminUi.manageAccess')} · ${u.email}`} aria-expanded={open} aria-controls={panelId}
+                  onClick={event => {
+                    if (open) { closePanel(); return; }
+                    manageTrigger.current = event.currentTarget; setManagedId(u.id);
+                    setResetTarget(null); setPassword(''); setPasswordError('');
+                  }}>{t('adminUi.manageAccess')}</button></td>
               </tr>
-            );
+              {open && <tr className="admin-detail-row"><td colSpan={7}>
+                <section id={panelId} className="admin-access" aria-labelledby={`${panelId}-title`}>
+                  <div className="admin-section-head"><h3 ref={panelHeading} tabIndex={-1} id={`${panelId}-title`}>{u.email}</h3>
+                    <button type="button" className="btn-text" disabled={busy} onClick={closePanel}>{t('common.close')}</button></div>
+                  {isSelf && <p className="admin-help">{t('adminUi.selfHelp')}</p>}
+                  <dl className="admin-access-meta">
+                    {[[t('ui.boardPlans'), u.project_count], [t('ui.sheetPlans'), u.sheet_project_count],
+                      [t('ui.created'), new Date(u.created_at).toLocaleDateString(i18n.language)]].map(([label, value]) =>
+                      <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+                  </dl>
+                  <div className="admin-access-actions" aria-busy={busyId === u.id}>
+                    <button type="button" className="btn" disabled={busy || isSelf} title={isSelf ? t('ui.ownAdminTitle') : undefined}
+                      onClick={() => withBusy(u, () => toggleUserAdmin(u.id, !u.is_admin), t(u.is_admin ? 'adminUi.adminRemoved' : 'adminUi.adminGranted', { email: u.email }))}>
+                      {t(u.is_admin ? 'ui.removeAdmin' : 'ui.makeAdmin')}</button>
+                    <button type="button" className="btn" disabled={busy || isSelf} title={isSelf ? t('ui.ownActiveTitle') : undefined}
+                      onClick={() => withBusy(u, () => toggleUserActive(u.id), t(u.is_active ? 'adminUi.deactivated' : 'adminUi.activated', { email: u.email }))}>
+                      {t(u.is_active ? 'ui.deactivate' : 'ui.activate')}</button>
+                    <button type="button" className="btn" disabled={busy} onClick={() => {
+                      setResetTarget(u.id); setPassword(''); setPasswordError('');
+                    }}>{t('ui.resetPasscode')}</button>
+                    <button type="button" className="btn btn-outline-danger" disabled={busy || isSelf}
+                      title={isSelf ? t('ui.ownDeleteTitle') : undefined}
+                      onClick={modalTrigger(() => setPendingDelete(u))}>{t('ui.delete')}</button>
+                  </div>
+                  {busy && <p role="status" className="admin-help">{t('adminUi.updating')}</p>}
+                  {resetTarget === u.id && <form className="admin-password" onSubmit={event => submitPassword(event, u)}>
+                    <label className="form-label" htmlFor={`reset-password-${index}`}>{t('passwordUi.resetFor', { email: u.email })}</label>
+                    <input id={`reset-password-${index}`} type="password" autoComplete="new-password" className="form-input"
+                      value={password} onChange={event => setPassword(event.target.value)} disabled={busy}
+                      aria-invalid={!!passwordError} aria-describedby={`reset-policy-${index}${passwordError ? ` reset-error-${index}` : ''}`} autoFocus />
+                    <p id={`reset-policy-${index}`} className="admin-help">{t('passwordUi.policy')}</p>
+                    {passwordError && <p id={`reset-error-${index}`} className="alert-danger" role="alert">{passwordError}</p>}
+                    <div className="admin-access-actions"><button type="submit" className="btn btn-primary" disabled={busy}>{t('ui.resetPasscode')}</button>
+                      <button type="button" className="btn" disabled={busy} onClick={() => {
+                        setResetTarget(null); setPassword(''); setPasswordError(''); focusDestination(panelHeading.current, { scroll: false });
+                      }}>{t('ui.cancel')}</button></div>
+                  </form>}
+                </section>
+              </td></tr>}
+            </Fragment>;
           })}
-          {users.length === 0 && (
-            <tr>
-              <td colSpan={7} style={{ textAlign: 'left', color: 'var(--ink-3)' }}>{t('ui.noUsers')}</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-      </div>
-
-      <ConfirmDialog
-        open={!!pendingDelete}
-         title={t('ui.delete')}
-        message={pendingDelete?.message}
-        onConfirm={() => { pendingDelete.run(); setPendingDelete(null); }}
-        onCancel={() => setPendingDelete(null)}
-      />
-    </CatalogPage>
-  );
+          {users.length === 0 && <tr><td colSpan={7}>{t('ui.noUsers')}</td></tr>}
+          </tbody>
+        </table>}
+    </section>}
+    <ConfirmDialog open={!!pendingDelete} title={t('ui.delete')} message={pendingDelete && t('ui.deleteUserConfirm', { email: pendingDelete.email })}
+      onConfirm={() => {
+        const u = pendingDelete;
+        withBusy(u, () => deleteUser(u.id), t('adminUi.deleted', { email: u.email }));
+        setPendingDelete(null);
+      }} onCancel={() => setPendingDelete(null)} />
+  </CatalogPage>;
 };
 
 export default AdminDashboard;

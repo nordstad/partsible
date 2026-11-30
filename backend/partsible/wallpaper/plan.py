@@ -3,6 +3,7 @@ from math import ceil
 
 from partsible.schemas.wallpaper import Room, WallpaperPlanRequest
 from partsible.wallpaper.closure import room_closure
+from partsible.wallpaper.geometry import wall_outline
 from partsible.wallpaper.pattern import pattern_datum, strip_phase
 from partsible.wallpaper.pieces import split_strip_into_pieces
 from partsible.wallpaper.rolls import RollPiece, assign_pieces_to_rolls
@@ -103,9 +104,29 @@ def create_wallpaper_plan(request: WallpaperPlanRequest) -> dict:
         for run in runs
     )
     preferred = request.start.first_strip_width if request.start else None
+    edge_widths = None
+    if style == "full_left":
+        edge_widths = tuple(roll_width for _ in runs)
+    elif style == "full_right":
+        # Keep a whole physical strip at the right end, including any material
+        # that must wrap onto the next wall. Coordinates still run left to right.
+        edge_widths = tuple(
+            (
+                sum(wall_outline(walls[index]).width for index in run.wall_indices)
+                + (
+                    allowances[run.wall_indices[-1]].corner
+                    if run.overlap_wall is not None
+                    else 0
+                )
+            )
+            % roll_width
+            or roll_width
+            for run in runs
+        )
     combinations = list(
         dict.fromkeys(
             [per_run_best]
+            + ([edge_widths] if edge_widths is not None else [])
             + [tuple(width for _ in runs) for width in options]
             + (
                 [tuple(preferred for _ in runs)]
@@ -123,8 +144,9 @@ def create_wallpaper_plan(request: WallpaperPlanRequest) -> dict:
             (first_widths, strips, notes, narrowest, plan, narrowest_corner)
         )
     candidates.sort(
-        key=lambda item: _candidate_rank(
-            item, preferred, minimum_corner, style, roll_width
+        key=lambda item: (
+            bool(edge_widths is not None and not preferred and item[0] != edge_widths),
+            _candidate_rank(item, preferred, minimum_corner, style, roll_width),
         )
     )
     start_candidates = _start_candidates(
@@ -135,6 +157,8 @@ def create_wallpaper_plan(request: WallpaperPlanRequest) -> dict:
     warnings = warnings + _corner_piece_warnings(
         candidates[0][1], walls, minimum_corner
     )
+    if style in ("full_left", "full_right"):
+        warnings.extend(candidates[0][2])
     closure = room_closure(request.room)
     return selected | {
         "warnings": warnings,
@@ -353,6 +377,8 @@ def _start_candidates(
 
 def _fallback_reason(full_layout, minimum_corner: float, style: str) -> str:
     """Why a run does not start with a full-width strip."""
+    if style == "full_right":
+        return "style"
     if not _is_acceptable(full_layout, minimum_corner):
         return "narrow_piece"
     return "style" if style == "even" else "saves_material"
@@ -400,6 +426,7 @@ def _start_summary(
         "runs": len(runs),
         "full_width_runs": len(runs) - len(not_full),
         "cut_strips": _cut_strips(strips, roll_width),
+        "narrowest_strip": candidates[0][3],
         "fallback": fallback,
         "full_width_extra_rolls": extra_rolls,
         "rolls_saved_elsewhere": max(0, plan["rolls_needed"] - cheapest),

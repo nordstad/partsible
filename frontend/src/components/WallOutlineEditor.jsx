@@ -25,7 +25,7 @@ const dimensionsFor = (wall, scaleX, scaleY, t) => {
   ];
 };
 
-const WallOutlineEditor = ({ wall, onChange }) => {
+const WallOutlineEditor = ({ wall, onChange, errors = {} }) => {
   const { t } = useTranslation();
   const vertices = outlineVertices(wall);
   const maxWidth = Math.max(1, ...vertices.map(([x]) => x));
@@ -50,7 +50,7 @@ const WallOutlineEditor = ({ wall, onChange }) => {
     <span className="synthetic">{t('wallpaperUi.levelDatum')}</span>
     </div>
     {dimensions.map(({ field, label }) => <div key={field} style={{ gridArea: field }}>
-      <FormField label={t('wallpaperUi.dimWithMm', { label })} required><input className="form-input" inputMode="numeric" value={valueOf(field)} onChange={(event) => change(field, event.target.value)} /></FormField>
+      <FormField label={t('wallpaperUi.dimWithMm', { label })} required error={errors[field === 'width' ? 'width_top' : field]}><input className="form-input" inputMode="numeric" value={valueOf(field)} onChange={(event) => change(field, event.target.value)} /></FormField>
     </div>)}
     </div>
     <figcaption>{`${guideLabel} ${t('wallpaperUi.outlineRedraws')}`}</figcaption>

@@ -11,7 +11,7 @@ vi.mock('../utils/api', async () => ({
 }));
 
 describe('HomePage', () => {
-  it('renders the main heading and the three tool cards', async () => {
+  it('renders the main heading, approved introduction and five tool cards', async () => {
     render(
       <MemoryRouter>
         <AuthProvider>
@@ -22,7 +22,10 @@ describe('HomePage', () => {
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Plan it. Buy it.');
     expect(screen.getByRole('heading', { name: 'Board cutting' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Sheet cutting' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tile layout' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Wallpaper' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '3D model' })).toBeInTheDocument();
+    expect(screen.getByText('See what you need to buy, and get a visual plan for cutting and placement.')).toBeInTheDocument();
   });
 
   it('shows the frontend version when the API is unavailable', async () => {

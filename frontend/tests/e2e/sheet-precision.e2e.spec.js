@@ -5,10 +5,11 @@ import nb from '../../src/i18n/locales/nb-NO.js';
 
 const input = {
   parts: { part_1: { width: 800, height: 400, quantity: 3 } },
-  sheet_width: 1200,
-  sheet_height: 2500,
+  available_sheet_formats: [{ id: 'sheet_1', width: 1200, height: 2500 }],
+  optimization_goal: 'waste',
+  pricing: { currency: 'SEK', vat_rate: 25, prices_include_vat: true },
   kerf_width: 3,
-  material_type: 'plywood',
+  material_type: '',
   allow_rotation: true,
 };
 const mm = (value) => value.toLocaleString('sv-SE', { maximumFractionDigits: 20 });
@@ -68,27 +69,26 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await page.goto('/sheet-cutting');
       await expect(page.locator('#language-select')).toHaveValue(language);
       if (dark) await page.getByRole('button', { name: locale.common.nightEdition }).click();
-      await page.getByRole('button', { name: locale.workflow.addPart, exact: true }).click();
       await page.getByLabel(locale.accessibilityUi.partWidth.replace('{{item}}', '1'), { exact: true }).fill('800.5');
       await page.getByLabel(locale.accessibilityUi.partHeight.replace('{{item}}', '1'), { exact: true }).fill('400.25');
       await page.getByLabel(locale.ui.quantityAria.replace('{{item}}', '1'), { exact: true }).fill('3');
-      await page.locator('#sheet-width').fill('1200.5');
-      await page.locator('#sheet-height').fill('2500.25');
+      await page.locator('#sheet-width-sheet_1').fill('1200.5');
+      await page.locator('#sheet-height-sheet_1').fill('2500.25');
       await page.locator('#sheet-kerf').fill('2.125');
-      await expect(page.locator('button.btn-order[type=submit]')).toBeDisabled();
+      await expect(page.locator('button.btn-order[type=submit]')).toBeEnabled();
       await page.locator('form').evaluate((form) => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
       expect(calculations).toBe(0);
       await page.getByLabel(locale.accessibilityUi.partWidth.replace('{{item}}', '1'), { exact: true }).fill('800');
       await page.getByLabel(locale.accessibilityUi.partHeight.replace('{{item}}', '1'), { exact: true }).fill('400');
-      await page.locator('#sheet-width').fill('1200');
-      await page.locator('#sheet-height').fill('2500');
+      await page.locator('#sheet-width-sheet_1').fill('1200');
+      await page.locator('#sheet-height-sheet_1').fill('2500');
       await page.locator('#sheet-kerf').fill('3');
       await expect(page.locator('button.btn-order[type=submit]')).toBeEnabled();
       await page.locator('button.btn-order[type=submit]').click();
-      const placements = page.getByRole('button', { name: new RegExp(locale.workflow.exactPlacements) });
+      const placements = page.getByText(locale.sheetResultUi.textPlacements, { exact: true });
       await expect(placements).toBeVisible();
       await placements.click();
-      const rows = page.locator('table.cat-table tbody tr');
+      const rows = page.locator('.sheet-text-placements table.cat-table tbody tr');
       const expected = solved.sheets.flatMap((sheet, sheetIndex) => sheet.parts.map((part) => [
         part.part_id, String(sheetIndex + 1),
         `${mm(part.width)} × ${mm(part.height)}`,

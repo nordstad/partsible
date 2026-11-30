@@ -84,4 +84,19 @@ describe('useProjectChoice', () => {
     const { result } = setup([]);
     await expect(act(() => result.current.resolve())).rejects.toThrow('Could not create that project: rate limited');
   });
+
+  it('does not create or publish a project for a retired save request', async () => {
+    const { result, onCreated } = setup([]);
+    await act(async () => { await result.current.resolve({ isCurrent: () => false }); });
+    expect(createProjectGroup).not.toHaveBeenCalled();
+    let finish;
+    createProjectGroup.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    let current = true;
+    let request;
+    act(() => { request = result.current.resolve({ isCurrent: () => current }); });
+    current = false;
+    await act(async () => { finish({ id: 'late', name: 'My plans' }); await request; });
+    expect(onCreated).not.toHaveBeenCalled();
+    expect(localStorage.getItem('partsible.lastProjectGroup')).toBeNull();
+  });
 });

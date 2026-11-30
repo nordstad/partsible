@@ -1,4 +1,7 @@
 import { materialLabel, cleanMaterial } from './materialLabel';
+import { sheetPurchases } from './sheetStock';
+import { sheetProjectDescription } from './sheetMaterial';
+import { formatMillimetres } from './measurements';
 
 const mm = (value) => (Number.isFinite(value) ? Math.round(value).toLocaleString('sv-SE') : '—');
 const LEGACY_CURRENCY = 'SEK';
@@ -62,24 +65,17 @@ const boardRows = (project) => {
 };
 
 const sheetRows = (project) => {
-  const bySize = (project.optimization_result?.sheets || []).reduce((counts, sheet) => {
-    const width = Number(sheet.sheet_width);
-    const height = Number(sheet.sheet_height);
-    const key = `${width}:${height}`;
-    counts.set(key, { width, height, quantity: (counts.get(key)?.quantity || 0) + 1 });
-    return counts;
-  }, new Map());
-
-  return [...bySize.values()].map(({ width, height, quantity }) => {
+  const pricing = project.stock_options?.pricing || project.pricing;
+  return sheetPurchases(project).map(({ width, height, quantity, price }) => {
     return withMergeData({
       plan: project.name,
-      material: cleanMaterial(project.material_type) || 'sheet',
+      material: sheetProjectDescription(project, 'sheet').description,
       size: project.sheet_thickness
-        ? `${mm(project.sheet_thickness)} × ${mm(parseFloat(width))} × ${mm(parseFloat(height))} mm`
-        : `${mm(parseFloat(width))} × ${mm(parseFloat(height))} mm`,
+        ? `${formatMillimetres(project.sheet_thickness)} × ${formatMillimetres(width)} × ${formatMillimetres(height)} mm`
+        : `${formatMillimetres(width)} × ${formatMillimetres(height)} mm`,
       quantity,
-      ...(Number(project.pricing?.price_per_unit) > 0 && project.pricing?.currency
-        ? { pricePerUnit: Number(project.pricing.price_per_unit), currency: project.pricing.currency, pricesIncludeVat: project.pricing.prices_include_vat ?? true, vatRate: project.pricing.vat_rate ?? 25 }
+      ...(Number(price) > 0 && pricing?.currency
+        ? { pricePerUnit: Number(price), currency: pricing.currency, pricesIncludeVat: pricing.prices_include_vat ?? true, vatRate: pricing.vat_rate ?? 25 }
         : {}),
     }, {
       product: productMergeIdentity(project),
@@ -149,6 +145,7 @@ export const buildMaterialRows = (projects) => projects.flatMap((project) => {
 });
 
 export const purchaseMaterialLabel = (row, t) => {
+  if (row._mergeData?.kind === 'sheet' && row.material === 'sheet') return t('sheetStock.unspecified');
   const label = materialLabel(row.material, t);
   if (row._mergeData?.kind !== 'wallpaper') return label;
   const { repeat, match, offset, batch } = row._mergeData.product;

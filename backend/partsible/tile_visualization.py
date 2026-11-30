@@ -143,6 +143,74 @@ def assign_size_labels(tiles) -> dict[tuple, str]:
     return {key: _label_for_index(i) for i, key in enumerate(_ordered_cut_keys(tiles))}
 
 
+def _cut_label_position(points, openings, label):
+    """Fit the complete letter box inside retained material, never an opening."""
+    half_width, half_height = len(label) * 3.5 + 6.1, 10.1
+    left, right = min(x for x, _ in points), max(x for x, _ in points)
+    top, bottom = min(y for _, y in points), max(y for _, y in points)
+    openings = [
+        (x, y, w, h)
+        for x, y, w, h in openings
+        if x < right and x + w > left and y < bottom and y + h > top
+    ]
+
+    def fits(cx, cy):
+        for dx in (-half_width, half_width):
+            for dy in (-half_height, half_height):
+                x, y = cx + dx, cy + dy
+                crosses = [
+                    (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)
+                    for (x1, y1), (x2, y2) in zip(
+                        points, points[1:] + points[:1], strict=True
+                    )
+                ]
+                if not (all(c >= 0 for c in crosses) or all(c <= 0 for c in crosses)):
+                    return False
+        return not any(
+            cx + half_width > x
+            and cx - half_width < x + w
+            and cy + half_height > y
+            and cy - half_height < y + h
+            for x, y, w, h in openings
+        )
+
+    center = (
+        sum(x for x, _ in points) / len(points),
+        sum(y for _, y in points) / len(points),
+    )
+    if fits(*center):
+        return center
+
+    # Opening edges divide the bounding box into unobstructed cells. Prefer
+    # the largest cell whose letter box also fits the actual polygon.
+    xs = sorted(
+        {left, right}
+        | {
+            max(left, min(right, edge))
+            for x, _, w, _ in openings
+            for edge in (x, x + w)
+        }
+    )
+    ys = sorted(
+        {top, bottom}
+        | {
+            max(top, min(bottom, edge))
+            for _, y, _, h in openings
+            for edge in (y, y + h)
+        }
+    )
+    cells = sorted(
+        (
+            ((x2 - x1) * (y2 - y1), (x1 + x2) / 2, (y1 + y2) / 2)
+            for x1, x2 in itertools.pairwise(xs)
+            for y1, y2 in itertools.pairwise(ys)
+            if x2 - x1 >= half_width * 2 and y2 - y1 >= half_height * 2
+        ),
+        reverse=True,
+    )
+    return next(((x, y) for _, x, y in cells if fits(x, y)), None)
+
+
 class TileSVGVisualizer:
     """SVG-based tile/surface layout diagram generator."""
 
@@ -199,6 +267,7 @@ class TileSVGVisualizer:
         x_off: float,
         y_off: float,
         label: str | None = None,
+        excluded_rects=(),
     ) -> str:
         px, py = x_off + x * scale, y_off + y * scale
         pw, ph = width * scale, height * scale
@@ -216,12 +285,21 @@ class TileSVGVisualizer:
             # their size's own color (the hatch is the only signal that this
             # piece also needs a notch cut, not which size it is).
             elements.append(
-                f'<rect x="{px:.1f}" y="{py:.1f}" width="{pw:.1f}" height="{ph:.1f}" fill="url(#notch-overlay)"/>'
+                f'<rect x="{px:.1f}" y="{py:.1f}" width="{pw:.1f}" height="{ph:.1f}" fill="url(#notch-overlay)" pointer-events="none"/>'
             )
 
-        if label and not is_notched and pw >= len(label) * 7 + 12 and ph >= 20:
+        position = (
+            _cut_label_position(
+                [(px, py), (px + pw, py), (px + pw, py + ph), (px, py + ph)],
+                excluded_rects,
+                label,
+            )
+            if label
+            else None
+        )
+        if position:
             elements.append(
-                f'<text x="{px + pw / 2:.1f}" y="{py + ph / 2:.1f}" '
+                f'<text x="{position[0]:.1f}" y="{position[1]:.1f}" '
                 f'class="tile-label" font-weight="bold" text-anchor="middle" '
                 f'dominant-baseline="middle">{escape(label, _SVG_TEXT_ENTITIES)}</text>'
             )
@@ -241,6 +319,7 @@ class TileSVGVisualizer:
         x_off: float,
         y_off: float,
         label: str | None = None,
+        excluded_rects=(),
     ) -> str:
         """Diagonal counterpart to _create_tile_rect: the piece is an
         arbitrary convex polygon (see geometry.place_and_clip_diagonal).
@@ -256,29 +335,15 @@ class TileSVGVisualizer:
             f'<polygon points="{points}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>'
         ]
         if is_notched:
-            elements.append(f'<polygon points="{points}" fill="url(#notch-overlay)"/>')
+            elements.append(
+                f'<polygon points="{points}" fill="url(#notch-overlay)" pointer-events="none"/>'
+            )
 
-        if label and not is_full and not is_notched:
+        if label and not is_full:
             points_px = [(x_off + x * scale, y_off + y * scale) for x, y in vertices]
-            cx = sum(x for x, _ in points_px) / len(points_px)
-            cy = sum(y for _, y in points_px) / len(points_px)
-            half_width = len(label) * 3.5 + 6
-            half_height = 10
-
-            def inside(x, y):
-                crosses = [
-                    (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)
-                    for (x1, y1), (x2, y2) in zip(
-                        points_px, points_px[1:] + points_px[:1], strict=True
-                    )
-                ]
-                return all(c >= 0 for c in crosses) or all(c <= 0 for c in crosses)
-
-            if all(
-                inside(cx + dx, cy + dy)
-                for dx in (-half_width, half_width)
-                for dy in (-half_height, half_height)
-            ):
+            position = _cut_label_position(points_px, excluded_rects, label)
+            if position:
+                cx, cy = position
                 elements.append(
                     f'<text x="{cx:.1f}" y="{cy:.1f}" class="tile-label" '
                     f'font-weight="bold" text-anchor="middle" dominant-baseline="middle">'
@@ -374,6 +439,15 @@ class TileSVGVisualizer:
         total_height = header_height + surface_h + legend_height + margin
 
         x_off, y_off = margin, header_height
+        excluded_rects = tuple(
+            (
+                x_off + opening.x * scale,
+                y_off + opening.y * scale,
+                opening.width * scale,
+                opening.height * scale,
+            )
+            for opening in surface.cutouts
+        )
 
         label = f"{self.labels.get('surface', 'Surface')}: {surface.width:g} \u00d7 {surface.height:g} mm"
 
@@ -408,6 +482,7 @@ class TileSVGVisualizer:
                         x_off,
                         y_off,
                         label_tag,
+                        excluded_rects,
                     )
                 )
             else:
@@ -424,6 +499,7 @@ class TileSVGVisualizer:
                         x_off,
                         y_off,
                         label_tag,
+                        excluded_rects,
                     )
                 )
 

@@ -64,12 +64,27 @@ existing saved records and backup imports retain their historical measurements.
 | `GET /algorithms` | List available 1D optimization algorithms. |
 | `GET /sheet-algorithms` | List available 2D packing strategies. |
 
+STEP extraction preserves distinct component names, CAD IDs and assembly paths
+when grouping measured bodies; matching dimensions alone do not merge source
+identities. New model-derived saved `parts_data` rows may include optional
+`source: { row_id, cad_id?, assembly_path? }` metadata. Board rows retain their
+length and quantity; sheet rows retain separate names, solver IDs, dimensions and
+quantities even when their sizes match. Legacy rows without `source` remain valid.
+Model calculation endpoints do not save plans; saving uses the ordinary project
+and sheet-project endpoints after explicit review. Historical stored diagrams
+are not regenerated.
+
 `POST /api/wallpaper-plans` accepts an optional `start_style` that decides where
 each wall run starts: `"recommended"` (the default) favours the fewest rolls and
 lengthwise cuts, which usually means a full-width first strip, and `"even"`
-balances the first and last strip. A `start.first_strip_width` overrides both.
+balances the first and last strip. `"full_left"` and `"full_right"` place a
+full-width strip at the requested end of each connected run, as viewed facing
+the walls. The rightmost strip includes any required corner overlap. These
+explicit choices retain narrow-piece and seam warnings rather than silently
+balancing the layout. A `start.first_strip_width` overrides every style.
 The response adds a `start` summary and, on every entry of `start_candidates`,
-its `cut_strips`, `full_width_runs` and `tags`. See
+its `cut_strips`, `full_width_runs` and `tags`. The `start.narrowest_strip`
+measurement supports warnings about an explicit edge choice. See
 [Wallpaper planning](../guide/wallpaper.md#where-the-first-strip-goes).
 
 ### Example: board cutting
@@ -89,17 +104,43 @@ POST /api/cutting-plans
 ```json
 POST /api/sheet-optimization
 {
-  "parts": [
-    {"width": 800, "height": 400, "quantity": 2, "name": "Top"},
-    {"width": 300, "height": 400, "quantity": 4, "name": "Leg"}
+  "parts": {
+    "Top": {"width": 800, "height": 400, "quantity": 2},
+    "Leg": {"width": 300, "height": 400, "quantity": 4}
+  },
+  "available_sheet_formats": [
+    {"id": "large", "width": 1200, "height": 2500, "price_per_sheet": 500},
+    {"id": "small", "width": 1000, "height": 1200, "price_per_sheet": 350}
   ],
-  "sheet_width": 1220,
-  "sheet_height": 2440,
+  "optimization_goal": "cost",
+  "pricing": {"currency": "SEK", "vat_rate": 25, "prices_include_vat": true},
   "kerf_width": 3,
   "allow_rotation": true,
   "project_name": "Dining Table"
 }
 ```
+
+Sheet formats represent unlimited purchasable stock of one material/thickness,
+not inventory or substitutions. Supply 1–10 distinct ordered width/height pairs
+and unique IDs. The legacy `sheet_width`/`sheet_height` pair remains supported;
+do not combine it with `available_sheet_formats`.
+
+`optimization_goal` defaults to `waste`: minimize unused/purchased area, then
+sheet count. `cost` requires positive finite prices for every offered format and
+nonblank currency metadata; it minimizes actual purchase cost, then unused area
+and count. Both use bounded heuristics, not a global-optimality guarantee.
+Kerf, rotation and Guillotine constraints apply to mixed combinations too.
+
+Each response sheet includes its actual dimensions and `stock_format_id`.
+`purchase_summary` groups purchased formats, quantities and prices; `total_cost`
+is null unless all purchased formats are priced and pricing metadata is present.
+`visualization` contains all sheets and `sheet_visualizations` contains each one.
+
+Save mixed plans with `stock_options` holding `available_sheet_formats`,
+`optimization_goal` and `pricing`, and null/absent legacy scalar dimensions.
+Global pricing lives inside `stock_options`; legacy top-level saved `pricing`
+retains its single-format contract. Loading or backing up historical records
+does not round their measurements or replace their diagrams.
 
 ### Async task flow
 

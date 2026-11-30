@@ -1,817 +1,364 @@
-/*
-  Sheet cutting, in the same three steps as board cutting — say what you need,
-  read the layout, keep it — so the two pages stay one product rather than two
-  habits.
-
-  Where they differ, they differ for a real reason: a sheet's own dimensions are
-  never a safe default (1220 × 2440 and 1200 × 2500 give different plans), so
-  they stay on the parts step in plain sight. Only the packing strategy, which
-  auto-selects well, is folded away.
-*/
-
-import { useState, useEffect, useRef } from 'react';
-import Modal, { modalTrigger } from './Modal';
-import { useTranslation } from 'react-i18next';
-import { SAW_KERF_MIN, MAX_SHEET_PART_QUANTITY, isValidSheetQuantity } from '../utils/validators';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import CatalogPage from './CatalogPage';
-import ConfirmDialog from './ConfirmDialog';
-import { optimizeSheetCutting, saveSheetProject, getProjectGroups, getUserSheetProjects, getUserSettings, movePlanToProject } from '../utils/api';
-import { useDebounce } from '../hooks/useDebounce';
-import { useAuth } from '../contexts/AuthContext';
-import { useAccountContext } from '../contexts/useAccountContext';
-import Disclosure from './Disclosure';
-import FormField, { SectionCard, SectionStatus } from './FormField';
-import SavePlanCard from './SavePlanCard';
-import MovePlanMenu from './MovePlanMenu';
-import { useProjectChoice, rememberProjectChoice } from '../hooks/useProjectChoice';
-import { millimetresError } from '../utils/measurementInput';
-import { focusSection } from '../utils/focusSection';
-import ProductPicker from './ProductPicker';
-import { materialLabel } from '../utils/materialLabel';
-import {
-  emptySelection, selectionName, buildSnapshot, selectionFromSnapshot, selectionFromLegacyMaterial,
-} from '../utils/catalogue';
-import Loader from './Loader';
-import InfoTip from './InfoTip';
 import PlanSteps from './PlanSteps';
+import FormField, { SectionCard, SectionStatus } from './FormField';
+import Disclosure from './Disclosure';
 import SheetPartRow from './SheetPartRow';
+import SheetStockFields from './SheetStockFields';
 import SheetResultDisplay from './SheetResultDisplay';
+import SheetPurchaseTable from './SheetPurchaseTable';
+import PlanningReadiness from './PlanningReadiness';
+import SavePlanCard from './SavePlanCard';
+import ConfirmDialog from './ConfirmDialog';
+import Modal, { modalTrigger } from './Modal';
+import Loader from './Loader';
 import { ArrowLeft, ArrowRight, Plus, Tick } from './icons';
+import { useAuth } from '../contexts/AuthContext';
+import { useProjectChoice } from '../hooks/useProjectChoice';
+import { useCatalogue } from './ProductPicker';
+import { emptySelection, selectionFromSnapshot, selectionFromLegacyMaterial } from '../utils/catalogue';
+import { materialLabel } from '../utils/materialLabel';
+import { sheetSelectionDescription, sheetSnapshot } from '../utils/sheetMaterial';
+import { MAX_SHEET_FORMATS, restoreSheetFormats, serializeSheetFormats } from '../utils/sheetStock';
+import { millimetresError } from '../utils/measurementInput';
+import { isValidSheetQuantity, MAX_SHEET_PART_QUANTITY } from '../utils/validators';
+import { formatMillimetres as mm } from '../utils/measurements';
+import { focusSection } from '../utils/focusSection';
+import { focusDestination } from '../utils/focusDestination';
+import { getProjectGroups, getUserSheetProjects, getUserSettings, optimizeSheetCutting, saveSheetProject } from '../utils/api';
 
-const isBlank = (value) => value == null || String(value).trim() === '';
-const mm = (n) => (Number.isFinite(n) ? Math.round(n).toLocaleString('sv-SE') : '—');
-
-const nextPartId = (parts) => {
-  let index = parts.length + 1;
-  while (parts.some((part) => part.id === `part_${index}`)) index += 1;
-  return `part_${index}`;
+const blankPart = id => ({ id, width: '', height: '', quantity: '', name: '' });
+const algorithmKeys = { bottom_left_fill: 'ui.bottomLeft', best_fit_2d: 'ui.bestFit', genetic_2d: 'ui.genetic', guillotine_cut: 'ui.guillotine' };
+const blank = value => value == null || String(value).trim() === '';
+const priceMissing = format => blank(format.price) || !Number.isFinite(Number(format.price)) || Number(format.price) <= 0;
+const nextId = (rows, prefix) => {
+  let number = rows.length + 1;
+  while (rows.some(row => row.id === `${prefix}_${number}`)) number += 1;
+  return `${prefix}_${number}`;
 };
-
-const STEP_PARTS = 0;
-const STEP_PLAN = 1;
-const STEP_SAVE = 2;
-
-const algorithmLabelKeys = {
-  bottom_left_fill: 'ui.bottomLeft',
-  best_fit_2d: 'ui.bestFit',
-  genetic_2d: 'ui.genetic',
-  guillotine_cut: 'ui.guillotine',
-};
-
-const exampleParts = (t) => [
-  { width: "800", height: "400", quantity: "2", name: t('workflow.exampleShelfBack'), id: "shelf_back" },
-  { width: "300", height: "400", quantity: "4", name: t('workflow.exampleShelfSide'), id: "shelf_side" },
-  { width: "780", height: "280", quantity: "2", name: t('workflow.exampleShelfBottom'), id: "shelf_bottom" },
-];
-
-const validateSheetParts = (parts, t) => parts.map((part) => {
+const partErrors = (parts, t) => parts.map(part => {
   const errors = {};
-  const width = parseFloat(part.width);
-  const height = parseFloat(part.height);
-  const quantity = Number(part.quantity);
-
-   if (!part.width || isNaN(width) || width < 1) errors.width = t('tileUi.positiveWidth');
-   else if (millimetresError(part.width, 1, 5000, t)) errors.width = millimetresError(part.width, 1, 5000, t);
-
-   if (!part.height || isNaN(height) || height < 1) errors.height = t('tileUi.positiveHeight');
-   else if (millimetresError(part.height, 1, 5000, t)) errors.height = millimetresError(part.height, 1, 5000, t);
-
-  if (!isValidSheetQuantity(part.quantity)) {
-    errors.quantity = Number.isInteger(quantity) && quantity > MAX_SHEET_PART_QUANTITY
-      ? t('validation.maxQuantity', { max: MAX_SHEET_PART_QUANTITY })
-      : t('validation.positiveQuantity');
+  for (const field of ['width', 'height']) {
+    const error = millimetresError(part[field], 1, 5000, t);
+    if (error) errors[field] = error;
   }
-
-  return Object.keys(errors).length > 0 ? errors : null;
+  if (!isValidSheetQuantity(part.quantity)) errors.quantity = Number(part.quantity) > MAX_SHEET_PART_QUANTITY
+    ? t('validation.maxQuantity', { max: MAX_SHEET_PART_QUANTITY }) : t('validation.positiveQuantity');
+  return errors;
 });
 
 const SheetOptimizer = () => {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
-  const accountContext = useAccountContext();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [step, setStep] = useState(STEP_PARTS);
-
-  const [parts, setParts] = useState([]);
-
-  const [sheetWidth, setSheetWidth] = useState("1200");
-  const [sheetHeight, setSheetHeight] = useState("2500");
-  const [kerfWidth, setKerfWidth] = useState("3");
-  const [productSel, setProductSel] = useState(emptySelection);
-  const [sheetThickness, setSheetThickness] = useState("10");
-  const [algorithm, setAlgorithm] = useState("");
-  const [allowRotation, setAllowRotation] = useState(true);
-  const [unitPrice, setUnitPrice] = useState('');
-  const [pricingDefaults, setPricingDefaults] = useState({ currency: 'SEK', vatRate: 25, pricesIncludeVat: true });
-  const pricingLoadedFromProject = useRef(false);
-
-  const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [apiError, setApiError] = useState("");
-  const [inputErrors, setInputErrors] = useState({ sheetWidth: "", sheetHeight: "", kerfWidth: "", sheetThickness: "" });
-  const [sheetFieldsTouched, setSheetFieldsTouched] = useState(false);
-
-  const [strategyOpen, setStrategyOpen] = useState(false);
-  const [limitsOpen, setLimitsOpen] = useState(false);
-
-  /* the save step */
-  const [projectGroups, setProjectGroups] = useState([]);
-  const [projectName, setProjectName] = useState("");
-  const { groupId, setGroupId, newName, setNewName, resolve: resolveProject } = useProjectChoice({
-    groups: projectGroups,
-    onCreated: (group) => setProjectGroups(prev => [group, ...prev]),
-    fallbackName: projectName,
+  const { catalogue } = useCatalogue();
+  const location = useLocation(), navigate = useNavigate();
+  const [step, setStep] = useState(0);
+  const [parts, setParts] = useState([blankPart('part_1')]);
+  const [formats, setFormats] = useState([{ id: 'sheet_1', width: '1200', height: '2500', price: '' }]);
+  const [product, setProduct] = useState(emptySelection);
+  const [thickness, setThickness] = useState('10'), [kerf, setKerf] = useState('3');
+  const [rotation, setRotation] = useState(true), [algorithm, setAlgorithm] = useState('');
+  const [goal, setGoal] = useState('waste'), [pricingOpen, setPricingOpen] = useState(false);
+  const [pricing, setPricing] = useState({ currency: 'SEK', vat_rate: 25, prices_include_vat: true });
+  const restoredPricing = useRef(false);
+  const [attempted, setAttempted] = useState(false), [materialMessage, setMaterialMessage] = useState('');
+  const [result, setResult] = useState(null), [appliedStock, setAppliedStock] = useState(null);
+  const [loading, setLoading] = useState(false), [apiError, setApiError] = useState('');
+  const revision = useRef(0), apiErrorHeading = useRef(null);
+  const [groups, setGroups] = useState([]), [projects, setProjects] = useState([]);
+  const [projectsStatus, setProjectsStatus] = useState('loading'), [projectLoadAttempt, setProjectLoadAttempt] = useState(0);
+  const [planName, setPlanName] = useState(''), [editingProject, setEditingProject] = useState(null);
+  const [saveMode, setSaveMode] = useState('new'), [saveAttempted, setSaveAttempted] = useState(false);
+  const [saving, setSaving] = useState(false), [saved, setSaved] = useState(null), [saveError, setSaveError] = useState(null);
+  const [confirmUpdate, setConfirmUpdate] = useState(false), [loadOpen, setLoadOpen] = useState(false);
+  const saveRequest = useRef(null), saveHeading = useRef(null), saveErrorHeading = useRef(null);
+  const { groupId, setGroupId, newName, setNewName, resolve } = useProjectChoice({
+    groups, fallbackName: planName, onCreated: group => setGroups(previous => [group, ...previous]),
   });
-  const [saveAttempted, setSaveAttempted] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(null);
-  const [editingProject, setEditingProject] = useState(null);
-  const [saveMode, setSaveMode] = useState('new');
-  const [updateConfirmOpen, setUpdateConfirmOpen] = useState(false);
-
-  /* loading one back */
-  const [userProjects, setUserProjects] = useState([]);
-  const [loadModalOpen, setLoadModalOpen] = useState(false);
-  const inputRevision = useRef(0);
-
-  const debouncedSheetWidth = useDebounce(sheetWidth, 300);
-  const debouncedSheetHeight = useDebounce(sheetHeight, 300);
-  const debouncedKerfWidth = useDebounce(kerfWidth, 300);
 
   useEffect(() => {
+    let current = true;
     if (!user) return;
-    getUserSettings().then((settings) => {
-      if (!pricingLoadedFromProject.current) setPricingDefaults({ currency: settings.default_currency || 'SEK', vatRate: settings.default_vat_rate ?? 25, pricesIncludeVat: settings.default_prices_include_vat ?? true });
-    }).catch(() => {});
-  }, [user]);
-
-  useEffect(() => {
-     // An empty field is reported as missing on its card, not as an error.
-       setInputErrors({
-         sheetWidth: isBlank(debouncedSheetWidth) ? '' : millimetresError(debouncedSheetWidth, 100, 10000, t),
-         sheetHeight: isBlank(debouncedSheetHeight) ? '' : millimetresError(debouncedSheetHeight, 100, 10000, t),
-         kerfWidth: isBlank(debouncedKerfWidth) ? '' : millimetresError(debouncedKerfWidth, 1, 50, t),
-         sheetThickness: isBlank(sheetThickness) ? '' : millimetresError(sheetThickness, 1, Number.MAX_SAFE_INTEGER, t),
+    getUserSettings().then(settings => {
+      if (current && !restoredPricing.current) setPricing({
+        currency: settings.default_currency || 'SEK', vat_rate: settings.default_vat_rate ?? 25,
+        prices_include_vat: settings.default_prices_include_vat ?? true,
       });
-    }, [debouncedSheetWidth, debouncedSheetHeight, debouncedKerfWidth, sheetWidth, sheetHeight, kerfWidth, sheetFieldsTouched, sheetThickness, t]);
-
-  // This page requires sign-in, so project groups and saved plans are always available
+    }).catch(() => {});
+    getUserSheetProjects().then(items => { if (current) setProjects(items); }).catch(() => {});
+    return () => { current = false; };
+  }, [user?.id]);
   useEffect(() => {
-    if (user) {
-      getProjectGroups().then(setProjectGroups).catch(() => {});
-      getUserSheetProjects().then(setUserProjects).catch(() => {});
+    let current = true;
+    setProjectsStatus('loading');
+    getProjectGroups().then(items => { if (current) { setGroups(items); setProjectsStatus('ready'); } })
+      .catch(() => { if (current) setProjectsStatus('error'); });
+    return () => { current = false; };
+  }, [user?.id, projectLoadAttempt]);
+  useLayoutEffect(() => () => { saveRequest.current = null; revision.current += 1; }, [user?.id]);
+  useLayoutEffect(() => {
+    if (saveError) focusDestination(saveErrorHeading.current);
+    else if (saved) focusDestination(saveHeading.current);
+    else if (apiError) focusDestination(apiErrorHeading.current);
+  }, [saved, saveError, apiError]);
+
+  const retire = () => {
+    revision.current += 1;
+    setResult(null); setAppliedStock(null); setSaved(null); setLoading(false); setApiError(''); setSaveError(null);
+  };
+  const changeSpecification = () => {
+    retire();
+    const priced = formats.some(format => !blank(format.price));
+    if (priced) setFormats(previous => previous.map(format => ({ ...format, price: '' })));
+    setMaterialMessage(priced ? t('sheetStock.pricesCleared') : '');
+  };
+  const changeProduct = next => {
+    if (JSON.stringify([product.type, product.text, product.product?.id, product.details])
+      !== JSON.stringify([next.type, next.text, next.product?.id, next.details])) changeSpecification();
+    setProduct(next);
+  };
+  const changeThickness = value => {
+    if (value !== thickness) changeSpecification();
+    setThickness(value);
+    if (product.product?.thickness && Number(value) !== product.product.thickness) {
+      setMaterialMessage(t('sheetStock.thicknessChanged', { nominal: mm(product.product.thickness), thickness: value || '—' }));
     }
-  }, [user]);
-
-  // Sheet parts handed over from an uploaded model land here as the starting parts
+  };
+  const setPhysical = setter => value => { retire(); setter(value); };
+  const changeFormat = (id, field, value) => { retire(); setFormats(previous => previous.map(format => format.id === id ? { ...format, [field]: value } : format)); };
+  const addFormat = (size) => {
+    if (formats.length >= MAX_SHEET_FORMATS) return;
+    const id = nextId(formats, 'sheet');
+    retire(); setFormats(previous => [...previous, { id, width: size ? String(size.width) : '', height: size ? String(size.height) : '', price: '' }]);
+    window.setTimeout(() => focusDestination(document.getElementById(`sheet-width-${id}`)), 0);
+  };
+  const removeFormat = id => {
+    if (formats.length <= 1) return;
+    retire(); setFormats(previous => previous.filter(format => format.id !== id));
+    window.setTimeout(() => document.querySelector('#sheet-stock .sheet-stock-actions button')?.focus(), 0);
+  };
+  const changePart = (index, field, value) => { retire(); setParts(previous => previous.map((part, i) => i === index ? { ...part, [field]: value } : part)); };
+  const example = () => {
+    retire(); setParts([
+      { id: 'shelf_back', width: '800', height: '400', quantity: '2', name: t('workflow.exampleShelfBack') },
+      { id: 'shelf_side', width: '300', height: '400', quantity: '4', name: t('workflow.exampleShelfSide') },
+      { id: 'shelf_bottom', width: '780', height: '280', quantity: '2', name: t('workflow.exampleShelfBottom') },
+    ]);
+  };
+  const loadProject = project => {
+    retire();
+    setParts(project.parts_data.map((part, index) => ({ ...part, id: part.id || `part_${index + 1}`, width: String(part.width), height: String(part.height), quantity: String(part.quantity), name: part.name || '' })));
+    setFormats(restoreSheetFormats(project));
+    setThickness(project.sheet_thickness == null ? '' : String(project.sheet_thickness)); setKerf(String(project.kerf_width));
+    setProduct(project.product ? { ...selectionFromSnapshot(project.product), savedDetails: project.product.details, detailLabels: project.product.detail_labels } : selectionFromLegacyMaterial('sheet', materialLabel(project.material_type || '', t)));
+    setAlgorithm(project.algorithm || ''); setRotation(project.allow_rotation !== false);
+    setGoal(project.stock_options?.optimization_goal || 'waste');
+    const savedPricing = project.stock_options?.pricing || project.pricing;
+    if (savedPricing) { restoredPricing.current = true; setPricing(savedPricing); }
+    setGroupId(project.project_group_id || ''); setPlanName(project.name); setEditingProject(project); setSaveMode('update');
+    setAttempted(false); setMaterialMessage(''); setLoadOpen(false); setStep(0);
+  };
   useEffect(() => {
-    const urlParams = new URLSearchParams(location.search);
-    if (urlParams.get('import') !== '3d') return;
+    const id = new URLSearchParams(location.search).get('edit');
+    const project = projects.find(project => String(project.id) === id);
+    if (id && project) { loadProject(project); navigate(location.pathname, { replace: true }); }
+  }, [location.search, projects]);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('import') !== '3d') return;
     try {
-      const importData = localStorage.getItem('partsible-3d-sheet-import');
-      if (!importData) throw new Error('Missing cutlist');
-      const data = JSON.parse(importData);
-      if (data.parts && data.source === 'model-cutlist-sheet') {
-        setParts(data.parts.map((part, index) => ({
-          width: part.width.toString(),
-          height: part.height.toString(),
-          quantity: part.quantity.toString(),
-          name: part.name || `Sheet_${index + 1}`,
-          id: part.id || `sheet_${index + 1}`,
-        })));
-        setProjectName(data.projectName || '');
-        if (data.product?.type) setProductSel(data.product);
-        if (data.sheetThickness != null) setSheetThickness(String(data.sheetThickness));
-        localStorage.removeItem('partsible-3d-sheet-import');
-        navigate(location.pathname, { replace: true });
-      }
-    } catch {
-      setApiError(t('measurementUi.handoffReadFailed'));
-    }
-  }, [location.pathname, location.search, navigate]);
+      const data = JSON.parse(localStorage.getItem('partsible-3d-sheet-import'));
+      if (!data || data.source !== 'model-cutlist-sheet' || !data.parts?.length) throw new Error('Missing cutlist');
+      retire();
+      setParts(data.parts.map((part, index) => ({ ...part, id: part.id || `part_${index + 1}`, width: String(part.width), height: String(part.height), quantity: String(part.quantity), name: part.name || '' })));
+      setPlanName(data.projectName || '');
+      if (data.product?.type) setProduct(data.product);
+      if (data.sheetThickness != null) setThickness(String(data.sheetThickness));
+      if (data.sheetWidth != null && data.sheetHeight != null) setFormats([{
+        id: 'sheet_1', width: String(data.sheetWidth), height: String(data.sheetHeight), price: data.sheetPrice || '',
+      }]);
+      if (data.kerf != null) setKerf(String(data.kerf));
+      if (data.allowRotation != null) setRotation(data.allowRotation);
+      localStorage.removeItem('partsible-3d-sheet-import');
+      navigate(location.pathname, { replace: true });
+    } catch { setApiError(t('measurementUi.handoffReadFailed')); }
+  }, [location.pathname, location.search]);
 
-  /* ── a layout belongs to its inputs ────────────────────────────────────── */
-  const retireLayout = () => {
-    inputRevision.current += 1;
-    setLoading(false);
-    setResult(null);
-    setSaved(null);
-    setApiError("");
+  const currentPartErrors = partErrors(parts, t);
+  const sizeErrors = formats.map((format, index) => {
+    const duplicate = formats.some((other, i) => i < index && Number(other.width) === Number(format.width) && Number(other.height) === Number(format.height));
+    return {
+      width: duplicate ? t('sheetStock.sizeError') : millimetresError(format.width, 100, 10000, t),
+      height: millimetresError(format.height, 100, 10000, t),
+    };
+  });
+  const settingsErrors = { thickness: millimetresError(thickness, 1, Number.MAX_SAFE_INTEGER, t), kerf: millimetresError(kerf, 1, 50, t) };
+  const stockWrong = sizeErrors.some(errors => errors.width || errors.height);
+  const settingsWrong = !!(settingsErrors.thickness || settingsErrors.kerf);
+  const partsWrong = !parts.length || currentPartErrors.some(errors => Object.keys(errors).length);
+  const missingPrices = formats.filter(priceMissing);
+  const malformedPrice = formats.some(format => !blank(format.price) && priceMissing(format));
+  const pricesWrong = malformedPrice || (goal === 'cost' && missingPrices.length > 0);
+  const incomplete = stockWrong || settingsWrong || partsWrong || pricesWrong;
+  const count = parts.reduce((sum, part) => sum + (isValidSheetQuantity(part.quantity) ? Number(part.quantity) : 0), 0);
+  const visibleErrors = (errors, values) => Object.fromEntries(Object.entries(errors).filter(([field, error]) => error && (attempted || !blank(values[field]))));
+  const description = sheetSelectionDescription(product, Number(thickness), i18n.language, catalogue, t('sheetStock.unspecified'));
+  const snapshot = () => sheetSnapshot(product, Number(thickness), i18n.language, catalogue);
+  const stockOptions = () => ({ available_sheet_formats: serializeSheetFormats(formats), optimization_goal: goal, pricing });
+  const focusPrices = () => {
+    setPricingOpen(true);
+    const first = formats.find(format => priceMissing(format));
+    window.setTimeout(() => focusDestination(document.getElementById(`sheet-price-${first?.id}`)), 0);
   };
-
-  const handlePartChange = (index, field, value) => {
-    retireLayout();
-    setParts(parts.map((p, i) => {
-      if (i !== index) return p;
-      const next = { ...p, [field]: value };
-      // Keep the row identity stable when its display name changes.
-      return next;
-    }));
+  const goCorrection = () => {
+    if (stockWrong) return focusSection('sheet-stock');
+    if (settingsWrong) return window.setTimeout(() => focusDestination(document.getElementById(settingsErrors.thickness ? 'sheet-thickness' : 'sheet-kerf')), 0);
+    if (partsWrong) return focusSection('sheet-parts');
+    focusPrices();
   };
-
-  const addPart = () => {
-    retireLayout();
-    setParts([...parts, { width: "", height: "", quantity: "", name: "", id: nextPartId(parts) }]);
-  };
-
-  const removePart = (index) => {
-    if (parts.length <= 1) return;
-    retireLayout();
-    setParts(parts.filter((_, i) => i !== index));
-  };
-
-  const setSheetField = (setter) => (value) => { retireLayout(); setSheetFieldsTouched(true); setter(value); };
-  const loadExample = () => { retireLayout(); setParts(exampleParts(t)); };
-
-  const loadProject = (project) => {
-    retireLayout();
-    setParts(project.parts_data.map((part, index) => ({
-      width: part.width.toString(),
-      height: part.height.toString(),
-      quantity: part.quantity.toString(),
-      name: part.name || `Sheet_${index + 1}`,
-      id: part.id || `sheet_${index + 1}`,
-    })));
-    setSheetWidth(project.sheet_width.toString());
-    setSheetHeight(project.sheet_height.toString());
-    setKerfWidth(project.kerf_width.toString());
-    setProductSel(project.product
-      ? selectionFromSnapshot(project.product)
-      : selectionFromLegacyMaterial('sheet', materialLabel(project.material_type || '', t)));
-    setSheetThickness(project.sheet_thickness ? String(project.sheet_thickness) : '');
-    setAlgorithm(project.algorithm || "");
-    setAllowRotation(project.allow_rotation !== false);
-    setGroupId(project.project_group_id || '');
-    setProjectName(project.name);
-    setEditingProject(project);
-    setSaveMode('update');
-    setUnitPrice(project.pricing?.price_per_unit != null ? String(project.pricing.price_per_unit) : '');
-    if (project.pricing) {
-      pricingLoadedFromProject.current = true;
-      setPricingDefaults({ currency: project.pricing.currency, vatRate: project.pricing.vat_rate ?? 25, pricesIncludeVat: project.pricing.prices_include_vat ?? true });
-    }
-    setLoadModalOpen(false);
-    setStep(STEP_PARTS);
-  };
-
-  useEffect(() => {
-    const editId = new URLSearchParams(location.search).get('edit');
-    if (!editId || !userProjects.length) return;
-    const project = userProjects.find((item) => String(item.id) === editId);
-    if (!project) return;
-    loadProject(project);
-    navigate(location.pathname, { replace: true });
-  }, [location.pathname, location.search, navigate, userProjects]);
-
-  /* ── derived facts ─────────────────────────────────────────────────────── */
-  const currentPartErrors = validateSheetParts(parts, t);
-  const visiblePartError = (part, index) => {
-    const errors = currentPartErrors[index];
-    if (!errors) return null;
-    const visible = Object.fromEntries(Object.entries(errors).filter(([field]) => part[field] !== ''));
-    return Object.keys(visible).length > 0 ? visible : null;
-  };
-  const partCount = parts.reduce((n, p) => n + (isValidSheetQuantity(p.quantity) ? Number(p.quantity) : 0), 0);
-  const sheetMissing = [
-    isBlank(sheetWidth) && t('workflow.width'),
-    isBlank(sheetHeight) && t('workflow.height'),
-    isBlank(sheetThickness) && t('workflow.thickness'),
-    isBlank(kerfWidth) && t('workflow.sawBlade'),
-  ].filter(Boolean);
-  const hasErrors = parts.length === 0 || currentPartErrors.some(Boolean)
-    || !!inputErrors.sheetWidth || !!inputErrors.sheetHeight || !!inputErrors.kerfWidth
-    || !!inputErrors.sheetThickness || sheetMissing.length > 0;
-  const sheetError = inputErrors.sheetWidth || inputErrors.sheetHeight || inputErrors.sheetThickness;
-  const sectionDims = { thickness: parseFloat(sheetThickness) };
-  const partRowsWrong = parts.some((part, index) => visiblePartError(part, index));
-  const partRowsBlank = currentPartErrors.some((errors, index) => errors && Object.keys(errors).some((field) => parts[index][field] === ''));
-  const sheetWrong = !!(sheetError || inputErrors.kerfWidth);
-  const goToSection = focusSection;
-  const toParts = { name: t('formUi.goTo', { name: t('workflow.partsToCut') }), go: () => goToSection('sheet-parts') };
-  const toSheet = { name: t('formUi.goTo', { name: t('ui.sheet') }), go: () => goToSection('sheet-stock') };
-  const blocker = parts.length === 0 ? { text: t('workflow.partsRequiredBeforePlanning'), ...toParts }
-    : partRowsWrong ? { text: t('ui.fixLines'), ...toParts }
-    : partRowsBlank ? { text: t('sheetUi.fillPartRows'), ...toParts }
-    : sheetWrong ? { text: t('ui.fixLines'), ...toSheet }
-    : sheetMissing.length ? { text: t('sheetUi.fillToPlan', { fields: sheetMissing.join(', ') }), ...toSheet }
-    : null;
-  const material = selectionName(productSel, i18n.language, sectionDims);
-
-  /* ── running a layout ──────────────────────────────────────────────────── */
-  const handleLayoutSubmit = async (e) => {
-    e.preventDefault();
-    setApiError("");
-     const currentParts = validateSheetParts(parts, t);
-     const currentErrors = {
-        sheetWidth: millimetresError(sheetWidth, 100, 10000, t),
-        sheetHeight: millimetresError(sheetHeight, 100, 10000, t),
-        kerfWidth: millimetresError(kerfWidth, 1, 50, t),
-        sheetThickness: millimetresError(sheetThickness, 1, Number.MAX_SAFE_INTEGER, t),
-     };
-     setInputErrors(currentErrors);
-     if (currentParts.some(Boolean) || currentErrors.sheetWidth || currentErrors.sheetHeight || currentErrors.kerfWidth || currentErrors.sheetThickness) return;
-
-    setLoading(true);
-    setResult(null);
-    setSaved(null);
-    const requestRevision = ++inputRevision.current;
+  const calculate = async event => {
+    event.preventDefault();
+    if (loading) return;
+    setAttempted(true); setApiError('');
+    if (incomplete) { goCorrection(); return; }
+    const requestRevision = ++revision.current;
+    const options = stockOptions();
+    setLoading(true); setResult(null); setSaved(null);
     try {
-      const response = await optimizeSheetCutting(
-        parts, sheetWidth, sheetHeight, kerfWidth, material, algorithm || undefined, allowRotation
-      );
-      if (requestRevision !== inputRevision.current) return;
-      setResult(response);
-      setStep(STEP_PLAN);
+      const response = await optimizeSheetCutting(parts, null, null, kerf,
+        product.type ? [description.identity, description.details].filter(Boolean).join(' · ') : '',
+        algorithm || undefined, rotation, options);
+      if (revision.current !== requestRevision) return;
+      setResult(response); setAppliedStock(options); setStep(1);
     } catch (error) {
-      if (requestRevision !== inputRevision.current) return;
-      setApiError(error.message || t('auditUi.unknownError'));
-    } finally {
-      if (requestRevision === inputRevision.current) setLoading(false);
-    }
+      if (revision.current === requestRevision) setApiError(error.message || t('auditUi.unknownError'));
+    } finally { if (revision.current === requestRevision) setLoading(false); }
   };
-
-  /* ── keeping a layout ──────────────────────────────────────────────────── */
-  const nameError = saveAttempted && !projectName.trim()
-    ? t('auditUi.nameRequired')
-    : '';
-
+  const nameError = saveAttempted && !planName.trim() ? t('auditUi.nameRequired') : '';
   const savePlan = async () => {
-    setSaving(true);
+    if (saveRequest.current || saved || projectsStatus !== 'ready' || !result) return;
+    const request = {}; saveRequest.current = request;
+    const isCurrent = () => saveRequest.current === request;
+    let stage = 'project';
+    setSaving(true); setSaveError(null);
     try {
+      const projectGroupId = await resolve({ isCurrent });
+      if (!isCurrent()) return;
+      stage = 'plan';
       const project = await saveSheetProject({
         id: saveMode === 'update' ? editingProject?.id : undefined,
-        name: projectName.trim(),
-        projectGroupId: await resolveProject(),
-        parts,
-        sheetWidth,
-        sheetHeight,
-        sheetThickness,
-        kerfWidth,
-        materialType: material,
-        product: buildSnapshot(productSel, i18n.language, sectionDims),
-        algorithm,
-        allowRotation,
-        result,
-        pricing: parseFloat(unitPrice) > 0 ? { price_per_unit: parseFloat(unitPrice), currency: pricingDefaults.currency, vat_rate: pricingDefaults.vatRate, prices_include_vat: pricingDefaults.pricesIncludeVat } : null,
+        name: planName.trim(), projectGroupId, parts, stockOptions: appliedStock,
+        sheetThickness: thickness, kerfWidth: kerf, materialType: product.type ? description.name : '',
+        product: snapshot(), algorithm, allowRotation: rotation, result, pricing: null,
       });
-      setSaved(project);
-      setUserProjects(prev => saveMode === 'update'
-        ? prev.map(p => p.id === project.id ? project : p)
-        : [project, ...prev]);
-    } catch (error) {
-      setApiError(error.message || t('auditUi.saveFailed'));
-    }
-    setSaving(false);
+      if (!isCurrent()) return;
+      setSaved(project); setProjects(previous => saveMode === 'update' ? previous.map(item => item.id === project.id ? project : item) : [project, ...previous]);
+    } catch (error) { if (isCurrent()) setSaveError({ stage, message: error.message || t('auditUi.saveFailed') }); }
+    finally { if (isCurrent()) { saveRequest.current = null; setSaving(false); } }
   };
-
-  const handleSave = async (e) => {
-    e.preventDefault();
-    setSaveAttempted(true);
-    setApiError("");
-    if (!projectName.trim()) return;
-    if (saveMode === 'update') {
-      setUpdateConfirmOpen(true);
-      return;
-    }
-    await savePlan();
+  const submitSave = event => {
+    event.preventDefault();
+    if (saveRequest.current || saved || projectsStatus !== 'ready') return;
+    setSaveAttempted(true); setSaveError(null);
+    if (!planName.trim()) { focusSection('sheet-save'); return; }
+    if (saveMode === 'update') { setConfirmUpdate(true); return; }
+    savePlan();
   };
-
-  const savedGroupName = saved
-    ? projectGroups.find(g => g.id === saved.project_group_id)?.name
-    : null;
-  const selectedGroupName = projectGroups.find(g => g.id === groupId)?.name;
-  const moveSavedPlan = async (group) => {
-    try {
-      const moved = await movePlanToProject({ ...saved, projectType: 'sheet' }, group.id);
-      setSaved(moved);
-      rememberProjectChoice(group.id);
-      return true;
-    } catch (error) {
-      setApiError(t('projectUi.moveFailed', { message: error.message }));
-      return false;
-    }
-  };
-
-  /* ── the rail ──────────────────────────────────────────────────────────── */
+  const savedGroupName = saved ? groups.find(group => group.id === saved.project_group_id)?.name : null;
   const steps = [
-    {
-      label: t('workflow.parts'),
-      reachable: true,
-      summary: parts.length === 0
-        ? t('workflow.partsNeeded')
-        : partRowsWrong || sheetWrong
-          ? t('workflow.someLinesNeedFixing')
-          : t('workflow.sheetPartsSummary', { count: partCount, width: mm(parseFloat(sheetWidth)), height: mm(parseFloat(sheetHeight)) }),
-    },
-    {
-      label: t('workflow.theLayout'),
-      reachable: !!result,
-      summary: result
-        ? t('workflow.sheetsSummary', { count: result.total_sheets, efficiency: result.overall_efficiency.toFixed(1) })
-        : '',
-      locked: t('workflow.packsFromParts'),
-    },
-    {
-      label: t('workflow.save'),
-      reachable: !!result,
-      summary: saved ? t('workflow.savedAs', { name: saved.name }) : t('workflow.planDetails'),
-      locked: t('workflow.waitsForLayout'),
-    },
+    { label: t('workflow.parts'), reachable: true, summary: t('sheetStock.partsSummary', { count, sizes: t('sheetStock.formatCount', { count: formats.length }) }) },
+    { label: t('workflow.thePlan'), reachable: !!result, summary: result ? t('workflow.sheetsSummary', { count: result.total_sheets, efficiency: result.overall_efficiency.toFixed(1) }) : '', locked: t('workflow.packsFromParts') },
+    { label: t('workflow.save'), reachable: !!result, summary: saved ? t('workflow.savedAs', { name: saved.name }) : t('workflow.planDetails'), locked: t('workflow.waitsForLayout') },
   ];
+  const resultProject = result ? { material_type: product.type ? description.name : '', product: snapshot(), sheet_thickness: Number(thickness), stock_options: appliedStock, optimization_result: result } : null;
 
-  return (
-    <CatalogPage>
-      <PlanSteps steps={steps} current={step} onSelect={setStep} />
-
-      {apiError && (
-        <div className="alert-danger" style={{ marginBottom: '20px' }} role="alert" data-testid="api-error">
-          {apiError}
-        </div>
-      )}
-
-      {/* ── 01 · what needs cutting ───────────────────────────────────────── */}
-      {step === STEP_PARTS && (
-        <form className="step-view is-form" onSubmit={handleLayoutSubmit} noValidate>
-          <div className="step-head">
-            <div>
-              <h1 className="step-h1">{t('common.sheetCutting')}</h1>
-              <p className="step-lede">{t('workflow.partsToCutIntro')}</p>
-              <p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('formUi.requiredLegend')}</p>
-            </div>
-            <button type="button" className="btn-text" onClick={modalTrigger(() => setLoadModalOpen(true))}>
-              {t('workflow.loadSavedPlan')}
-            </button>
-          </div>
-
-          <SectionCard
-            id="sheet-parts"
-            title={t('workflow.partsToCut')}
-            status={parts.length === 0 ? <SectionStatus todo={t('workflow.partsNeeded')} live />
-              : partRowsWrong ? <SectionStatus error={t('formUi.checkValues')} />
-                : partRowsBlank ? <SectionStatus todo={t('boardUi.emptyRows')} />
-                  : <SectionStatus done={t('sheetUi.partsDone', { count: partCount })} />}
-          >
-            <table className="cat-table parts-table">
-              <colgroup>
-                <col className="part-item-col" />
-                <col className="part-size-col" />
-                <col className="part-quantity-col" />
-                <col />
-                <col className="part-remove-col" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th>{t('workflow.item')}</th>
-                  <th>{t('workflow.sizeMm')}<span className="req-mark" aria-hidden="true" /></th>
-                  <th>{t('workflow.qty')}<span className="req-mark" aria-hidden="true" /></th>
-                  <th>{t('workflow.name')}{' '}<span className="opt-mark">{t('formUi.optionalMark')}</span></th>
-                  <th aria-label={t('common.remove')} />
-                </tr>
-              </thead>
-              <tbody>
-                {parts.map((part, index) => (
-                  <SheetPartRow
-                    key={part.id}
-                    part={part}
-                    index={index}
-                    handlePartChange={handlePartChange}
-                    removePart={removePart}
-                    error={visiblePartError(part, index)}
-                    canRemove={parts.length > 1}
-                  />
-                ))}
-                {parts.length > 0 ? (
-                  <tr className="is-sum">
-                    <td>Σ</td><td /><td>{partCount}</td><td /><td />
-                  </tr>
-                ) : (
-                  <tr>
-                    <td colSpan="5" className="synthetic">{t('workflow.emptyParts')}</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-            <div className="flex items-center gap-3" style={{ marginTop: '14px', flexWrap: 'wrap' }}>
-              <button type="button" className="btn-primary" onClick={addPart}>
-                <Plus /> {t('workflow.addPart')}
-              </button>
-              {parts.length === 0 && (
-                <button type="button" className="btn-text" onClick={loadExample}>
-                  {t('workflow.tryExample')}
-                </button>
-              )}
-            </div>
-          </SectionCard>
-
-          {/* The sheet's own dimensions stay in plain sight: a layout against a
-              sheet size the yard does not sell is wrong at the till. */}
-          <SectionCard
-            id="sheet-stock"
-            title={t('ui.sheet')}
-            summary={t('workflow.sheetSourceHint')}
-            status={sheetWrong ? <SectionStatus error={t('formUi.checkValues')} /> : <SectionStatus missing={sheetMissing} />}
-          >
-            <div style={{ marginBottom: '18px' }}>
-              <span className="form-label" style={{ display: 'block' }}>{t('productUi.product')}{' '}<span className="opt-mark">{t('formUi.optionalMark')}</span></span>
-              <ProductPicker
-                kind="sheet"
-                value={productSel}
-                onChange={(next) => setSheetField(setProductSel)(next)}
-                dims={sectionDims}
-                label={t('productUi.product')}
-                onUseDimensions={(entry) => setSheetField(setSheetThickness)(String(entry.thickness))}
-                onUseFormat={(format) => {
-                  retireLayout();
-                  setSheetWidth(String(format.width));
-                  setSheetHeight(String(format.height));
-                }}
-              />
-            </div>
-            <div className="grid gap-x-6 gap-y-4 md:grid-cols-3">
-              <FormField label={t('workflow.width')} unit="mm" required error={inputErrors.sheetWidth}>
-                <input id="sheet-width" type="number" step="1" min="100" value={sheetWidth} onChange={(e) => setSheetField(setSheetWidth)(e.target.value)} className="form-input dimension-input" />
-              </FormField>
-              <FormField label={t('workflow.height')} unit="mm" required error={inputErrors.sheetHeight}>
-                <input id="sheet-height" type="number" step="1" min="100" value={sheetHeight} onChange={(e) => setSheetField(setSheetHeight)(e.target.value)} className="form-input dimension-input" />
-              </FormField>
-              <FormField label={t('workflow.thickness')} unit="mm" required error={inputErrors.sheetThickness}>
-                <input id="sheet-thickness" type="number" min="1" step="1" value={sheetThickness} onChange={(e) => setSheetField(setSheetThickness)(e.target.value)} className="form-input dimension-input" />
-              </FormField>
-            </div>
-            <p id="sheet-stock-error" className={sheetError ? 'text-danger text-[12.5px] font-semibold' : 'synthetic'} style={{ marginTop: '10px' }}>
-              {sheetError || t('auditUi.sheetStockHint')}
-            </p>
-            <div className="grid gap-x-6 gap-y-4 md:grid-cols-2" style={{ marginTop: '16px' }}>
-              <div>
-                <FormField label={t('workflow.sawBlade')} unit="mm" required tip={t('auditUi.sheetKerfHint')}>
-                  <input
-                    id="sheet-kerf"
-                    type="number"
-                    step="0.1"
-                    min={SAW_KERF_MIN}
-                    max="50"
-                    value={kerfWidth}
-                    onChange={(e) => setSheetField(setKerfWidth)(e.target.value)}
-                    className={`form-input dimension-input ${inputErrors.kerfWidth ? 'form-input-error' : ''}`}
-                    aria-invalid={!!inputErrors.kerfWidth || undefined}
-                    aria-describedby={inputErrors.kerfWidth ? 'sheet-kerf-error' : undefined}
-                  />
-                </FormField>
-                {inputErrors.kerfWidth && <p id="sheet-kerf-error" className="text-danger text-[12.5px] font-semibold" style={{ marginTop: '6px' }}>{inputErrors.kerfWidth}</p>}
-              </div>
-              <FormField label={t('ui.pricePerSheet', { currency: pricingDefaults.currency })} optional>
-                <input id="sheet-unit-price" type="number" min="0" step="0.01" className="form-input dimension-input" value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} />
-              </FormField>
-            </div>
-          </SectionCard>
-
-          <div style={{ marginTop: '26px' }}>
-            <Disclosure
-              title={t('ui.packingStrategy')}
-              hint={`${algorithm ? (Object.hasOwn(algorithmLabelKeys, algorithm) ? t(algorithmLabelKeys[algorithm]) : algorithm.replace(/_/g, ' ')) : t('ui.autoSelected')} · ${t('ui.allowRotation')}: ${allowRotation ? t('ui.rotationAllowed') : t('ui.rotationOff')}`}
-              open={strategyOpen}
-              onToggle={() => setStrategyOpen(v => !v)}
-            >
-              <label className="form-label" htmlFor="sheet-algorithm">{t('ui.algorithm')}</label>
-              <select
-                id="sheet-algorithm"
-                value={algorithm}
-                onChange={(e) => setSheetField(setAlgorithm)(e.target.value)}
-                className="form-select"
-              >
-                <option value="">{t('ui.autoSelect')}</option>
-                <option value="bottom_left_fill">{t('ui.bottomLeft')}</option>
-                <option value="best_fit_2d">{t('ui.bestFit')}</option>
-                <option value="genetic_2d">{t('ui.genetic')}</option>
-                <option value="guillotine_cut">{t('ui.guillotine')}</option>
-              </select>
-              <label className="flex items-start gap-3" style={{ marginTop: '14px', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={allowRotation}
-                  onChange={(e) => setSheetField(setAllowRotation)(e.target.checked)}
-                  style={{ marginTop: '3px' }}
-                />
-                <span>
-                   <b style={{ fontSize: '13.5px' }}>{t('ui.allowRotation')}</b>
-                  <InfoTip label={t('ui.allowRotation')}>{t('ui.rotationDescription')}</InfoTip>
-                </span>
-              </label>
-            </Disclosure>
-
-            <Disclosure
-              title={t('ui.whatPageReturns')}
-              hint={t('ui.sheetsHint')}
-              open={limitsOpen}
-              onToggle={() => setLimitsOpen(v => !v)}
-            >
-              <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
-                <table className="cat-table is-reference">
-                  <tbody>
-                    <tr><td>{t('ui.sheet')}</td><td>{t('help.fewestSheets')}</td></tr>
-                    <tr><td>{t('workflow.layout')}</td><td>{t('help.sheetPlacement')}</td></tr>
-                    <tr><td>{t('ui.turned')}</td><td>{t('help.turnedParts')}</td></tr>
-                    <tr><td>{t('ui.waste')}</td><td>{t('help.sheetWaste')}</td></tr>
-                  </tbody>
-                </table>
-                <table className="cat-table is-reference">
-                  <tbody>
-                    <tr><td>{t('workflow.width')} / {t('workflow.height')}</td><td>≤ 5 000 mm</td></tr>
-                    <tr><td>{t('workflow.sheetSource')}</td><td>≤ 10 000 mm</td></tr>
-                    <tr><td>{t('workflow.qty')} {t('workflow.parts')}</td><td>≤ 1 000</td></tr>
-                    <tr><td>{t('legacy.kerf')}</td><td>0–50 mm (2–4)</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </Disclosure>
-          </div>
-
-          <div className="step-foot">
-            <p className="synthetic step-foot-note">
-              {blocker ? blocker.text : t('workflow.sheetPartsSummary', { count: partCount, width: mm(parseFloat(sheetWidth)), height: mm(parseFloat(sheetHeight)) })}
-              {blocker && <> <button type="button" className="btn-link" onClick={blocker.go}>{blocker.name}</button></>}
-            </p>
-            <div className="step-foot-act">
-              <button type="submit" className="btn-order" disabled={loading || hasErrors}>
-                {loading ? <><Loader /> {t('workflow.packing')}</> : <>{t('workflow.packSheets')} <ArrowRight size={15} /></>}
-              </button>
-            </div>
-          </div>
-        </form>
-      )}
-
-      {/* ── 02 · the layout ───────────────────────────────────────────────── */}
-      {step === STEP_PLAN && result && (
-        <div className="step-view">
-          <div className="step-head" style={{ marginBottom: '20px' }}>
-            <div>
-              <h1 className="step-h1">{t('workflow.yourSheetLayout')}</h1>
-              <p className="step-lede">
-                {t('workflow.sheetLayoutIntro')}
-              </p>
-            </div>
-          </div>
-
-          <div className="plan-answer">
-            <div className="plan-answer-fig">
-              <b>{result.total_sheets}</b>
-              <span className="answer-kicker">
-                 {t('sheetPlan.sheets')}
-              </span>
-            </div>
-            <dl className="plan-facts">
-              <div className="plan-fact">
-                 <dt>{t('ui.materialUsed')}</dt><dd>{result.overall_efficiency.toFixed(1)} %</dd>
-              </div>
-              <div className="plan-fact">
-                 <dt>{t('ui.waste')}</dt>
-                <dd>
-                  {result.total_waste_area >= 1000000
-                    ? `${(result.total_waste_area / 1000000).toFixed(2)} m²`
-                    : `${mm(result.total_waste_area)} mm²`}
-                </dd>
-              </div>
-              <div className="plan-fact">
-                 <dt>{t('ui.strategy')}</dt><dd>{Object.hasOwn(algorithmLabelKeys, result.algorithm_used) ? t(algorithmLabelKeys[result.algorithm_used]) : result.algorithm_used.replace(/_/g, ' ')}</dd>
-              </div>
-              {parseFloat(unitPrice) > 0 && <div className="plan-fact">
-                <dt>{t('ui.cost')}</dt><dd>{(result.total_sheets * parseFloat(unitPrice)).toFixed(2)} {pricingDefaults.currency} · {pricingDefaults.pricesIncludeVat ? t('ui.includingVat') : t('ui.excludingVat')} ({pricingDefaults.vatRate}%)</dd>
-              </div>}
-            </dl>
-          </div>
-
-          <SheetResultDisplay result={result} projectName={projectName} />
-
-          <div className="step-foot">
-            <button type="button" className="btn-text" onClick={() => setStep(STEP_PARTS)}>
-               <ArrowLeft /> {t('ui.changeParts')}
-            </button>
-            <div className="step-foot-act">
-              <button type="button" className="btn-order" onClick={() => setStep(STEP_SAVE)}>
-                 {saved ? t('ui.backToSave') : t('ui.nameAndSave')} <ArrowRight size={15} />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── 03 · keep it ──────────────────────────────────────────────────── */}
-      {step === STEP_SAVE && result && (
-        <form className="step-view is-form" onSubmit={modalTrigger(handleSave)}>
-          <div className="step-head" style={{ marginBottom: '22px' }}>
-            <div>
-              <h1 className="step-h1">{saved ? t('workflow.planSaved') : t('workflow.saveThisPlan')}</h1>
-              <p className="step-lede">
-                {saved
-                   ? t('ui.keptPlan', accountContext)
-                   : t('ui.namePlan')}
-              </p>
-            </div>
-          </div>
-
-          {saved ? (
-            <div className="saved-mark">
-              <Tick size={16} />
-              <div>
-                   <b>{t('ui.savedAs', { name: saved.name })}</b>
-                <p>
-                    {savedGroupName ? t('ui.filedUnder', { group: savedGroupName }) : t('ui.unfiled')}
-                </p>
-                <MovePlanMenu groups={projectGroups} currentGroupId={saved.project_group_id} onMove={moveSavedPlan} />
-                <p className="synthetic">
-                  {t('ui.addMorePlans')} <Link to="/">{t('ui.startAnotherPlan')}</Link>
-                </p>
-              </div>
-            </div>
-          ) : (
-            <SavePlanCard
-              id="sheet-save"
-              nameId="plan-name"
-              modeId="sheet-save-mode"
-              nameLabel={t('workflow.planName')}
-              projectName={projectName}
-              onProjectName={setProjectName}
-              nameError={nameError}
-              editingProject={editingProject}
-              onEditingProject={setEditingProject}
-              saveMode={saveMode}
-              onSaveMode={setSaveMode}
-              userProjects={userProjects}
-              projectGroups={projectGroups}
-              groupId={groupId}
-              onGroupId={setGroupId}
-              newName={newName}
-              onNewName={setNewName}
-            />
-          )}
-
-          <div className="step-foot">
-            <button type="button" className="btn-text" onClick={() => setStep(STEP_PLAN)}>
-               <ArrowLeft /> {t('workflow.backToLayout')}
-            </button>
-            {saved ? (
-              <div className="step-foot-act">
-                <Link to="/dashboard" className="btn-order">
-                   {t('ui.openDashboard')} <ArrowRight size={15} />
-                </Link>
-              </div>
-            ) : (
-              <div className="step-foot-act">
-                <button type="submit" className="btn-order" disabled={saving}>
-                    {saving ? <><Loader /> {t('workflow.saving')}</> : saveMode === 'update' ? t('workflow.updatePlan') : selectedGroupName ? t('ui.saveToProject', { project: selectedGroupName }) : t('workflow.savePlan')}
-                </button>
-              </div>
-            )}
-          </div>
-        </form>
-      )}
-
-      {/* ── load a saved plan ─────────────────────────────────────────────── */}
-      <ConfirmDialog
-        open={updateConfirmOpen}
-        title={t('ui.updatePlanTitle')}
-        message={t('ui.updatePlanConfirm', { name: editingProject?.name || projectName })}
-        confirmLabel={t('ui.updateExistingPlan')}
-        danger={false}
-        onConfirm={() => { setUpdateConfirmOpen(false); savePlan(); }}
-        onCancel={() => setUpdateConfirmOpen(false)}
-      />
-
-      {loadModalOpen && (
-         <Modal aria-label={t('workflow.loadSavedPlan')} title={t('ui.savedPlans')} onClose={() => setLoadModalOpen(false)}>
-            <div style={{ padding: '14px 16px 18px' }}>
-              {userProjects.length === 0 ? (
-                <p style={{ color: 'var(--ink-3)', fontSize: '13px' }}>
-                   {t('ui.nothingSavedShort')}
-                </p>
-              ) : (
-                <table className="cat-table">
-                   <thead><tr><th>{t('ui.name')}</th><th>{t('ui.parts')}</th><th aria-label={t('ui.actions')} /></tr></thead>
-                  <tbody>
-                    {userProjects.map(project => (
-                      <tr key={project.id}>
-                        <td style={{ textAlign: 'left', color: 'var(--ink)', fontSize: '13px' }}>{project.name}</td>
-                        <td>{project.parts_data.reduce((sum, p) => sum + (p.quantity || 0), 0)}</td>
-                        <td style={{ width: '90px' }}>
-                          <button className="btn btn-primary btn-sm" onClick={() => loadProject(project)}>
-                             {t('ui.load')}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              <p className="synthetic" style={{ marginTop: '12px' }}>
-                 {t('ui.renameDeleteHint')}
-              </p>
-            </div>
-        </Modal>
-      )}
-    </CatalogPage>
-  );
+  return <CatalogPage>
+    <PlanSteps steps={steps} current={step} onSelect={setStep} disabled={saving} />
+    {apiError && <div className="alert-danger" role="alert" data-testid="api-error"><h2 ref={apiErrorHeading} tabIndex={-1}>{apiError}</h2></div>}
+    {step === 0 && <form className="step-view sheet-planner planner-input" onSubmit={calculate} noValidate>
+      <div className="step-head"><div><h1 className="step-h1">{t('common.sheetCutting')}</h1><p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('boardUi.requiredFields')}</p></div><button type="button" className="btn-text" onClick={modalTrigger(() => setLoadOpen(true))}>{t('workflow.loadSavedPlan')}</button></div>
+      <SectionCard id="sheet-stock" title={t('sheetStock.title')} status={stockWrong || settingsWrong
+        ? <SectionStatus todo={t('sheetStock.checkSizes')} />
+        : <SectionStatus neutral={t('sheetStock.formatCount', { count: formats.length })} />}>
+        <SheetStockFields formats={formats} onFormat={changeFormat} onAdd={addFormat} onRemove={removeFormat}
+          errors={sizeErrors.map((errors, index) => visibleErrors(errors, formats[index]))}
+          product={product} onProduct={changeProduct}
+          onThicknessFromProduct={entry => { if (String(entry.thickness) !== thickness) changeSpecification(); setThickness(String(entry.thickness)); }}
+          thickness={thickness} onThickness={changeThickness} kerf={kerf} onKerf={setPhysical(setKerf)}
+          rotation={rotation} onRotation={setPhysical(setRotation)}
+          settingsErrors={visibleErrors(settingsErrors, { thickness, kerf })} message={materialMessage} />
+      </SectionCard>
+      <SectionCard id="sheet-parts" title={t('workflow.partsToCut')} status={<SectionStatus todo={partsWrong ? t('sheetStock.checkParts') : null} done={t('sheetUi.partsDone', { count })} />}>
+        <table className="cat-table parts-table"><colgroup><col className="part-item-col" /><col className="part-size-col" /><col className="part-quantity-col" /><col /><col className="part-remove-col" /></colgroup>
+          <thead><tr><th>{t('workflow.item')}</th><th>{t('workflow.sizeMm')}<span className="req-mark" aria-hidden="true" /></th><th>{t('workflow.qty')}<span className="req-mark" aria-hidden="true" /></th><th>{t('workflow.name')} <span className="opt-mark">{t('formUi.optionalMark')}</span></th><th aria-label={t('common.remove')} /></tr></thead>
+          <tbody>{parts.map((part, index) => <SheetPartRow key={part.id} part={part} index={index} handlePartChange={changePart} removePart={index => { retire(); setParts(previous => previous.filter((_, i) => i !== index)); }} canRemove={parts.length > 1} error={visibleErrors(currentPartErrors[index], part)} />)}
+            <tr className="is-sum"><td>Σ</td><td /><td>{count}</td><td /><td /></tr></tbody>
+        </table>
+        <div className="sheet-part-actions"><button type="button" className="btn-primary" onClick={() => { retire(); setParts(previous => [...previous, blankPart(nextId(previous, 'part'))]); }}><Plus /> {t('workflow.addPart')}</button><button type="button" className="btn-text" onClick={example}>{t('workflow.tryExample')}</button></div>
+      </SectionCard>
+      <div id="sheet-pricing"><Disclosure title={t('sheetStock.pricesTitle')} hint={t('sheetStock.pricesSummary', { priced: formats.length - missingPrices.length, count: formats.length, goal: t(goal === 'cost' ? 'ui.leastMoney' : 'ui.leastWaste') })} open={pricingOpen} onToggle={() => setPricingOpen(open => !open)}>
+        <p className="synthetic">{pricing.currency} · {t(pricing.prices_include_vat ? 'ui.includingVat' : 'ui.excludingVat')} ({pricing.vat_rate}%)</p>
+        <div className="sheet-price-list">{formats.map(format => <div className="sheet-price-row" key={format.id}>
+          <span>{blank(format.width) ? '—' : mm(Number(format.width))} × {blank(format.height) ? '—' : mm(Number(format.height))} mm</span>
+          <FormField label={t('sheetStock.unitPrice', { currency: pricing.currency })} required={goal === 'cost'} optional={goal !== 'cost'} error={((attempted || !blank(format.price)) && priceMissing(format)) && (goal === 'cost' || !blank(format.price)) ? t('sheetStock.priceRequired') : undefined}>
+            <input id={`sheet-price-${format.id}`} type="number" min="0" step=".01" className="form-input dimension-input" value={format.price}
+              aria-label={t('sheetStock.priceAria', { currency: pricing.currency, size: `${mm(Number(format.width))} × ${mm(Number(format.height))} mm` })}
+              onChange={event => changeFormat(format.id, 'price', event.target.value)} />
+          </FormField>
+        </div>)}</div>
+        <fieldset className="sheet-goal"><legend className="form-label">{t('ui.whatChase')}</legend>{['waste', 'cost'].map(value => <label key={value}><input type="radio" name="sheet-goal" value={value} checked={goal === value} onChange={() => { retire(); setGoal(value); setAttempted(false); }} /><span><b>{t(value === 'cost' ? 'ui.leastMoney' : 'ui.leastWaste')}</b><small>{t(value === 'cost' ? 'sheetStock.costHint' : 'sheetStock.wasteHint')}</small></span></label>)}</fieldset>
+        {goal === 'cost' && missingPrices.length > 0 && <div className="sheet-cost-guidance"><p>{t('sheetStock.missingPrices')}</p><button type="button" className="btn-link" onClick={focusPrices}>{t('sheetStock.addPrices')} ↗</button></div>}
+        <FormField label={t('ui.packingStrategy')}><select id="sheet-algorithm" className="form-select" value={algorithm} onChange={event => setPhysical(setAlgorithm)(event.target.value)}><option value="">{t('ui.autoSelect')}</option>{Object.entries(algorithmKeys).map(([value, key]) => <option value={value} key={value}>{t(key)}</option>)}</select></FormField>
+      </Disclosure></div>
+      <PlanningReadiness className="sheet-readiness" id="sheet-readiness-title" ready={!incomplete} title={t(incomplete ? 'boardUi.beforePlanning' : 'boardUi.readyToPlan')}
+        action={<button type="submit" className="btn-order" disabled={loading}>{loading ? <><Loader /> {t('workflow.packing')}</> : <>{t('workflow.packSheets')} <ArrowRight size={15} /></>}</button>}>
+        {incomplete ? <button type="button" className="btn-link" onClick={goCorrection}>{t(stockWrong ? 'sheetStock.checkSizes' : settingsWrong ? 'sheetStock.checkSettings' : partsWrong ? 'sheetStock.checkParts' : 'sheetStock.addPrices')} ↗</button>
+          : <p>{t('sheetStock.partsSummary', { count, sizes: t('sheetStock.formatCount', { count: formats.length }) })}</p>}
+      </PlanningReadiness>
+    </form>}
+    {step === 1 && result && <div className="step-view sheet-result">
+      <div className="step-head"><div><h1 className="step-h1">{t('sheetResultUi.title')}</h1>
+        <p className="plan-material-summary">{description.identity}</p>
+        {description.details && <p className="sheet-result-material-details">{description.details}</p>}
+      </div></div>
+      <div className="board-plan-answer"><dl className="plan-facts">
+        <div className="plan-fact"><dt>{t('sheetPlan.sheets')}</dt><dd>{result.total_sheets}</dd></div>
+        <div className="plan-fact"><dt>{t('sheetResultUi.purchasedArea')}</dt><dd>{(result.sheets.reduce((sum, sheet) => sum + sheet.sheet_width * sheet.sheet_height, 0) / 1000000).toLocaleString(i18n.language, { maximumFractionDigits: 3 })} <span className="board-fact-unit">m²</span></dd></div>
+        <div className="plan-fact"><dt>{t('sheetStock.unused')}</dt><dd>{(result.total_waste_area / 1000000).toLocaleString(i18n.language, { maximumFractionDigits: 3 })} <span className="board-fact-unit">m²</span></dd></div>
+        <div className="plan-fact"><dt>{t('ui.efficiency')}</dt><dd>{result.overall_efficiency.toLocaleString(i18n.language, { maximumFractionDigits: 1 })} <span className="board-fact-unit">%</span></dd></div>
+      </dl></div>
+      <SheetResultDisplay result={result} projectName={planName} parts={parts} material={description.identity} materialDetails={description.details} kerf={kerf}
+        purchase={<SheetPurchaseTable project={resultProject} refined onAddStockPrices={() => { setStep(0); focusPrices(); }} />} refined />
+      <details className="sheet-calculation-details"><summary>{t('sheetResultUi.calculationDetails')}</summary>
+        <p>{t('ui.strategy')}: {t(goal === 'cost' ? 'ui.leastMoney' : 'ui.leastWaste')} · {t(algorithmKeys[result.algorithm_used] || 'ui.autoSelected')}</p>
+        <p>{t('sheetResultUi.constraints', { kerf: mm(Number(kerf)), rotation: t(rotation ? 'sheetResultUi.rotationAllowed' : 'sheetResultUi.rotationBlocked') })}</p>
+        <p>{t('sheetResultUi.unusedExplanation')}</p>
+      </details>
+      <div className="step-foot"><button type="button" className="btn-text" onClick={() => setStep(0)}><ArrowLeft /> {t('ui.changeParts')}</button><button type="button" className="btn-order" onClick={() => setStep(2)}>{t(saved ? 'ui.backToSave' : 'ui.nameAndSave')} <ArrowRight size={15} /></button></div>
+    </div>}
+    {step === 2 && result && <form className="step-view is-form board-save" onSubmit={modalTrigger(submitSave)} noValidate>
+      <div className="step-head"><div><h1 ref={saveHeading} className="step-h1" tabIndex={-1}>{t(saved ? 'boardSaveUi.savedTitle' : 'workflow.saveThisPlan')}</h1><p className="step-lede">{t(saved ? 'boardSaveUi.savedIntro' : 'boardSaveUi.intro')}</p></div></div>
+      {saved ? <div className="saved-mark"><Tick size={16} /><div><h2>{saved.name}</h2><p>{savedGroupName ? t('boardSaveUi.inProject', { group: savedGroupName }) : t('ui.unfiled')}</p></div></div>
+        : <><p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('boardUi.requiredFields')}</p><SavePlanCard id="sheet-save" nameId="plan-name" modeId="sheet-save-mode" nameLabel={t('workflow.planName')} nameTip={false}
+          projectName={planName} onProjectName={setPlanName} nameError={nameError} disabled={saving}
+          projectLoading={projectsStatus === 'loading'} projectError={projectsStatus === 'error'} onProjectRetry={() => setProjectLoadAttempt(value => value + 1)}
+          projectHint={t('boardSaveUi.projectHint')} createOnSaveHint={t('boardSaveUi.createOnSave')}
+          status={<SectionStatus error={nameError ? t('boardSaveUi.enterName') : null} todo={projectsStatus !== 'ready' ? t('boardSaveUi.waitingForProjects') : saving ? t('common.saving') : !planName.trim() ? t('boardSaveUi.enterName') : null} done={t('boardSaveUi.ready')} />}
+          editingProject={editingProject} onEditingProject={setEditingProject} saveMode={saveMode} onSaveMode={setSaveMode} userProjects={projects}
+          projectGroups={groups} groupId={groupId} onGroupId={setGroupId} newName={newName} onNewName={setNewName} /></>}
+      {saveError && !saved && <div className="board-save-error alert-danger" role="alert"><h2 tabIndex={-1} ref={saveErrorHeading}>{t(saveError.stage === 'project' ? 'boardSaveUi.projectFailed' : 'boardSaveUi.saveFailed')}</h2><p>{saveError.message}</p><p>{t('boardSaveUi.retryHint')}</p></div>}
+      <div className="step-foot"><button type="button" className="btn-text" onClick={() => setStep(1)} disabled={saving}><ArrowLeft /> {t('workflow.backToPlan')}</button>
+        <div className="step-foot-act">{saved ? <Link className="btn-order" to={`/sheet-cutting/plan/${encodeURIComponent(saved.id)}`}>{t('projectUi.openPlan')} <ArrowRight size={15} /></Link>
+          : <button type="submit" className="btn-order" disabled={saving || projectsStatus !== 'ready'}>{saving ? <><Loader /> {t('common.saving')}</> : <>{t(saveError ? 'boardSaveUi.retrySave' : saveMode === 'update' ? 'workflow.updatePlan' : 'workflow.savePlan')} <ArrowRight size={15} /></>}</button>}</div></div>
+      <p className={saving ? 'board-save-pending' : 'sr-only'} role="status">{saving ? t('boardSaveUi.pending') : saved ? t('workflow.planSaved') : ''}</p>
+      {saved && <div className="board-save-links"><Link to="/dashboard" className="btn-text">{t('projects.myProjects')}</Link><Link to="/" className="btn-text">{t('ui.startAnotherPlan')}</Link></div>}
+    </form>}
+    <ConfirmDialog open={confirmUpdate} title={t('ui.updatePlanTitle')} message={t('ui.updatePlanConfirm', { name: editingProject?.name || planName })} confirmLabel={t('ui.updateExistingPlan')} danger={false} onConfirm={() => { setConfirmUpdate(false); savePlan(); }} onCancel={() => setConfirmUpdate(false)} />
+    {loadOpen && <Modal aria-label={t('workflow.loadSavedPlan')} title={t('ui.savedPlans')} onClose={() => setLoadOpen(false)}><div className="sheet-load-plans">
+      {!projects.length ? <p>{t('ui.nothingSavedShort')}</p> : projects.map(project => <div key={project.id}><span>{project.name}</span><button type="button" className="btn-primary" onClick={() => loadProject(project)}>{t('ui.load')}</button></div>)}
+    </div></Modal>}
+  </CatalogPage>;
 };
 
 export default SheetOptimizer;

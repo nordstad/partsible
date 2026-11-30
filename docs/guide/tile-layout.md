@@ -48,14 +48,25 @@ not use it.
 
 ## Running the plan
 
-Click **Calculate layout** to generate candidates. Each result includes tile
-purchase counts, full/cut/notched/reused-offcut/sliver counts, edge-cut sizes,
-symmetry, distinct cut sizes, coverage, waste, efficiency, and a scaled layout
-diagram.
+Click **Calculate layout** to generate candidates. The result first shows tiles
+to buy, full pieces, cut pieces (including notched pieces), reused offcuts and
+surface coverage. **Surface covered** measures coverage of the net surface,
+not utilization of the purchased tiles.
 
-The recommended candidate is only a starting point. Compare the alternatives
-when a slightly less efficient layout gives safer edge cuts or fewer saw
-setups.
+The recommended candidate is only a starting point. Use the layout selector or
+arrows to change it, or open **Compare layouts** for ranked alternatives and their
+edge widths, purchase counts, coverage, cut sizes, slivers and symmetry. The
+recommendation stays marked even when you choose another candidate.
+
+Sliver warnings stay visible for the selected layout. **Edges & layout details**
+shows the narrowest edge pieces and opposite-edge differences; lower differences
+mean more balanced edges. Diagonal layouts show a narrowest cut span instead:
+opposite-edge symmetry is not evaluated for them.
+
+**Calculation details** retains the counts before allowance, cut/notch breakdown,
+grid offsets, rotation and reuse/guard settings. **What to buy** includes breakage
+allowance, rounded up. Optional prices add one total with currency and VAT basis.
+Add/change prices returns to the existing price field without recalculating.
 
 ### Cut list and cut templates
 
@@ -74,9 +85,16 @@ that opens a cut template:
 Two pieces share a letter only when they are the same physical cut: the same
 size, from the same tile orientation, with openings in the same places.
 Mirror-image notches therefore get separate letters and templates.
+Notched pieces show their letters on retained material outside the opening when
+there is room. Their hatch is decorative: hover and click still target the piece.
 
 Templates are drawn the way the layout is, from the piece's top-left corner,
 and all lengths are whole millimetres that add up to the tile's size.
+
+Diagram and cut-list highlights work in both directions. **Show in cut list**
+returns from a template to its matching row. The complete diagram fits the screen,
+including on phones; use **Enlarge** for intrinsic-size inspection and
+**Download PNG** to export the selected diagram.
 
 ## Saving a plan
 

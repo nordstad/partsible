@@ -16,7 +16,7 @@ const PartInputRow = ({ part, index, handlePartChange, handlePartsPaste, removeP
   return [
     <tr key="part" className={errorId ? 'is-error-row' : undefined}>
       <td>{String(index + 1).padStart(2, '0')}</td>
-      <td className="board-part-length">
+      <td className="board-part-length" data-field-label={text('workflow.lengthMm')}>
         <input
           id={`length-${index}`}
           aria-label={text('ui.partLengthAria', { item: index + 1 })}
@@ -32,7 +32,7 @@ const PartInputRow = ({ part, index, handlePartChange, handlePartsPaste, removeP
           min={MIN_PART_LENGTH}
         />
       </td>
-      <td>
+      <td data-field-label={text('workflow.qty')}>
         <input
           id={`quantity-${index}`}
           aria-label={text('ui.quantityAria', { item: index + 1 })}
@@ -48,7 +48,7 @@ const PartInputRow = ({ part, index, handlePartChange, handlePartsPaste, removeP
           max={MAX_PART_QUANTITY}
         />
       </td>
-      <td>
+      <td data-field-label={`${text('workflow.name')} ${text('formUi.optionalMark')}`}>
         <input
           aria-label={`${text('workflow.name')}, ${text('workflow.item').toLowerCase()} ${index + 1}`}
           type="text"

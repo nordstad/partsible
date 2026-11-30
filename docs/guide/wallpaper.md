@@ -6,6 +6,10 @@ installation guidance.
 
 ## Measure the room
 
+New walls start with empty dimensions. **Try an example** replaces the walls
+and openings with a four-wall closed room; it retains your wallpaper and price
+settings and does not calculate or save anything.
+
 ![Measuring a four-wall room with the live top view](../assets/screenshots/wallpaper-room.png)
 
 Stand in the doorway and look into the room. Start with the wall on your left
@@ -28,8 +32,8 @@ top view and no strips are planned for it.
 ## Pattern and allowances
 
 Plain wallpaper has a repeat of zero. For patterned wallpaper, enter the repeat
-printed on the roll and choose straight or half-drop matching. Partsible reports a
-phase for each cut, but always visually match the motif to the previous strip
+printed on the roll and choose straight or half-drop matching. Partsible reports
+a phase for each cut, but always visually match the motif to the previous strip
 before cutting.
 
 The plan adds top, bottom, opening and corner allowances. They are deliberate
@@ -44,7 +48,7 @@ Choose a treatment for every corner before planning. Inside corners default to
 a **15 mm overlap**: the final strip on a wall wraps 15 mm round the corner and
 the next wall starts a fresh strip over it, which keeps the corner crisp even
 when the wall is not plumb. The overlap is the corner allowance, so it can be
-changed in the **Corner overlap (mm)** field above the corners (0–50 mm, for
+changed in the **Corner overlap (mm)** field under **Room settings** (0–50 mm, for
 example 10–20 mm for a corner that is not plumb). The cut sheet lists it as
 extra width on that strip.
 
@@ -59,7 +63,7 @@ Paper is hung in strips of one roll width, so every wall ends with a piece
 that is narrower than a roll. Where that cut strip goes decides how many strips
 you cut lengthwise, how many rolls you buy and whether you are left with a
 sliver that is hard to hang. Set it with **Start each wall with** in the
-**Hanging** card on the Wallpaper step.
+**Pattern & hanging** section on the Wallpaper step.
 
 ![The Hanging card with the Start each wall with setting](../assets/screenshots/wallpaper-hanging.png)
 
@@ -92,7 +96,7 @@ only 20 mm, which is too narrow to hang. Partsible balances the first and last
 strips instead, for that wall only. Every wall run is decided separately, so
 one awkward wall does not take the others away from a full-width start.
 
-### Even pieces at both ends
+### Equal-width cut strips at both ends
 
 This makes the pieces at the two ends of a wall run as even as possible. On a
 single wall the first and last strips are equally wide, so the layout is
@@ -101,9 +105,27 @@ before this setting existed were laid out, so Partsible reopens them with this
 choice and their result does not change. To re-plan an old plan,
 change the setting to **Recommended** and press **Create plan**.
 
+### Full-width strip on the left or right
+
+Use these options to choose the end with a full-width strip, as you stand facing
+the wall. The narrower strip goes at the opposite end. Each option applies to
+a connected run, not separately to walls that share a strip around a corner.
+At the right end the full width includes any required corner overlap.
+
+These are explicit placement choices, not safety recommendations. If the other
+end leaves a piece below the recommended minimum, the result calls it out.
+Choose **Recommended** or open **Compare starts** for alternatives.
+
 ### What the Plan step tells you
 
-The **Where to start** section of the Plan step says how the start was chosen:
+The visible **Hanging strategy** section above the drawing offers Recommended,
+Balanced ends, Full-width left and Full-width right. Changing the choice
+recalculates the plan while retaining the wall you are viewing. Its selected
+layout summary shows rolls needed before spare allowance, the narrowest strip,
+and the number of lengthwise cuts.
+
+Open **Advanced: compare first-strip widths** to see calculated alternatives
+and how the start was chosen:
 
 - how many wall runs start with a full-width strip;
 - for each wall that does not, why: a full-width start would leave a piece under
@@ -113,13 +135,14 @@ The **Where to start** section of the Plan step says how the start was chosen:
 - how many fewer rolls another start would need, when you forced a first-strip
   width that costs more.
 
-Below that are the starts that were tried, best first. Each shows its roll
-count, its narrowest piece and how many strips are cut lengthwise. Starts that
-are safe to hang are tagged **Fewest rolls**, **Fewest cuts** and
-**Full-width start** where they earn it. **Use** re-plans with that first-strip
+The calculated starts list the selected start first. Each shows its roll
+count, its narrowest piece and how many strips are cut lengthwise.
+**Use** re-plans with that first-strip
 width on every wall run and overrides the setting until you press **Create
 plan** again or change the setting. A start with a seam problem is marked
-**needs attention**.
+**needs attention**. Alternatives explain extra rolls or cuts compared with
+the selected layout. A strip below the recommended minimum gets an explicit
+warning and a **Use with warning** action rather than an ordinary **Use**.
 
 ## Rooms with steps, alcoves and partitions
 
@@ -161,8 +184,24 @@ outside shows up as a shape that does not match the room.
 
 ![Wallpaper plan with rolls to buy, first-strip options and a wall-by-wall layout](../assets/screenshots/wallpaper-plan.png)
 
-The Plan step shows the rolls needed, the spare rolls added by your spare margin
-and the roll length lost to pattern matching, roll ends and top/bottom allowance.
+The Plan step leads with rolls to buy, rolls needed and spare rolls. Select a
+wall to view its elevation; **Enlarge** opens an inspection view and
+**Download PNG** exports the drawing. Open **Calculation details** for the roll
+length lost to pattern matching, roll ends and top/bottom allowance.
+
+Every strip is identified directly on the drawing, such as **S1** and **S2**.
+A narrow strip gets a label connected by a leader line. The reference below the
+drawing lists finished widths and heights, or the labelled pieces of a split
+strip. Select a strip or reference row to highlight the matching item; keyboard
+focus works too. Labels remain visible in PNG and print without interaction.
+On small screens, scroll the drawing sideways rather than shrinking its labels.
+Numbers increase from left to right; they do not prescribe where to start hanging.
+
+Door, window and obstacle details use references such as **O1** on the drawing.
+The **Openings and obstacles** key below it lists each name, dimensions and
+position. Strip labels avoid these areas; labels for thin bands above doors or
+windows move outside the wall with a leader line. The same references and
+details are included in enlarged views, PNG exports and print.
 The spare margin starts from the default on your Defaults tab and can be changed
 on the Wallpaper step.
 

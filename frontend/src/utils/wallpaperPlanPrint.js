@@ -19,9 +19,15 @@ const printCss = `
   .wallpaper-plan-print .plan-summary div { break-inside: avoid; }
   .wallpaper-plan-print dt { color: #6b6a60; font-size: 8pt; }
   .wallpaper-plan-print dd { margin: 1mm 0 0; font-size: 10pt; font-weight: 700; }
-  .wallpaper-plan-print .wallpaper-room-overview { max-width: 80mm; margin: 0 auto 5mm; }
+  .wallpaper-plan-print .wallpaper-room-overview { width: 140mm; max-width: 100%; margin: 0 auto 5mm; break-inside: avoid; }
+  .wallpaper-plan-print .wallpaper-room-overview svg text { font-size: 12px; }
+  .wallpaper-plan-print .wallpaper-room-overview figcaption { font-size: 9pt; line-height: 1.4; }
   .wallpaper-plan-print .wallpaper-room-overview svg, .wallpaper-plan-print .wallpaper-measured-sheet svg { display: block; width: 100%; height: auto; }
   .wallpaper-plan-print .wallpaper-measured-sheet { break-inside: avoid; page-break-inside: avoid; }
+  .wallpaper-plan-print .wallpaper-strip-key { margin: 0; padding: 0; list-style: none; font-size: 9pt; }
+  .wallpaper-plan-print .wallpaper-strip-key-head, .wallpaper-plan-print .wallpaper-strip-key-item { display: grid; grid-template-columns: 15mm 1fr 1.5fr; gap: 3mm; padding: 2mm 0; border-bottom: .2mm solid #e3e1d6; break-inside: avoid; }
+  .wallpaper-plan-print .wallpaper-strip-key-head { margin-top: 3mm; font-size: 8pt; }
+  .wallpaper-plan-print .wallpaper-strip-key .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .wallpaper-plan-print .strip-table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
   .wallpaper-plan-print .strip-table th, .wallpaper-plan-print .strip-table td { padding: 2mm 2.5mm 2mm 0; text-align: left; vertical-align: top; border-bottom: .2mm solid #e3e1d6; }
   .wallpaper-plan-print .strip-table thead { display: table-header-group; }

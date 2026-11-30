@@ -74,10 +74,20 @@ def measured_bodies_to_cutlist(
             if is_sheet(length, width, thickness)
             else StepComponentType.BOARD
         )
-        key = (component_type, length, width, thickness, body.material or "")
+        # Equal dimensions are a purchasing summary, not component identity.
+        # Keep names and CAD/assembly references intact for the model handoff.
+        key = (
+            component_type,
+            length,
+            width,
+            thickness,
+            body.material or "",
+            body.name,
+            body.cad_id,
+            body.assembly_path,
+        )
         if key in grouped:
             grouped[key]["quantity"] += body.quantity
-            grouped[key]["names"].append(body.name)
         else:
             grouped[key] = {
                 "type": component_type,
@@ -86,7 +96,6 @@ def measured_bodies_to_cutlist(
                 "thickness": thickness,
                 "quantity": body.quantity,
                 "name": body.name,
-                "names": [body.name],
                 "volume": rounded(body.volume),
                 "material": body.material,
                 "assembly_path": body.assembly_path,
@@ -95,10 +104,6 @@ def measured_bodies_to_cutlist(
 
     items = []
     for data in grouped.values():
-        names = dict.fromkeys(data["names"])
-        name = data["name"]
-        if len(names) > 1:
-            name = f"{next(iter(names))} (and {len(names) - 1} more)"
         items.append(
             StepCutListItem(
                 type=data["type"],
@@ -106,7 +111,7 @@ def measured_bodies_to_cutlist(
                 width=data["width"],
                 thickness=data["thickness"],
                 quantity=data["quantity"],
-                name=name,
+                name=data["name"],
                 volume=data["volume"],
                 material=data["material"],
                 assembly_path=data["assembly_path"],

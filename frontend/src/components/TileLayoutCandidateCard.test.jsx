@@ -4,8 +4,8 @@ import TileLayoutCandidateCard from './TileLayoutCandidateCard';
 const mockTranslate = vi.fn((key, options) => {
   if (key === 'ui.candidateDiagram') return `Diagram: ${options.label}`;
   if (key === 'ui.candidateRotated') return `Rotated: ${options.label}`;
-  if (key === 'ui.candidateAlternative') return `Alternative: ${options.number}`;
-  if (key === 'ui.sliverWarning') return `${options.count} below ${options.threshold} mm`;
+  if (key === 'ui.candidateAlternativeNumber') return `Alternative: ${options.number}`;
+  if (key === 'tileResultUi.belowMinimum') return `Below ${options.threshold} mm`;
   return `translated:${key}`;
 });
 
@@ -48,14 +48,15 @@ it.each([
   expect(onSelect).toHaveBeenCalledTimes(1);
 });
 
-it.each([1, 3])('passes count %i and the configured threshold to the warning', (count) => {
+it.each([1, 3])('labels sliver count %i with the configured threshold', (count) => {
   render(<TileLayoutCandidateCard candidate={{ ...candidate, sliver_count: count }} minEdgeCut="42.5" />);
-  expect(screen.getByText(`${count} below 42.5 mm`)).toBeInTheDocument();
-  expect(mockTranslate).toHaveBeenCalledWith('ui.sliverWarning', { count, threshold: '42.5' });
+  expect(screen.getByText('Below 42.5 mm').nextElementSibling).toHaveTextContent(String(count));
+  expect(document.querySelector('.tile-candidate-warn')).toHaveTextContent(String(count));
 });
 
 it('omits the warning when no slivers exist', () => {
   mockTranslate.mockClear();
   render(<TileLayoutCandidateCard candidate={candidate} minEdgeCut="50" />);
   expect(mockTranslate).not.toHaveBeenCalledWith('ui.sliverWarning', expect.anything());
+  expect(document.querySelector('.tile-candidate-warn')).toBeNull();
 });
