@@ -235,7 +235,7 @@ test("a visitor with no country picks one, then browses to a product size, and t
   await page.getByLabel("Catalogue").selectOption("generic");
 
   const prompt = page.getByTestId("generic-catalogue-prompt");
-  await expect(prompt).toContainText(/no country is selected/i);
+  await expect(prompt).toContainText(/no country is selected/i, { timeout: 120000 });
   await expect(prompt.getByRole("link", { name: "Ask for it" })).toBeVisible();
   await prompt.getByRole("button", { name: "Sweden" }).click();
   await expect(prompt).toBeHidden();

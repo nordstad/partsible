@@ -58,6 +58,26 @@ describe('UserSettings', () => {
     expect(await screen.findByText('Settings saved')).toBeInTheDocument();
   });
 
+  it('clears the optional sheet kerf', async () => {
+    api.getUserSettings.mockResolvedValueOnce({
+      default_board_lengths: [2500],
+      default_saw_blade_width: 3,
+      default_sheet_sizes: [],
+      default_sheet_kerf: 4,
+      default_currency: 'SEK',
+    });
+    renderSettings();
+    const sheetKerf = await screen.findByLabelText(/Sheet cut width/);
+    fireEvent.change(sheetKerf, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save settings/i }));
+
+    await waitFor(() => {
+      expect(updateUserSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ default_sheet_kerf: null })
+      );
+    });
+  });
+
   it('saves the catalogue country and applies it at once', async () => {
     renderSettings();
     const select = await screen.findByLabelText('Catalogue for my plans');

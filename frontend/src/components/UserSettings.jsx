@@ -207,7 +207,10 @@ const SettingsForUser = ({ userId }) => {
               <FormField label={t('settings.sheetKerf')} optional>
                 <input id="settings-sheet-kerf" type="number" step="1" min="1" max="50" className="form-input dimension-input"
                   value={settings.default_sheet_kerf ?? ''} disabled={saving} aria-describedby="sheet-kerf-help"
-                  onChange={event => setSettings(prev => ({ ...prev, default_sheet_kerf: event.target.value }))} />
+                  onChange={event => {
+                    const value = event.target.value;
+                    setSettings(prev => ({ ...prev, default_sheet_kerf: value }));
+                  }} />
               </FormField>
               <p id="sheet-kerf-help" className="synthetic">{t('settings.sheetKerfHelp')}</p>
             </div>
