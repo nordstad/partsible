@@ -41,6 +41,13 @@ orientation is acceptable.
 
 ### Joint and bond
 
+Choose the bond pattern from the picture gallery. Each swatch is drawn from the
+tile width, tile height and joint you have entered, so you see your own tile in
+each pattern (a 300 × 600 mm plank until you enter one). Use the magnifier on a
+card for a large preview with a short description, and the arrows there to
+browse every pattern. A pattern that does not suit your tile, such as
+herringbone on a square tile, stays visible with a short note.
+
 - **Joint** is the gap between tiles, in millimetres: grout for tiles, 0 for
   click planks, or the gap or grid between ceiling panels.
 - **Perimeter gap** is expansion room at the surface edge, not grout. On a

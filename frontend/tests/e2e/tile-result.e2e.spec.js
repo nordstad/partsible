@@ -71,7 +71,7 @@ const calculate = async (page, locale, job = 'plain') => {
     for (const [index, value] of ['1000', '400', '300', '300'].entries()) await page.locator('#tile-openings input').nth(index).fill(value);
   }
   if (job === 'diagonal') {
-    await page.locator('#tile-bond').selectOption('diagonal');
+    await page.locator('#tile-bond-diagonal').click();
     await page.locator('#tile-tile input[type=checkbox]').check();
   }
   await page.locator('.tile-readiness button[type=submit]').click();

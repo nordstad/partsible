@@ -87,13 +87,12 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
         await expect(page.locator('#tile-surface-width')).not.toHaveAttribute('aria-invalid');
         await expect(page.getByText(locale.tileForm.gapsHint, { exact: true })).toBeVisible();
         await expect(page.locator('#tile-rotation-hint')).toBeVisible();
-        await expect(page.locator('.tile-bond .bond-preview')).toBeVisible();
-        if (width <= 390) {
-          const swatch = await page.locator('.tile-bond .bond-preview').boundingBox();
-          const selector = await page.locator('#tile-bond').boundingBox();
-          expect(swatch.y + swatch.height).toBeLessThanOrEqual(selector.y);
-          expect(swatch.x + swatch.width).toBeLessThanOrEqual(selector.x + selector.width + 1);
-        }
+        await expect(page.locator('#tile-bond')).toBeVisible();
+        // The point of the gallery: every swatch is big enough to read the pattern.
+        const swatch = await page.locator('#tile-bond-herringbone .bond-swatch').boundingBox();
+        expect(swatch.width).toBeGreaterThanOrEqual(width <= 320 ? 90 : width <= 390 ? 120 : 180);
+        const gallery = await page.locator('#tile-bond').boundingBox();
+        expect(swatch.x + swatch.width).toBeLessThanOrEqual(gallery.x + gallery.width + 1);
         await page.locator('#tile-material').selectOption('custom');
         await page.locator('#custom-tile-material').fill('SyntheticVeryLongUnbrokenMaterialNameForInputReview');
         await expect(page.locator('#custom-tile-material')).toHaveAttribute('aria-required', 'true');
