@@ -483,3 +483,71 @@ class DiagonalDoubleHerringboneBond:
                     yield RawPlacement.center(
                         _C45 * (v_cx - v_cy), _C45 * (v_cx + v_cy), s, l, 45.0
                     )
+
+
+def basketweave_block(tile: Tile, joint: JointSpec) -> tuple[int, float]:
+    """How many tiles make up one basketweave block, and the block's side.
+
+    A block is a square of ``n`` tiles laid side by side, each ``short`` wide
+    and ``long`` long, so the square only closes when
+    ``long = n * short + (n - 1) * joint``. Tiles are sold by nominal size,
+    which ignores the joint (a 300 x 600 plank is "2 : 1"), so any ``long``
+    within (n - 1) joints of that exact fit is accepted, with a 1 mm floor
+    for a zero joint. The block is then sized to the larger of the two, and
+    the tiles sit at its start, so a nominal tile leaves at most (n - 1)
+    joints of slack at one end of the block.
+    """
+    short, long = min(tile.width, tile.height), max(tile.width, tile.height)
+    gap = joint.joint_width
+    for n in (2, 3):
+        exact = n * short + (n - 1) * gap
+        if abs(long - exact) <= max(1.0, (n - 1) * gap):
+            return n, max(long, exact)
+    raise ValueError(
+        f"Basketweave needs a plank tile whose long side is about 2 or 3 times "
+        f"its short side; {tile.width:g} x {tile.height:g} mm cannot make a "
+        f"square block"
+    )
+
+
+@dataclass(frozen=True)
+class BasketweaveBond:
+    """Basketweave: square blocks of two or three tiles laid side by side,
+    alternating horizontal and vertical blocks like a checkerboard.
+
+    Every piece is an axis-aligned rectangle, so place_and_clip's rectangle
+    clipping applies unchanged. The weave repeats every two blocks in each
+    direction, so a shift of one block pitch swaps horizontal for vertical
+    blocks; solver.py samples offsets over that full period.
+    """
+
+    def raw_positions(
+        self,
+        surface: Surface,
+        tile: Tile,
+        joint: JointSpec,
+        offset_x: float,
+        offset_y: float,
+    ) -> Iterator[RawPlacement]:
+        n, block = basketweave_block(tile, joint)
+        g = joint.joint_width
+        wide = tile.width >= tile.height
+        short = min(tile.width, tile.height)
+        pitch = block + g
+
+        # place_and_clip reads `rotated` as "swap width and height"; pick the
+        # flag that gives a long-side-horizontal tile (H) or vertical (V).
+        h_rotated = not wide
+        v_rotated = wide
+
+        for bj in _index_range(offset_y, pitch, block, surface.height):
+            by = offset_y + bj * pitch
+            for bi in _index_range(offset_x, pitch, block, surface.width):
+                bx = offset_x + bi * pitch
+                horizontal = (bi + bj) % 2 == 0
+                for k in range(n):
+                    step = k * (short + g)
+                    if horizontal:
+                        yield RawPlacement.top_left(bx, by + step, h_rotated)
+                    else:
+                        yield RawPlacement.top_left(bx + step, by, v_rotated)

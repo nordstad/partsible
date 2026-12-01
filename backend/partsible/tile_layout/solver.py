@@ -17,6 +17,7 @@ import math
 from dataclasses import dataclass
 
 from .bonds import (
+    BasketweaveBond,
     BondGenerator,
     DiagonalBond,
     DiagonalDoubleHerringboneBond,
@@ -27,6 +28,7 @@ from .bonds import (
     RawPlacement,
     RunningBond,
     StackBond,
+    basketweave_block,
 )
 from .geometry import (
     JointSpec,
@@ -77,6 +79,8 @@ def build_bond(pattern: str, offset_fraction: float = 0.5) -> BondGenerator:
         return StackBond()
     if pattern == "running":
         return RunningBond(offset_fraction=offset_fraction)
+    if pattern == "basketweave":
+        return BasketweaveBond()
     if pattern == "herringbone":
         return HerringboneBond()
     if pattern == "diagonal":
@@ -301,13 +305,16 @@ def _orientations(tile: Tile, bond_pattern: str) -> list[tuple[Tile, bool]]:
     already, so swapping width/height for a second search pass would
     relabel which raw orientation counts as "unrotated" but produce the
     exact same set of placed pieces. Skipped for all of them, the same way
-    a square tile skips it."""
+    a square tile skips it. Basketweave is skipped for the same reason: turning
+    its horizontal and vertical blocks the other way round is a shift of one
+    block, which the offset search already covers."""
     orientations = [(tile, False)]
     if (
         tile.allow_rotation
         and tile.width != tile.height
         and bond_pattern
         not in (
+            "basketweave",
             "herringbone",
             "diagonal_herringbone",
             "double_herringbone",
@@ -321,14 +328,33 @@ def _orientations(tile: Tile, bond_pattern: str) -> list[tuple[Tile, bool]]:
     return orientations
 
 
+def _lattice(
+    bond_pattern: str, working_tile: Tile, joint: JointSpec
+) -> tuple[float, float, float, float, float, float]:
+    """Cell size, pitch and offset period (x then y) of the bond's lattice.
+
+    Most bonds repeat every tile pitch. Basketweave repeats a block of tiles,
+    and every second block is turned, so it needs a block-sized cell and
+    twice the block pitch of offsets to reach both orientations."""
+    if bond_pattern == "basketweave":
+        _, block = basketweave_block(working_tile, joint)
+        pitch = block + joint.joint_width
+        return block, block, pitch, pitch, 2 * pitch, 2 * pitch
+    pitch_x = working_tile.width + joint.joint_width
+    pitch_y = working_tile.height + joint.joint_width
+    return working_tile.width, working_tile.height, pitch_x, pitch_y, pitch_x, pitch_y
+
+
 def _canonical_candidates(
     working_tile: Tile,
     rotated_flag: bool,
     surface: Surface,
     joint: JointSpec,
+    bond_pattern: str = "stack",
 ) -> list[tuple[str, float, float]]:
-    pitch_x = working_tile.width + joint.joint_width
-    pitch_y = working_tile.height + joint.joint_width
+    cell_x, cell_y, pitch_x, pitch_y, period_x, _ = _lattice(
+        bond_pattern, working_tile, joint
+    )
     suffix = " (rotated)" if rotated_flag else ""
 
     candidates = []
@@ -338,7 +364,7 @@ def _canonical_candidates(
             surface.width,
             joint.side_gap("left"),
             joint.side_gap("right"),
-            working_tile.width,
+            cell_x,
             pitch_x,
         )
         oy = _flush_offset(
@@ -346,10 +372,14 @@ def _canonical_candidates(
             surface.height,
             joint.side_gap("top"),
             joint.side_gap("bottom"),
-            working_tile.height,
+            cell_y,
             pitch_y,
         )
         candidates.append((label + suffix, ox, oy))
+        if period_x > pitch_x:
+            # The block sitting flush in this corner can be either of the two
+            # orientations; one block over flips it.
+            candidates.append((label + suffix, ox + pitch_x, oy))
     return candidates
 
 
@@ -369,6 +399,8 @@ def solve_tile_layout(
     `candidate_count`, ranked with the Pareto-optimal ones first."""
     if candidate_count < 1:
         raise ValueError("candidate_count must be at least 1")
+    if bond_pattern == "basketweave":
+        basketweave_block(tile, joint)
 
     pool: dict[tuple, dict] = {}  # dedup key -> candidate dict, first-write-wins
 
@@ -381,8 +413,7 @@ def solve_tile_layout(
 
     for working_tile, rotated_flag in _orientations(tile, bond_pattern):
         bond = build_bond(bond_pattern, offset_fraction)
-        pitch_x = working_tile.width + joint.joint_width
-        pitch_y = working_tile.height + joint.joint_width
+        _, _, _, _, period_x, period_y = _lattice(bond_pattern, working_tile, joint)
 
         # Canonical, mathematically-exact candidates first, so they win the
         # dedup slot (and keep their descriptive label) over an equivalent
@@ -399,7 +430,7 @@ def solve_tile_layout(
             "diagonal_double_herringbone",
         ):
             for label, ox, oy in _canonical_candidates(
-                working_tile, rotated_flag, surface, joint
+                working_tile, rotated_flag, surface, joint, bond_pattern
             ):
                 _consider(
                     _build_candidate(
@@ -418,9 +449,9 @@ def solve_tile_layout(
                 )
 
         for i in range(sample_steps):
-            ox = pitch_x * i / sample_steps
+            ox = period_x * i / sample_steps
             for j in range(sample_steps):
-                oy = pitch_y * j / sample_steps
+                oy = period_y * j / sample_steps
                 _consider(
                     _build_candidate(
                         label="Alternative",

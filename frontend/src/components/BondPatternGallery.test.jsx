@@ -22,7 +22,7 @@ const Harness = ({ initial = 'running', tileWidth = '300', tileHeight = '600', o
 const IDS = {
   Stack: 'stack', Running: 'running', Diagonal: 'diagonal', Herringbone: 'herringbone',
   'Double herringbone': 'double_herringbone', 'Diagonal herringbone': 'diagonal_herringbone',
-  'Diagonal double herringbone': 'diagonal_double_herringbone',
+  'Diagonal double herringbone': 'diagonal_double_herringbone', Basketweave: 'basketweave',
 };
 const radio = (name) => document.getElementById(`tile-bond-${IDS[name]}`);
 
@@ -30,7 +30,7 @@ describe('BondPatternGallery', () => {
   it('shows every pattern as a radio inside one labelled group', () => {
     render(<Harness />);
     const group = screen.getByRole('radiogroup', { name: 'Bond pattern' });
-    expect(within(group).getAllByRole('radio')).toHaveLength(7);
+    expect(within(group).getAllByRole('radio')).toHaveLength(8);
     expect(radio('Running')).toBeChecked();
     expect(radio('Stack')).not.toBeChecked();
     expect(radio('Diagonal')).toHaveAccessibleName('Diagonal, Tiles rotated 45°');
@@ -47,8 +47,8 @@ describe('BondPatternGallery', () => {
   it('moves the choice with the arrow keys and wraps around', () => {
     render(<Harness initial="stack" />);
     fireEvent.keyDown(radio('Stack'), { key: 'ArrowLeft' });
-    expect(radio('Diagonal double herringbone')).toBeChecked();
-    fireEvent.keyDown(radio('Diagonal double herringbone'), { key: 'ArrowRight' });
+    expect(radio('Basketweave')).toBeChecked();
+    fireEvent.keyDown(radio('Basketweave'), { key: 'ArrowRight' });
     expect(radio('Stack')).toBeChecked();
   });
 
@@ -65,6 +65,15 @@ describe('BondPatternGallery', () => {
     expect(within(radio('Stack')).queryByText('Needs rectangular tiles')).not.toBeInTheDocument();
   });
 
+  it('notes basketweave only for tiles that cannot make a square block', () => {
+    const { unmount } = render(<Harness tileWidth="300" tileHeight="600" />);
+    expect(within(radio('Basketweave')).queryByText(/Needs tiles about/)).not.toBeInTheDocument();
+    unmount();
+    render(<Harness tileWidth="300" tileHeight="450" />);
+    expect(within(radio('Basketweave')).getByText('Needs tiles about 2:1 or 3:1')).toBeInTheDocument();
+    expect(within(radio('Stack')).queryByText(/Needs/)).not.toBeInTheDocument();
+  });
+
   it('shows no note before a tile is entered', () => {
     render(<Harness tileWidth="" tileHeight="" />);
     expect(screen.queryByText('Needs rectangular tiles')).not.toBeInTheDocument();
@@ -78,7 +87,7 @@ describe('BondPatternGallery', () => {
       open('Diagonal');
       const dialog = screen.getByRole('dialog');
       expect(within(dialog).getByRole('heading', { name: 'Diagonal' })).toBeInTheDocument();
-      expect(within(dialog).getByText('Pattern 3 of 7')).toBeInTheDocument();
+      expect(within(dialog).getByText('Pattern 3 of 8')).toBeInTheDocument();
       expect(within(dialog).getByText('Diamonds')).toBeInTheDocument();
     });
 
@@ -94,7 +103,7 @@ describe('BondPatternGallery', () => {
       render(<Harness />);
       open('Stack');
       fireEvent.click(screen.getByRole('button', { name: 'Previous pattern' }));
-      expect(screen.getByRole('heading', { name: 'Diagonal double herringbone' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Basketweave' })).toBeInTheDocument();
       fireEvent.keyDown(screen.getByRole('button', { name: 'Next pattern' }), { key: 'ArrowRight' });
       expect(screen.getByRole('heading', { name: 'Stack' })).toBeInTheDocument();
     });

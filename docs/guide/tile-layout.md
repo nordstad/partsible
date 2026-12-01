@@ -66,9 +66,16 @@ herringbone on a square tile, stays visible with a short note.
 - **Diagonal herringbone** rotates the herringbone weave 45 degrees.
 - **Double herringbone** uses paired planks in each arm of the weave.
 - **Diagonal double herringbone** rotates the paired-plank weave 45 degrees.
+- **Basketweave** lays square blocks of two or three tiles side by side,
+  alternating horizontal and vertical blocks like a checkerboard. It needs a
+  plank whose long side is about two or three times its short side: the block is
+  square when the long side equals the tiles plus their joints. Tile sizes are
+  usually nominal and ignore the joint (a 300 x 600 mm plank is 2:1), so any
+  size within the joints of that fit is accepted, and the block is sized to the
+  larger. Other shapes are rejected with an explanation.
 
-The offset percentage applies to running bond. Herringbone-family patterns do
-not use it.
+The offset percentage applies to running bond. Herringbone-family patterns and
+basketweave do not use it.
 
 ### Sliver guard and breakage
 

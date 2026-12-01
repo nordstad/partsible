@@ -9,6 +9,7 @@ import { bondFit } from '../utils/bondSwatch';
 export const BOND_GROUPS = [
   { id: 'grid', patterns: ['stack', 'running', 'diagonal'] },
   { id: 'herringbone', patterns: ['herringbone', 'double_herringbone', 'diagonal_herringbone', 'diagonal_double_herringbone'] },
+  { id: 'weave', patterns: ['basketweave'] },
 ];
 
 const ORDER = BOND_GROUPS.flatMap((group) => group.patterns);
@@ -33,7 +34,10 @@ const BondPatternGallery = ({
   const groupRef = useRef(null);
   const swatchProps = { tileWidth, tileHeight, joint, offsetPercent };
   const name = (pattern) => t(`bondGallery.patterns.${pattern}.name`);
-  const note = (pattern) => (bondFit(pattern, tileWidth, tileHeight) ? t('bondGallery.needsRectangular') : null);
+  const note = (pattern) => {
+    const fit = bondFit(pattern, tileWidth, tileHeight, joint);
+    return fit ? t(fit === 'plank' ? 'bondGallery.needsPlank' : 'bondGallery.needsRectangular') : null;
+  };
 
   const choose = (pattern) => {
     onChange(pattern);
@@ -104,7 +108,7 @@ const BondPatternGallery = ({
                 <h2 className="bond-info-title">{name(preview)}</h2>
                 <p className="bond-info-lead">{t(`bondGallery.patterns.${preview}.lead`)}</p>
                 {note(preview) && (
-                  <p className="bond-card-warn">{t('bondGallery.rectangularNote', { width: tileWidth, height: tileHeight })}</p>
+                  <p className="bond-card-warn">{t(bondFit(preview, tileWidth, tileHeight, joint) === 'plank' ? 'bondGallery.plankNote' : 'bondGallery.rectangularNote', { width: tileWidth, height: tileHeight })}</p>
                 )}
                 <dl className="bond-facts">
                   {['looks', 'good', 'cutting'].map((fact) => (

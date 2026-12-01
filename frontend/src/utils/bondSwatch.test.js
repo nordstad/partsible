@@ -1,4 +1,4 @@
-import { BOND_PATTERNS, bondFit, bondSwatch } from './bondSwatch';
+import { BOND_PATTERNS, bondFit, bondSwatch, weaveBlockTiles } from './bondSwatch';
 
 const area = (shape) => shape.w * shape.h;
 const base = { width: 180, height: 120, long: 34, tileWidth: 300, tileHeight: 600, joint: 3, offsetPercent: 50 };
@@ -75,7 +75,36 @@ describe('bondFit', () => {
     ['stack', 'running', 'diagonal'].forEach((pattern) => expect(bondFit(pattern, 300, 300)).toBeNull());
   });
 
+  it('flags basketweave unless the tile builds a square block', () => {
+    expect(bondFit('basketweave', 300, 600, 3)).toBeNull();
+    expect(bondFit('basketweave', 200, 600, 3)).toBeNull();
+    expect(bondFit('basketweave', 300, 603, 3)).toBeNull();
+    expect(bondFit('basketweave', 300, 300, 3)).toBe('plank');
+    expect(bondFit('basketweave', 300, 450, 3)).toBe('plank');
+    expect(bondFit('basketweave', 300, 1200, 3)).toBe('plank');
+  });
+
   it('does not flag anything before a tile is entered', () => {
     expect(bondFit('herringbone', '', '')).toBeNull();
+  });
+});
+
+describe('weaveBlockTiles', () => {
+  it('counts the tiles in a block, mirroring the backend rule', () => {
+    expect(weaveBlockTiles(300, 600, 3)).toBe(2);
+    expect(weaveBlockTiles(300, 600, 0)).toBe(2);
+    expect(weaveBlockTiles(200, 600, 3)).toBe(3);
+    expect(weaveBlockTiles(300, 640, 3)).toBeNull();
+  });
+});
+
+describe('basketweave swatch', () => {
+  it('lays alternating horizontal and vertical blocks of the tiles that fit', () => {
+    const { shapes } = bondSwatch('basketweave', base);
+    const horizontal = shapes.filter((shape) => shape.w > shape.h);
+    const vertical = shapes.filter((shape) => shape.h > shape.w);
+    expect(horizontal.length).toBeGreaterThan(3);
+    expect(vertical.length).toBeGreaterThan(3);
+    expect(shapes.every((shape) => Math.max(shape.w, shape.h) === base.long)).toBe(true);
   });
 });

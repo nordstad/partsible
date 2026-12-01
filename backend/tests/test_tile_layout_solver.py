@@ -8,6 +8,7 @@ import math
 import pytest
 
 from partsible.tile_layout.bonds import (
+    BasketweaveBond,
     DiagonalBond,
     DiagonalDoubleHerringboneBond,
     DiagonalHerringboneBond,
@@ -530,3 +531,136 @@ def test_diagonal_double_herringbone_solves_end_to_end():
     assert any(c.metrics.min_diagonal_cut_span is not None for c in result.candidates)
     assert all(c.metrics.min_edge_cut_width is None for c in result.candidates)
     assert all("corner" not in c.label for c in result.candidates)
+
+
+def _basketweave_rects(tile, joint, offset_x=0.0, offset_y=0.0, span=1500.0):
+    surface = Surface(width=span, height=span)
+    rects = []
+    for placement in BasketweaveBond().raw_positions(
+        surface, tile, joint, offset_x, offset_y
+    ):
+        w, h = (
+            (tile.height, tile.width)
+            if placement.rotated
+            else (tile.width, tile.height)
+        )
+        rects.append((placement.x, placement.y, w, h))
+    return rects
+
+
+def test_build_bond_basketweave_returns_basketweave_bond():
+    assert isinstance(build_bond("basketweave"), BasketweaveBond)
+
+
+def test_basketweave_never_overlaps_and_keeps_the_joint_between_neighbours():
+    tile = Tile(width=300, height=603)  # 2 x 300 + a 3 mm joint = 603: an exact fit
+    joint = JointSpec(joint_width=3)
+    rects = [
+        r
+        for r in _basketweave_rects(tile, joint, span=3000.0)
+        if 0 <= r[0] < 2400 and 0 <= r[1] < 2400
+    ]
+
+    assert len(rects) > 20
+    for i, (ax, ay, aw, ah) in enumerate(rects):
+        for bx, by, bw, bh in rects[i + 1 :]:
+            gap_x = max(bx - (ax + aw), ax - (bx + bw))
+            gap_y = max(by - (ay + ah), ay - (by + bh))
+            assert max(gap_x, gap_y) >= 3 - 1e-6, (
+                "tiles overlap or sit closer than a joint"
+            )
+
+
+def test_basketweave_blocks_alternate_between_horizontal_and_vertical():
+    tile = Tile(width=300, height=603)
+    joint = JointSpec(joint_width=3)
+    block = 603 + 3
+    rects = _basketweave_rects(tile, joint)
+
+    def shape_at(bi, bj):
+        x, y = bi * block, bj * block
+        inside = [r for r in rects if x <= r[0] < x + 603 and y <= r[1] < y + 603]
+        assert len(inside) == 2
+        return "horizontal" if inside[0][2] > inside[0][3] else "vertical"
+
+    assert shape_at(0, 0) != shape_at(1, 0)
+    assert shape_at(0, 0) != shape_at(0, 1)
+    assert shape_at(0, 0) == shape_at(1, 1)
+
+
+def test_basketweave_with_three_tiles_per_block():
+    tile = Tile(width=200, height=606)  # 3 x 200 + 2 x 3 mm joints
+    joint = JointSpec(joint_width=3)
+    rects = _basketweave_rects(tile, joint)
+    first_block = [r for r in rects if 0 <= r[0] < 606 and 0 <= r[1] < 606]
+
+    assert len(first_block) == 3
+
+
+@pytest.mark.parametrize(
+    "width,height,joint_width",
+    [(300, 600, 3), (300, 600, 0), (200, 600, 3), (300, 603, 3), (150, 300, 2)],
+)
+def test_basketweave_accepts_nominal_and_exact_plank_ratios(width, height, joint_width):
+    solve_tile_layout(
+        Surface(width=1500, height=1200),
+        Tile(width=width, height=height),
+        JointSpec(joint_width=joint_width),
+        bond_pattern="basketweave",
+        candidate_count=1,
+        sample_steps=2,
+    )
+
+
+@pytest.mark.parametrize(
+    "width,height",
+    [(300, 300), (300, 450), (300, 900 + 40), (300, 1200)],
+)
+def test_basketweave_rejects_tiles_that_do_not_build_a_square_block(width, height):
+    with pytest.raises(ValueError, match="[Bb]asketweave"):
+        solve_tile_layout(
+            Surface(width=1500, height=1200),
+            Tile(width=width, height=height),
+            JointSpec(joint_width=3),
+            bond_pattern="basketweave",
+            candidate_count=1,
+            sample_steps=2,
+        )
+
+
+def test_basketweave_solves_end_to_end_with_flush_corners_of_both_parities():
+    surface = Surface(width=2400, height=1800)
+    tile = Tile(width=300, height=603)
+    joint = JointSpec(joint_width=3)
+
+    result = solve_tile_layout(
+        surface,
+        tile,
+        joint,
+        bond_pattern="basketweave",
+        candidate_count=30,
+        sample_steps=6,
+    )
+
+    assert any("bottom-left corner" in c.label for c in result.candidates)
+    all_corner_origin_shapes = {
+        (t.width > t.height)
+        for c in result.candidates
+        for t in c.tiles
+        if t.x < 1e-6 and t.y < 1e-6 and t.kind.value == "full"
+    }
+    # A horizontal and a vertical block both sit flush in a corner.
+    assert all_corner_origin_shapes == {True, False}
+
+
+def test_basketweave_allow_rotation_does_not_duplicate_candidates():
+    result = solve_tile_layout(
+        Surface(width=2400, height=1800),
+        Tile(width=300, height=603, allow_rotation=True),
+        JointSpec(joint_width=3),
+        bond_pattern="basketweave",
+        candidate_count=10,
+        sample_steps=4,
+    )
+
+    assert all(not c.rotated for c in result.candidates)

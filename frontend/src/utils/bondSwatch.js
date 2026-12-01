@@ -12,6 +12,7 @@
 export const BOND_PATTERNS = [
   'stack', 'running', 'diagonal',
   'herringbone', 'double_herringbone', 'diagonal_herringbone', 'diagonal_double_herringbone',
+  'basketweave',
 ];
 
 const FALLBACK = { tileWidth: 300, tileHeight: 600, joint: 3 };
@@ -30,13 +31,24 @@ const tileOf = ({ tileWidth, tileHeight }) => {
   return { width, height, long: Math.max(width, height), short: Math.min(width, height) };
 };
 
-// A pattern that needs a rectangular tile gets no note until a tile is entered.
-export const bondFit = (pattern, tileWidth, tileHeight) => {
+// Mirrors backend basketweave_block: a block of n tiles is square when
+// long = n * short + (n - 1) * joint, and nominal tile sizes (which ignore the
+// joint) are accepted, within (n - 1) joints with a 1 mm floor.
+export const weaveBlockTiles = (short, long, joint) => [2, 3]
+  .find((n) => Math.abs(long - (n * short + (n - 1) * joint)) <= Math.max(1, (n - 1) * joint)) ?? null;
+
+// A pattern that does not suit the tile gets a note, but only once a tile is entered.
+export const bondFit = (pattern, tileWidth, tileHeight, joint) => {
   const width = Number.parseFloat(tileWidth);
   const height = Number.parseFloat(tileHeight);
   if (!(width > 0) || !(height > 0)) return null;
-  const ratio = Math.max(width, height) / Math.min(width, height);
-  return HERRINGBONE_FAMILY.test(pattern) && ratio < 1.5 ? 'rectangular' : null;
+  const long = Math.max(width, height);
+  const short = Math.min(width, height);
+  if (pattern === 'basketweave') {
+    const gap = Number.parseFloat(joint);
+    return weaveBlockTiles(short, long, gap >= 0 ? gap : 0) ? null : 'plank';
+  }
+  return HERRINGBONE_FAMILY.test(pattern) && long / short < 1.5 ? 'rectangular' : null;
 };
 
 const herringbone = (S, L, g, double, extent) => {
@@ -87,6 +99,27 @@ const running = (S, L, g, offsetPercent, extent) => {
   return shapes;
 };
 
+// Square blocks of n tiles side by side, alternating horizontal and vertical.
+const basketweave = (tile, long, g, extent) => {
+  const n = Math.min(3, Math.max(2, Math.round(tile.long / tile.short)));
+  const short = (long - (n - 1) * g) / n;
+  const pitch = long + g;
+  const reach = Math.ceil(extent / pitch) + 2;
+  const shapes = [];
+  for (let bi = -reach; bi <= reach; bi += 1) {
+    for (let bj = -reach; bj <= reach; bj += 1) {
+      const x = bi * pitch - long / 2;
+      const y = bj * pitch - long / 2;
+      const horizontal = (((bi + bj) % 2) + 2) % 2 === 0;
+      for (let k = 0; k < n; k += 1) {
+        const step = k * (short + g);
+        shapes.push(horizontal ? { x, y: y + step, w: long, h: short } : { x: x + step, y, w: short, h: long });
+      }
+    }
+  }
+  return shapes;
+};
+
 const DIAGONAL = new Set(['diagonal', 'diagonal_herringbone', 'diagonal_double_herringbone']);
 
 // Keep only pieces that can reach the viewport, so a thin tile does not
@@ -116,6 +149,7 @@ export const bondSwatch = (pattern, { width, height, long: longPx, tileWidth, ti
 
   let shapes;
   if (pattern === 'running') shapes = running(S, L, g, offsetPercent, extent);
+  else if (pattern === 'basketweave') shapes = basketweave(tile, L, g, extent);
   else if (pattern === 'herringbone' || pattern === 'diagonal_herringbone') shapes = herringbone(S, L, g, false, extent);
   else if (pattern === 'double_herringbone' || pattern === 'diagonal_double_herringbone') shapes = herringbone(S, L, g, true, extent);
   else shapes = grid(tw, th, g, extent);

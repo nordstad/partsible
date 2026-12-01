@@ -412,7 +412,7 @@ const TileOptimizer = () => {
     : {
         stack: t('tileUi.stack'), herringbone: t('tileUi.herringbone'), diagonal: t('tileUi.diagonal'),
         diagonal_herringbone: t('tileUi.diagonalHerringbone'), double_herringbone: t('tileUi.doubleHerringbone'),
-        diagonal_double_herringbone: t('tileUi.diagonalDoubleHerringbone'),
+        diagonal_double_herringbone: t('tileUi.diagonalDoubleHerringbone'), basketweave: t('tileUi.basketweave'),
       }[bondPattern] || t('tileUi.stack');
 
   const surfaceSummary = `${mm(parseFloat(surfaceWidth))} × ${mm(parseFloat(surfaceHeight))} mm`
@@ -707,7 +707,7 @@ const TileOptimizer = () => {
                   {t('tileUi.bondPattern')}<span className="req-mark" aria-hidden="true" />
                 </span>
                 <InfoTip label={t('tileUi.bondPattern')}>
-                  {{ herringbone: t('tileUi.herringboneHint'), diagonal: t('tileUi.diagonalHint'), diagonal_herringbone: t('tileUi.diagonalHerringboneHint'), double_herringbone: t('tileUi.doubleHerringboneHint'), diagonal_double_herringbone: t('tileUi.diagonalDoubleHerringboneHint') }[bondPattern] || t('tileUi.defaultBondHint')}
+                  {{ herringbone: t('tileUi.herringboneHint'), diagonal: t('tileUi.diagonalHint'), diagonal_herringbone: t('tileUi.diagonalHerringboneHint'), double_herringbone: t('tileUi.doubleHerringboneHint'), diagonal_double_herringbone: t('tileUi.diagonalDoubleHerringboneHint'), basketweave: t('tileUi.basketweaveHint') }[bondPattern] || t('tileUi.defaultBondHint')}
                 </InfoTip>
               </div>
               <BondPatternGallery

@@ -473,7 +473,7 @@ layouts like any geometry edit; it does not calculate or save. Retain editable
 setup defaults (including 10 mm thickness, joint and perimeter gap), required
 cues, and the existing saved-input load behavior.
 **Bond pattern gallery.** The bond pattern is chosen from a gallery of cards,
-not a dropdown: a `radiogroup` (`#tile-bond`) grouped Grid / Herringbone, each
+not a dropdown: a `radiogroup` (`#tile-bond`) grouped Grid / Herringbone / Weave, each
 card a radio with a 3:2 swatch, a short name and a one-line description, plus a
 separate 44px magnifier button that opens a large preview in the shared
 `Modal`. The swatches are drawn from the entered tile width, height and joint
