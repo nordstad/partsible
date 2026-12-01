@@ -8,20 +8,26 @@ import math
 import pytest
 
 from partsible.tile_layout.bonds import (
+    BasketweaveBond,
+    ChevronBond,
     DiagonalBond,
     DiagonalDoubleHerringboneBond,
     DiagonalHerringboneBond,
     DoubleHerringboneBond,
 )
-from partsible.tile_layout.geometry import Cutout, JointSpec, Surface, Tile
+from partsible.tile_layout.geometry import (
+    Cutout,
+    JointSpec,
+    Surface,
+    Tile,
+    place_and_clip_polygon,
+)
 from partsible.tile_layout.solver import build_bond, solve_tile_layout
 
 
 def test_build_bond_rejects_unknown_pattern():
     with pytest.raises(ValueError):
-        build_bond(
-            "chevron"
-        )  # mitred herringbone variant — not implemented, see .plans/tile-layout.md
+        build_bond("zigzag")
 
 
 def test_solve_rejects_candidate_count_below_one():
@@ -530,3 +536,290 @@ def test_diagonal_double_herringbone_solves_end_to_end():
     assert any(c.metrics.min_diagonal_cut_span is not None for c in result.candidates)
     assert all(c.metrics.min_edge_cut_width is None for c in result.candidates)
     assert all("corner" not in c.label for c in result.candidates)
+
+
+def _basketweave_rects(tile, joint, offset_x=0.0, offset_y=0.0, span=1500.0):
+    surface = Surface(width=span, height=span)
+    rects = []
+    for placement in BasketweaveBond().raw_positions(
+        surface, tile, joint, offset_x, offset_y
+    ):
+        w, h = (
+            (tile.height, tile.width)
+            if placement.rotated
+            else (tile.width, tile.height)
+        )
+        rects.append((placement.x, placement.y, w, h))
+    return rects
+
+
+def test_build_bond_basketweave_returns_basketweave_bond():
+    assert isinstance(build_bond("basketweave"), BasketweaveBond)
+
+
+def test_basketweave_never_overlaps_and_keeps_the_joint_between_neighbours():
+    tile = Tile(width=300, height=603)  # 2 x 300 + a 3 mm joint = 603: an exact fit
+    joint = JointSpec(joint_width=3)
+    rects = [
+        r
+        for r in _basketweave_rects(tile, joint, span=3000.0)
+        if 0 <= r[0] < 2400 and 0 <= r[1] < 2400
+    ]
+
+    assert len(rects) > 20
+    for i, (ax, ay, aw, ah) in enumerate(rects):
+        for bx, by, bw, bh in rects[i + 1 :]:
+            gap_x = max(bx - (ax + aw), ax - (bx + bw))
+            gap_y = max(by - (ay + ah), ay - (by + bh))
+            assert max(gap_x, gap_y) >= 3 - 1e-6, (
+                "tiles overlap or sit closer than a joint"
+            )
+
+
+def test_basketweave_blocks_alternate_between_horizontal_and_vertical():
+    tile = Tile(width=300, height=603)
+    joint = JointSpec(joint_width=3)
+    block = 603 + 3
+    rects = _basketweave_rects(tile, joint)
+
+    def shape_at(bi, bj):
+        x, y = bi * block, bj * block
+        inside = [r for r in rects if x <= r[0] < x + 603 and y <= r[1] < y + 603]
+        assert len(inside) == 2
+        return "horizontal" if inside[0][2] > inside[0][3] else "vertical"
+
+    assert shape_at(0, 0) != shape_at(1, 0)
+    assert shape_at(0, 0) != shape_at(0, 1)
+    assert shape_at(0, 0) == shape_at(1, 1)
+
+
+def test_basketweave_with_three_tiles_per_block():
+    tile = Tile(width=200, height=606)  # 3 x 200 + 2 x 3 mm joints
+    joint = JointSpec(joint_width=3)
+    rects = _basketweave_rects(tile, joint)
+    first_block = [r for r in rects if 0 <= r[0] < 606 and 0 <= r[1] < 606]
+
+    assert len(first_block) == 3
+
+
+@pytest.mark.parametrize(
+    "width,height,joint_width",
+    [(300, 600, 3), (300, 600, 0), (200, 600, 3), (300, 603, 3), (150, 300, 2)],
+)
+def test_basketweave_accepts_nominal_and_exact_plank_ratios(width, height, joint_width):
+    solve_tile_layout(
+        Surface(width=1500, height=1200),
+        Tile(width=width, height=height),
+        JointSpec(joint_width=joint_width),
+        bond_pattern="basketweave",
+        candidate_count=1,
+        sample_steps=2,
+    )
+
+
+@pytest.mark.parametrize(
+    "width,height",
+    [(300, 300), (300, 450), (300, 900 + 40), (300, 1200)],
+)
+def test_basketweave_rejects_tiles_that_do_not_build_a_square_block(width, height):
+    with pytest.raises(ValueError, match="[Bb]asketweave"):
+        solve_tile_layout(
+            Surface(width=1500, height=1200),
+            Tile(width=width, height=height),
+            JointSpec(joint_width=3),
+            bond_pattern="basketweave",
+            candidate_count=1,
+            sample_steps=2,
+        )
+
+
+def test_basketweave_solves_end_to_end_with_flush_corners_of_both_parities():
+    surface = Surface(width=2400, height=1800)
+    tile = Tile(width=300, height=603)
+    joint = JointSpec(joint_width=3)
+
+    result = solve_tile_layout(
+        surface,
+        tile,
+        joint,
+        bond_pattern="basketweave",
+        candidate_count=30,
+        sample_steps=6,
+    )
+
+    assert any("bottom-left corner" in c.label for c in result.candidates)
+    all_corner_origin_shapes = {
+        (t.width > t.height)
+        for c in result.candidates
+        for t in c.tiles
+        if t.x < 1e-6 and t.y < 1e-6 and t.kind.value == "full"
+    }
+    # A horizontal and a vertical block both sit flush in a corner.
+    assert all_corner_origin_shapes == {True, False}
+
+
+def test_basketweave_allow_rotation_does_not_duplicate_candidates():
+    result = solve_tile_layout(
+        Surface(width=2400, height=1800),
+        Tile(width=300, height=603, allow_rotation=True),
+        JointSpec(joint_width=3),
+        bond_pattern="basketweave",
+        candidate_count=10,
+        sample_steps=4,
+    )
+
+    assert all(not c.rotated for c in result.candidates)
+
+
+# ── Chevron ───────────────────────────────────────────────────────────────
+
+
+def _separation(poly_a, poly_b):
+    """Signed gap between two convex polygons (separating-axis test): positive
+    is the clear distance along the best axis, negative is overlap depth."""
+    best = -float("inf")
+    for poly in (poly_a, poly_b):
+        for i in range(len(poly)):
+            x1, y1 = poly[i]
+            x2, y2 = poly[(i + 1) % len(poly)]
+            length = math.hypot(x2 - x1, y2 - y1)
+            nx, ny = (y2 - y1) / length, (x1 - x2) / length
+            a = [nx * x + ny * y for x, y in poly_a]
+            b = [nx * x + ny * y for x, y in poly_b]
+            best = max(best, min(b) - max(a), min(a) - max(b))
+    return best
+
+
+def _chevron_polygons(tile, joint, offset_x=0.0, offset_y=0.0, span=1500.0):
+    surface = Surface(width=span, height=span)
+    return [
+        p.points
+        for p in ChevronBond().raw_positions(surface, tile, joint, offset_x, offset_y)
+    ]
+
+
+def test_build_bond_chevron_returns_chevron_bond():
+    assert isinstance(build_bond("chevron"), ChevronBond)
+
+
+def test_chevron_tile_is_a_parallelogram_with_the_planks_own_area():
+    tile = Tile(width=150, height=600)
+    polygons = _chevron_polygons(tile, JointSpec(joint_width=3))
+    area = abs(
+        sum(
+            x1 * y2 - x2 * y1
+            for (x1, y1), (x2, y2) in zip(
+                polygons[0], polygons[0][1:] + polygons[0][:1]
+            )
+        )
+        / 2
+    )
+
+    assert len(polygons[0]) == 4
+    assert area == pytest.approx(150 * 600)
+
+
+@pytest.mark.parametrize("joint_width", [0.0, 3.0, 10.0])
+@pytest.mark.parametrize("offset", [(0.0, 0.0), (37.0, 91.0)])
+def test_chevron_tiles_never_overlap_and_keep_the_joint(joint_width, offset):
+    tile = Tile(width=150, height=600)
+    polygons = [
+        p
+        for p in _chevron_polygons(
+            tile, JointSpec(joint_width=joint_width), *offset, span=4000.0
+        )
+        if all(800 < x < 3200 and 800 < y < 3200 for x, y in p)
+    ]
+
+    assert len(polygons) > 8
+    for i, a in enumerate(polygons):
+        for b in polygons[i + 1 :]:
+            assert _separation(a, b) >= joint_width - 1e-6
+
+
+def test_chevron_arms_meet_in_a_point():
+    """Neighbouring arms in one band share the height of their joined end, so
+    the zigzag is continuous and the tiles form a V, not a staircase."""
+    tile = Tile(width=150, height=600)
+    polygons = _chevron_polygons(tile, JointSpec(joint_width=3), span=4000.0)
+    meets = 0
+    for poly in polygons:
+        right = max(x for x, _ in poly)
+        top_right = min(y for x, y in poly if x == right)
+        for other in polygons:
+            left = min(x for x, _ in other)
+            if abs(left - (right + 3)) < 1e-6:
+                top_left = min(y for x, y in other if x == left)
+                if abs(top_left - top_right) < 1e-6:
+                    meets += 1
+    assert meets > 8
+
+
+def test_chevron_pieces_leave_no_gap_at_zero_joint():
+    surface = Surface(width=1000, height=800)
+    tile = Tile(width=150, height=600)
+    joint = JointSpec(joint_width=0)
+    placed = []
+    for raw in ChevronBond().raw_positions(surface, tile, joint, 123.0, 45.0):
+        piece = place_and_clip_polygon(
+            raw.points,
+            raw.x,
+            raw.y,
+            raw.width,
+            raw.height,
+            raw.angle_degrees,
+            surface,
+            joint,
+        )
+        if piece is not None:
+            placed.append(piece)
+
+    assert sum(t.area for t in placed) == pytest.approx(1000 * 800, rel=1e-9)
+
+
+def test_chevron_solves_end_to_end():
+    surface = Surface(width=2400, height=1200)
+    tile = Tile(width=150, height=600)
+    joint = JointSpec(joint_width=3)
+
+    result = solve_tile_layout(
+        surface, tile, joint, bond_pattern="chevron", candidate_count=5, sample_steps=6
+    )
+
+    assert len(result.candidates) > 0
+    best = result.candidates[result.recommended_index]
+    assert best.metrics.full_tile_count > 0
+    assert all(t.vertices is not None and len(t.vertices) >= 3 for t in best.tiles)
+    assert best.metrics.min_diagonal_cut_span is not None
+    assert all("corner" not in c.label for c in result.candidates)
+    assert any("left and right" in w for w in best.warnings)
+
+
+def test_chevron_allow_rotation_does_not_duplicate_candidates():
+    result = solve_tile_layout(
+        Surface(width=2400, height=1200),
+        Tile(width=150, height=600, allow_rotation=True),
+        JointSpec(joint_width=3),
+        bond_pattern="chevron",
+        candidate_count=6,
+        sample_steps=4,
+    )
+
+    assert all(not c.rotated for c in result.candidates)
+
+
+def test_chevron_pieces_around_an_opening_are_notched():
+    result = solve_tile_layout(
+        Surface(
+            width=2400,
+            height=1200,
+            cutouts=(Cutout(x=1000, y=400, width=300, height=300),),
+        ),
+        Tile(width=150, height=600),
+        JointSpec(joint_width=3),
+        bond_pattern="chevron",
+        candidate_count=1,
+        sample_steps=4,
+    )
+
+    assert result.candidates[0].metrics.notched_count > 0

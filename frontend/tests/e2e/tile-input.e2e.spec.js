@@ -87,13 +87,12 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
         await expect(page.locator('#tile-surface-width')).not.toHaveAttribute('aria-invalid');
         await expect(page.getByText(locale.tileForm.gapsHint, { exact: true })).toBeVisible();
         await expect(page.locator('#tile-rotation-hint')).toBeVisible();
-        await expect(page.locator('.tile-bond .bond-preview')).toBeVisible();
-        if (width <= 390) {
-          const swatch = await page.locator('.tile-bond .bond-preview').boundingBox();
-          const selector = await page.locator('#tile-bond').boundingBox();
-          expect(swatch.y + swatch.height).toBeLessThanOrEqual(selector.y);
-          expect(swatch.x + swatch.width).toBeLessThanOrEqual(selector.x + selector.width + 1);
-        }
+        await expect(page.locator('#tile-bond')).toBeVisible();
+        // The point of the gallery: every swatch is big enough to read the pattern.
+        const swatch = await page.locator('#tile-bond-herringbone .bond-swatch').boundingBox();
+        expect(swatch.width).toBeGreaterThanOrEqual(width <= 320 ? 90 : width <= 390 ? 120 : 180);
+        const gallery = await page.locator('#tile-bond').boundingBox();
+        expect(swatch.x + swatch.width).toBeLessThanOrEqual(gallery.x + gallery.width + 1);
         await page.locator('#tile-material').selectOption('custom');
         await page.locator('#custom-tile-material').fill('SyntheticVeryLongUnbrokenMaterialNameForInputReview');
         await expect(page.locator('#custom-tile-material')).toHaveAttribute('aria-required', 'true');
@@ -190,6 +189,22 @@ for (const width of [1440, 320]) {
     });
     await expect(page.locator('.tile-candidates')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('unchanged-layout-handoff.png'), fullPage: true, animations: 'disabled' });
+    expect(state.writes).toEqual([]);
+  });
+}
+
+for (const pattern of ['basketweave', 'chevron']) {
+  test(`tile ${pattern} is chosen from the gallery and sent to the calculation`, async ({ page }) => {
+    const state = await intercept(page, 'en-GB');
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto('/tile-layout');
+    await page.locator('#tile-width').waitFor();
+    await page.getByRole('button', { name: en.workflow.tryExample, exact: true }).click();
+    await page.locator(`#tile-bond-${pattern}`).click();
+    await expect(page.locator(`#tile-bond-${pattern}`)).toBeChecked();
+    await page.locator('.tile-readiness .btn-order').click();
+    await expect(page.getByRole('heading', { name: en.tileResultUi.title })).toBeFocused();
+    expect(state.calculations.at(-1).bond.pattern).toBe(pattern);
     expect(state.writes).toEqual([]);
   });
 }

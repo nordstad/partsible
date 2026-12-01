@@ -87,7 +87,7 @@ const openSave = async (page, locale = en, edit = false) => {
   if (edit) await expect(page.locator('#tile-surface-width')).toHaveValue('2400');
   else {
     await page.getByRole('button', { name: locale.workflow.tryExample, exact: true }).click();
-    await page.locator('#tile-bond').selectOption('diagonal');
+    await page.locator('#tile-bond-diagonal').click();
     await page.locator('#tile-tile input[type=checkbox]').check();
     await page.locator('#tile-guard .fold-head').click();
     await page.locator('#tile-min-edge').fill('100');

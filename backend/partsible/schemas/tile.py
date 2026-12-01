@@ -6,6 +6,8 @@ from partsible.validation import sanitize_project_name, validate_numeric_input
 _VALID_BOND_PATTERNS = (
     "stack",
     "running",
+    "basketweave",
+    "chevron",
     "herringbone",
     "diagonal",
     "diagonal_herringbone",

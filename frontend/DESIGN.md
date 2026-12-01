@@ -472,6 +472,20 @@ other settings stay unchanged. Loading the example retires completed/pending
 layouts like any geometry edit; it does not calculate or save. Retain editable
 setup defaults (including 10 mm thickness, joint and perimeter gap), required
 cues, and the existing saved-input load behavior.
+**Bond pattern gallery.** The bond pattern is chosen from a gallery of cards,
+not a dropdown: a `radiogroup` (`#tile-bond`) grouped Grid / Herringbone / Weave, each
+card a radio with a 3:2 swatch, a short name and a one-line description, plus a
+separate 44px magnifier button that opens a large preview in the shared
+`Modal`. The swatches are drawn from the entered tile width, height and joint
+(the single source of truth; the gallery has no tile inputs of its own), and
+fall back to a 300 × 600 mm plank before a tile is entered. The selected card
+uses the accent border and `--accent-bg` fill with a tick. A pattern that does
+not suit the tile (herringbone family on a near-square tile) keeps its card and
+gains a short note; it is never hidden, because the gallery is also for
+inspiration. The preview browses all patterns with arrows or the left/right
+keys, repeats the Row offset field for Running (kept in sync with the form
+field), and ends in **Use this pattern**; looking never changes the choice.
+Swatches are two columns on phones.
 The Surface section starts with a **Wall / Floor / Ceiling** segmented radio
 group using the `WallPicker` styling and arrow-key behaviour; Wall is the
 default and plans saved without a kind load as Wall. The surface measurements

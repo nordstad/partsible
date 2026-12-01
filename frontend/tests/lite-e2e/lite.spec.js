@@ -154,7 +154,8 @@ test("the Tile deep link and opening editor work on a narrow screen after reload
   await expect(page).toHaveURL(/#\/tile-layout$/);
   await expect(page.getByRole("link", { name: "Tile layout" }).first()).toHaveAttribute("aria-current", "page");
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".tile-bond .bond-preview")).toBeVisible();
+  await expect(page.locator(".tile-bond .bond-gallery")).toBeVisible();
+  await expect(page.locator("#tile-bond-stack")).toBeVisible();
   const add = page.getByRole("button", { name: "Add opening", exact: true });
   await add.click();
   const opening = page.getByRole("group", { name: "Opening 1" });

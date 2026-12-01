@@ -928,7 +928,14 @@ def generate_diagonal_piece_diagram(tile, fill: str) -> str:
         tile: PlacedTile object with nominal dimensions and vertices
         fill: Fill color for the kept area
     """
-    width, height = tile.nominal_width, tile.nominal_height
+    outline = tile.local_outline
+    if outline:
+        # A tile that is not a rectangle (chevron's mitred parallelogram) is
+        # drawn as itself, sized by the outline's own extent.
+        xs, ys = [v[0] for v in outline], [v[1] for v in outline]
+        width, height = max(xs) - min(xs), max(ys) - min(ys)
+    else:
+        width, height = tile.nominal_width, tile.nominal_height
     padding = 120
     scale = min(360 / width, 280 / height, 1.0)
 
@@ -943,11 +950,16 @@ def generate_diagonal_piece_diagram(tile, fill: str) -> str:
         ) * scale
 
     polygon = " ".join(f"{x:.1f},{y:.1f}" for x, y in (point(v) for v in local))
-    full_points = (
-        f"{ox:.1f},{oy + height * scale:.1f} "
-        f"{ox + width * scale:.1f},{oy + height * scale:.1f} "
-        f"{ox + width * scale:.1f},{oy:.1f} {ox:.1f},{oy:.1f}"
-    )
+    if outline:
+        full_points = " ".join(
+            f"{x:.1f},{y:.1f}" for x, y in (point(v) for v in outline)
+        )
+    else:
+        full_points = (
+            f"{ox:.1f},{oy + height * scale:.1f} "
+            f"{ox + width * scale:.1f},{oy + height * scale:.1f} "
+            f"{ox + width * scale:.1f},{oy:.1f} {ox:.1f},{oy:.1f}"
+        )
 
     elements = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_width:.0f}" height="{svg_height:.0f}" viewBox="0 0 {svg_width:.0f} {svg_height:.0f}">',

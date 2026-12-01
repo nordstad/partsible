@@ -1208,18 +1208,6 @@
   @media (max-width: 1023px) { .room-nav { display: none; } }
   @media (min-width: 1024px) { .room-preview-fold > summary { display: none; } }
 
-  /* ── a swatch of what the selected bond pattern looks like ───────────── */
-  .bond-preview {
-    flex: none; width: 56px; height: 56px; border-radius: 11px;
-    background: var(--accent-bg); display: flex; align-items: center; justify-content: center;
-  }
-  @media (max-width: 640px) {
-    .bond-preview { width: 52px; height: 52px; }
-    .tile-bond-control { margin-left: 0; }
-  }
-  @media (min-width: 641px) {
-    .tile-bond-control { margin-left: auto; }
-  }
 
   /* A field inside a table row: the same recessed box and 3:1 edge as every
      other field, only tighter, so an empty cell is still visibly a field. An
@@ -2211,8 +2199,7 @@
 .tile-opening legend { font-weight: 700; }
 .tile-opening select, #tile-openings .btn-primary { scroll-margin-block-start: calc(var(--app-nav-height, 0px) + var(--plan-steps-height, 0px) + 24px); }
 .tile-checkbox-hint { max-width: 65ch; margin: 8px 0 0 26px; font-size: 13px; color: var(--ink-2); }
-.tile-bond { display: grid; gap: 20px; max-width: 780px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--rule-hair); }
-.tile-bond-picker { position: relative; display: flex; align-items: end; gap: 12px; max-width: 480px; }
+.tile-bond { display: grid; gap: 14px; max-width: 960px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--rule-hair); }
 .tile-options { margin-top: 24px; }
 .tile-options .fold-body > .form-field { margin-top: 16px; }
 .tile-advanced-fields { display: grid; gap: 20px; }
@@ -2225,13 +2212,84 @@
 @media (max-width: 640px) {
   .tile-planner .sec-card-head, .tile-planner .sec-card-body { padding: 16px; }
   .tile-specification { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .tile-bond-picker .form-field-head { min-height: 40px; padding-right: 48px; align-items: center; }
-  .tile-bond .bond-preview { position: absolute; top: 0; right: 0; width: 40px; height: 40px; }
-  .tile-bond .bond-preview svg { width: 32px; height: 32px; }
   .tile-dimensions { gap: 16px; }
   .tile-readiness { display: block; }
   .tile-readiness .btn-order { width: 100%; min-width: 0; margin-top: 20px; }
 }
+/* ── bond pattern gallery: pick a laying pattern by looking at it ──────── */
+.bond-gallery { min-width: 0; }
+.bond-group { margin-top: 16px; }
+.bond-group:first-child { margin-top: 0; }
+.bond-group-title {
+  margin: 0 0 10px; font-family: 'Archivo Narrow', Archivo, system-ui, sans-serif;
+  font-size: 11px; font-weight: 700; line-height: 1.1; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3);
+}
+.bond-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.bond-card { position: relative; }
+.bond-card-main {
+  display: block; width: 100%; padding: 8px 8px 12px; text-align: left; color: var(--ink);
+  background: var(--card); border: 1.5px solid var(--field-line); border-radius: 12px; cursor: pointer;
+  transition: background .12s, border-color .12s;
+}
+.bond-card-main:hover { background: var(--card-hover); }
+.bond-card-main:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.bond-card-main[aria-checked="true"] { padding: 7.5px 7.5px 11.5px; background: var(--accent-bg); border: 2px solid var(--accent); }
+.bond-swatch { display: block; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 8px; background: var(--ground); }
+.bond-swatch-svg, .bond-big svg { display: block; width: 100%; height: 100%; }
+.bond-grout { fill: var(--ground); }
+.bond-tile { fill: var(--ink-3); }
+.bond-card-name { display: flex; align-items: center; gap: 6px; margin: 10px 4px 0; font-size: 15px; font-weight: 700; letter-spacing: -.005em; line-height: 1.2; }
+.bond-tick { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); }
+.bond-card-sub { display: block; margin: 3px 4px 0; font-size: 13px; line-height: 1.35; color: var(--ink-2); }
+.bond-card-warn { display: block; margin: 6px 4px 0; padding-left: 8px; border-left: 3px solid var(--accent); font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.bond-zoom {
+  position: absolute; top: 6px; right: 6px; display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; background: transparent; border: 0; border-radius: 10px; cursor: pointer; color: var(--ink);
+}
+.bond-zoom span {
+  display: flex; align-items: center; justify-content: center; width: 30px; height: 30px;
+  background: var(--card); border: 1px solid var(--field-line); border-radius: 8px;
+}
+.bond-zoom:hover span { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+.bond-zoom:focus-visible { outline: none; }
+.bond-zoom:focus-visible span { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+
+.bond-dialog-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; padding: 22px; }
+.bond-big { aspect-ratio: 1; overflow: hidden; background: var(--ground); border: 1px solid var(--rule-hair); border-radius: 12px; }
+.bond-info { min-width: 0; }
+.bond-info-title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.bond-info-lead { margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.bond-info .bond-card-warn { margin: 12px 0 0; }
+.bond-facts { display: grid; gap: 12px; margin: 20px 0 0; }
+.bond-facts dt {
+  font-family: 'Archivo Narrow', Archivo, system-ui, sans-serif; font-size: 11px; font-weight: 700;
+  line-height: 1.1; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3);
+}
+.bond-facts dd { margin: 4px 0 0; font-size: 14px; color: var(--ink); }
+.bond-dialog-offset { max-width: 200px; margin-top: 20px; }
+.bond-dialog-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 14px 22px; background: var(--ground-2); border-top: 1px solid var(--rule-hair);
+}
+.bond-dialog-count { font-size: 13px; color: var(--ink-2); }
+.bond-dialog-nav { display: flex; gap: 8px; margin-right: auto; }
+.bond-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  color: var(--ink); background: var(--card); border: 1px solid var(--field-line); border-radius: 10px; cursor: pointer;
+}
+.bond-icon-btn:hover { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+.bond-icon-btn:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+@media (max-width: 700px) {
+  .bond-dialog-body { grid-template-columns: minmax(0, 1fr); }
+  .bond-big { max-width: 420px; }
+}
+@media (max-width: 560px) {
+  .bond-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bond-card-main { transition: none; }
+}
+
 .sheet-purchase { margin-top: 28px; }
 .sheet-purchase h2 { font-size: 17px; font-weight: 700; margin-bottom: 12px; }
 .sheet-purchase-material { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }

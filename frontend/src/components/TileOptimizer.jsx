@@ -35,7 +35,7 @@ import Loader from './Loader';
 import PlanSteps from './PlanSteps';
 import PlanningReadiness from './PlanningReadiness';
 import InfoTip from './InfoTip';
-import BondPatternIcon from './BondPatternIcon';
+import BondPatternGallery from './BondPatternGallery';
 import TileLayoutCandidates from './TileLayoutCandidates';
 import TileResultDisplay from './TileResultDisplay';
 import OpeningEditor from './OpeningEditor';
@@ -255,6 +255,8 @@ const TileOptimizer = () => {
   };
 
   const setField = (setter) => (value) => { retireLayout(); setter(value); };
+  const offsetPercent = Math.round(parseFloat(offsetFraction) * 100) || '';
+  const changeOffsetPercent = (value) => setField(setOffsetFraction)(value === '' ? '' : (Number(value) / 100).toString());
 
   const loadExample = () => {
     retireLayout();
@@ -410,7 +412,7 @@ const TileOptimizer = () => {
     : {
         stack: t('tileUi.stack'), herringbone: t('tileUi.herringbone'), diagonal: t('tileUi.diagonal'),
         diagonal_herringbone: t('tileUi.diagonalHerringbone'), double_herringbone: t('tileUi.doubleHerringbone'),
-        diagonal_double_herringbone: t('tileUi.diagonalDoubleHerringbone'),
+        diagonal_double_herringbone: t('tileUi.diagonalDoubleHerringbone'), basketweave: t('tileUi.basketweave'), chevron: t('tileUi.chevron'),
       }[bondPattern] || t('tileUi.stack');
 
   const surfaceSummary = `${mm(parseFloat(surfaceWidth))} × ${mm(parseFloat(surfaceHeight))} mm`
@@ -700,31 +702,27 @@ const TileOptimizer = () => {
             </button>
             <p className="tile-field-hint synthetic">{t(kind.keys.gapsHint)}</p>
             <div className="tile-bond">
-              <div className="tile-bond-picker">
-                <span className="bond-preview" aria-hidden="true">
-                  <BondPatternIcon pattern={bondPattern} size={44} />
+              <div className="form-field-head">
+                <span className="form-label" id="tile-bond-label">
+                  {t('tileUi.bondPattern')}<span className="req-mark" aria-hidden="true" />
                 </span>
-                <FormField
-                  label={t('tileUi.bondPattern')}
-                  required
-                  className="min-w-0 flex-1"
-                  tip={{ herringbone: t('tileUi.herringboneHint'), diagonal: t('tileUi.diagonalHint'), diagonal_herringbone: t('tileUi.diagonalHerringboneHint'), double_herringbone: t('tileUi.doubleHerringboneHint'), diagonal_double_herringbone: t('tileUi.diagonalDoubleHerringboneHint') }[bondPattern] || t('tileUi.defaultBondHint')}
-                >
-                  <select id="tile-bond" value={bondPattern} onChange={(e) => setField(setBondPattern)(e.target.value)} className="form-select">
-                    {/* Straight-grid family first (no weave), then the
-                        herringbone family from simplest to most compound —
-                        "diagonal" sits with stack/running because it's the
-                        same plain grid, just rotated, not a weave. */}
-                    <option value="stack">{t('tileUi.stack')}</option><option value="running">{t('tileUi.running')}</option>
-                    <option value="diagonal">{t('tileUi.diagonal')}</option><option value="herringbone">{t('tileUi.herringbone')}</option>
-                    <option value="diagonal_herringbone">{t('tileUi.diagonalHerringbone')}</option><option value="double_herringbone">{t('tileUi.doubleHerringbone')}</option>
-                    <option value="diagonal_double_herringbone">{t('tileUi.diagonalDoubleHerringbone')}</option>
-                  </select>
-                </FormField>
+                <InfoTip label={t('tileUi.bondPattern')}>
+                  {{ herringbone: t('tileUi.herringboneHint'), diagonal: t('tileUi.diagonalHint'), diagonal_herringbone: t('tileUi.diagonalHerringboneHint'), double_herringbone: t('tileUi.doubleHerringboneHint'), diagonal_double_herringbone: t('tileUi.diagonalDoubleHerringboneHint'), basketweave: t('tileUi.basketweaveHint'), chevron: t('tileUi.chevronHint') }[bondPattern] || t('tileUi.defaultBondHint')}
+                </InfoTip>
               </div>
+              <BondPatternGallery
+                value={bondPattern}
+                onChange={setField(setBondPattern)}
+                tileWidth={tileWidth}
+                tileHeight={tileHeight}
+                joint={jointWidth}
+                offsetPercent={offsetPercent}
+                onOffsetPercentChange={changeOffsetPercent}
+                offsetError={fieldError('offsetFraction', offsetFraction)}
+              />
               {bondPattern === 'running' && (
                 <FormField label={t('workflow.rowOffset')} unit="%" required tip={t('tileUi.rowOffsetUnit')} error={fieldError('offsetFraction', offsetFraction)}>
-                  <input id="tile-offset" type="number" step="1" min="1" max="99" value={Math.round(parseFloat(offsetFraction) * 100) || ''} onChange={(e) => setField(setOffsetFraction)(e.target.value === '' ? '' : (Number(e.target.value) / 100).toString())} className="form-input dimension-input" />
+                  <input id="tile-offset" type="number" step="1" min="1" max="99" value={offsetPercent} onChange={(e) => changeOffsetPercent(e.target.value)} className="form-input dimension-input" />
                 </FormField>
               )}
             </div>

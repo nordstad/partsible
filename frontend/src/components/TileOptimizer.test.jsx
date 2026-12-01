@@ -128,7 +128,7 @@ describe('tile input/result identity', () => {
     ['thickness', 'input#tile-thickness', '12'],
     ['joint', 'input#tile-joint-width', '4'],
     ['perimeter gap', 'input#tile-perimeter', '2'],
-    ['bond', 'select#tile-bond', 'stack'],
+    ['bond', '#tile-bond-diagonal'],
     ['row offset', 'input#tile-offset', '25'],
     ['sliver threshold', 'input#tile-min-edge', '50'],
     ['waste allowance', 'input#tile-waste', '15'],
@@ -142,7 +142,7 @@ describe('tile input/result identity', () => {
     fireEvent.click(await screen.findByRole('button', { name: new RegExp(i18n.t('workflow.sliverGuardBreakage')) }));
     fireEvent.click(screen.getByRole('button', { name: /Calculate layout/i }));
     const input = document.querySelector(selector);
-    if (input.type === 'checkbox') fireEvent.click(input);
+    if (input.type === 'checkbox' || input.getAttribute('role') === 'radio') fireEvent.click(input);
     else fireEvent.change(input, { target: { value } });
     await act(async () => { old.resolve(response('Outdated layout')); });
 
@@ -422,7 +422,7 @@ describe('Lite warning for large diagonal layouts', () => {
   const makeBigDiagonal = () => {
     fireEvent.change(screen.getByLabelText('Length (mm)'), { target: { value: '6000' } });
     fireEvent.change(screen.getByLabelText('Width (mm)'), { target: { value: '4500' } });
-    fireEvent.change(document.getElementById('tile-bond'), { target: { value: 'diagonal' } });
+    fireEvent.click(document.getElementById('tile-bond-diagonal'));
   };
 
   afterEach(() => vi.unstubAllEnvs());
@@ -437,7 +437,7 @@ describe('Lite warning for large diagonal layouts', () => {
   it('says nothing in the self-hosted version', async () => {
     renderTile();
     makeBigDiagonal();
-    await waitFor(() => expect(document.getElementById('tile-bond').value).toBe('diagonal'));
+    await waitFor(() => expect(document.getElementById('tile-bond-diagonal')).toBeChecked());
     expect(screen.queryByText(/can take ten seconds or more/i)).not.toBeInTheDocument();
   });
 });

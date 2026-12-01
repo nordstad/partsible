@@ -17,7 +17,9 @@ import math
 from dataclasses import dataclass
 
 from .bonds import (
+    BasketweaveBond,
     BondGenerator,
+    ChevronBond,
     DiagonalBond,
     DiagonalDoubleHerringboneBond,
     DiagonalHerringboneBond,
@@ -27,6 +29,7 @@ from .bonds import (
     RawPlacement,
     RunningBond,
     StackBond,
+    basketweave_block,
 )
 from .geometry import (
     JointSpec,
@@ -35,6 +38,7 @@ from .geometry import (
     Tile,
     place_and_clip,
     place_and_clip_at_angle,
+    place_and_clip_polygon,
 )
 from .offcuts import OffcutResult, match_diagonal_offcuts, match_offcuts
 from .scoring import LayoutMetrics, score_layout
@@ -77,6 +81,10 @@ def build_bond(pattern: str, offset_fraction: float = 0.5) -> BondGenerator:
         return StackBond()
     if pattern == "running":
         return RunningBond(offset_fraction=offset_fraction)
+    if pattern == "basketweave":
+        return BasketweaveBond()
+    if pattern == "chevron":
+        return ChevronBond()
     if pattern == "herringbone":
         return HerringboneBond()
     if pattern == "diagonal":
@@ -137,6 +145,27 @@ def _clip_raw_placement(
         if raw.width is None or raw.height is None or raw.angle_degrees is None:
             raise ValueError("center placements must define dimensions and angle")
         return place_and_clip_at_angle(
+            raw.x,
+            raw.y,
+            raw.width,
+            raw.height,
+            raw.angle_degrees,
+            surface,
+            joint,
+        )
+
+    if raw.anchor == PlacementAnchor.POLYGON:
+        if (
+            raw.points is None
+            or raw.width is None
+            or raw.height is None
+            or raw.angle_degrees is None
+        ):
+            raise ValueError(
+                "polygon placements must define points, dimensions and angle"
+            )
+        return place_and_clip_polygon(
+            raw.points,
             raw.x,
             raw.y,
             raw.width,
@@ -271,6 +300,12 @@ def _build_candidate(
         warnings.append(
             f"{metrics.notched_count} piece(s) require a notch cut around a cutout"
         )
+    if isinstance(bond, ChevronBond):
+        each = math.ceil(tiles_to_purchase_with_waste / 2)
+        warnings.append(
+            "Chevron tiles are mitred, so buy left and right hand tiles in "
+            f"equal numbers (about {each} of each)"
+        )
 
     return {
         "label": label,
@@ -301,13 +336,19 @@ def _orientations(tile: Tile, bond_pattern: str) -> list[tuple[Tile, bool]]:
     already, so swapping width/height for a second search pass would
     relabel which raw orientation counts as "unrotated" but produce the
     exact same set of placed pieces. Skipped for all of them, the same way
-    a square tile skips it."""
+    a square tile skips it. Basketweave is skipped for the same reason: turning
+    its horizontal and vertical blocks the other way round is a shift of one
+    block, which the offset search already covers. Chevron is skipped because
+    its tiles are cut from the long and short side, not width and height, so
+    swapping them changes nothing."""
     orientations = [(tile, False)]
     if (
         tile.allow_rotation
         and tile.width != tile.height
         and bond_pattern
         not in (
+            "basketweave",
+            "chevron",
             "herringbone",
             "diagonal_herringbone",
             "double_herringbone",
@@ -321,14 +362,37 @@ def _orientations(tile: Tile, bond_pattern: str) -> list[tuple[Tile, bool]]:
     return orientations
 
 
+def _lattice(
+    bond_pattern: str, working_tile: Tile, joint: JointSpec
+) -> tuple[float, float, float, float, float, float]:
+    """Cell size, pitch and offset period (x then y) of the bond's lattice.
+
+    Most bonds repeat every tile pitch. Basketweave repeats a block of tiles,
+    and every second block is turned, so it needs a block-sized cell and
+    twice the block pitch of offsets to reach both orientations."""
+    if bond_pattern == "basketweave":
+        _, block = basketweave_block(working_tile, joint)
+        pitch = block + joint.joint_width
+        return block, block, pitch, pitch, 2 * pitch, 2 * pitch
+    if bond_pattern == "chevron":
+        run, thickness, _, band_pitch = ChevronBond().geometry(working_tile, joint)
+        arm_pitch = run + joint.joint_width
+        return run, thickness, arm_pitch, band_pitch, 2 * arm_pitch, band_pitch
+    pitch_x = working_tile.width + joint.joint_width
+    pitch_y = working_tile.height + joint.joint_width
+    return working_tile.width, working_tile.height, pitch_x, pitch_y, pitch_x, pitch_y
+
+
 def _canonical_candidates(
     working_tile: Tile,
     rotated_flag: bool,
     surface: Surface,
     joint: JointSpec,
+    bond_pattern: str = "stack",
 ) -> list[tuple[str, float, float]]:
-    pitch_x = working_tile.width + joint.joint_width
-    pitch_y = working_tile.height + joint.joint_width
+    cell_x, cell_y, pitch_x, pitch_y, period_x, _ = _lattice(
+        bond_pattern, working_tile, joint
+    )
     suffix = " (rotated)" if rotated_flag else ""
 
     candidates = []
@@ -338,7 +402,7 @@ def _canonical_candidates(
             surface.width,
             joint.side_gap("left"),
             joint.side_gap("right"),
-            working_tile.width,
+            cell_x,
             pitch_x,
         )
         oy = _flush_offset(
@@ -346,10 +410,14 @@ def _canonical_candidates(
             surface.height,
             joint.side_gap("top"),
             joint.side_gap("bottom"),
-            working_tile.height,
+            cell_y,
             pitch_y,
         )
         candidates.append((label + suffix, ox, oy))
+        if period_x > pitch_x:
+            # The block sitting flush in this corner can be either of the two
+            # orientations; one block over flips it.
+            candidates.append((label + suffix, ox + pitch_x, oy))
     return candidates
 
 
@@ -369,6 +437,8 @@ def solve_tile_layout(
     `candidate_count`, ranked with the Pareto-optimal ones first."""
     if candidate_count < 1:
         raise ValueError("candidate_count must be at least 1")
+    if bond_pattern == "basketweave":
+        basketweave_block(tile, joint)
 
     pool: dict[tuple, dict] = {}  # dedup key -> candidate dict, first-write-wins
 
@@ -381,8 +451,7 @@ def solve_tile_layout(
 
     for working_tile, rotated_flag in _orientations(tile, bond_pattern):
         bond = build_bond(bond_pattern, offset_fraction)
-        pitch_x = working_tile.width + joint.joint_width
-        pitch_y = working_tile.height + joint.joint_width
+        _, _, _, _, period_x, period_y = _lattice(bond_pattern, working_tile, joint)
 
         # Canonical, mathematically-exact candidates first, so they win the
         # dedup slot (and keep their descriptive label) over an equivalent
@@ -394,12 +463,13 @@ def solve_tile_layout(
         # (wall-aligned) is unaffected — a flush corner is just as
         # meaningful for it as for plain herringbone.
         if bond_pattern not in (
+            "chevron",
             "diagonal",
             "diagonal_herringbone",
             "diagonal_double_herringbone",
         ):
             for label, ox, oy in _canonical_candidates(
-                working_tile, rotated_flag, surface, joint
+                working_tile, rotated_flag, surface, joint, bond_pattern
             ):
                 _consider(
                     _build_candidate(
@@ -418,9 +488,9 @@ def solve_tile_layout(
                 )
 
         for i in range(sample_steps):
-            ox = pitch_x * i / sample_steps
+            ox = period_x * i / sample_steps
             for j in range(sample_steps):
-                oy = pitch_y * j / sample_steps
+                oy = period_y * j / sample_steps
                 _consider(
                     _build_candidate(
                         label="Alternative",

@@ -41,6 +41,13 @@ orientation is acceptable.
 
 ### Joint and bond
 
+Choose the bond pattern from the picture gallery. Each swatch is drawn from the
+tile width, tile height and joint you have entered, so you see your own tile in
+each pattern (a 300 × 600 mm plank until you enter one). Use the magnifier on a
+card for a large preview with a short description, and the arrows there to
+browse every pattern. A pattern that does not suit your tile, such as
+herringbone on a square tile, stays visible with a short note.
+
 - **Joint** is the gap between tiles, in millimetres: grout for tiles, 0 for
   click planks, or the gap or grid between ceiling panels.
 - **Perimeter gap** is expansion room at the surface edge, not grout. On a
@@ -59,9 +66,24 @@ orientation is acceptable.
 - **Diagonal herringbone** rotates the herringbone weave 45 degrees.
 - **Double herringbone** uses paired planks in each arm of the weave.
 - **Diagonal double herringbone** rotates the paired-plank weave 45 degrees.
+- **Basketweave** lays square blocks of two or three tiles side by side,
+  alternating horizontal and vertical blocks like a checkerboard. It needs a
+  plank whose long side is about two or three times its short side: the block is
+  square when the long side equals the tiles plus their joints. Tile sizes are
+  usually nominal and ignore the joint (a 300 x 600 mm plank is 2:1), so any
+  size within the joints of that fit is accepted, and the block is sized to the
+  larger. Other shapes are rejected with an explanation.
+- **Chevron** mitres the plank ends so neighbouring planks meet in a continuous
+  V (herringbone keeps square ends). Each tile is a parallelogram with its long
+  edges at 45 degrees and its ends cut vertical, so the end joints line up in
+  columns. The joint is the gap measured square to the joint line. Chevron
+  tiles come as left and right hand, so the layout warns you to buy both in
+  equal numbers. Reuse of offcuts is not modelled for chevron, so the tile
+  count is on the cautious side, and the whole-layout rotation option does not
+  apply.
 
-The offset percentage applies to running bond. Herringbone-family patterns do
-not use it.
+The offset percentage applies to running bond. Herringbone-family patterns,
+basketweave and chevron do not use it.
 
 ### Sliver guard and breakage
 

@@ -74,6 +74,8 @@ def test_tile_layout_exact_division_has_zero_cut_candidate():
         "diagonal",
         "diagonal_herringbone",
         "diagonal_double_herringbone",
+        "basketweave",
+        "chevron",
     ],
 )
 def test_every_cut_size_label_has_a_cut_template(pattern):
@@ -147,7 +149,7 @@ def test_tile_layout_rejects_oversized_tile():
 
 def test_tile_layout_rejects_unknown_bond_pattern():
     payload = dict(BASE_PAYLOAD)
-    payload["bond"] = {"pattern": "chevron", "offset_fraction": 0.5}
+    payload["bond"] = {"pattern": "zigzag", "offset_fraction": 0.5}
     response = client.post("/api/tile-layout", json=payload)
     assert response.status_code == 422
 
@@ -360,3 +362,42 @@ def test_per_side_gaps_must_be_whole_millimetres():
     payload = {**BASE_PAYLOAD, "joint": {"joint_width": 3, "perimeter_bottom": 1.5}}
     with pytest.raises(ValueError):
         TileLayoutRequest.model_validate(payload)
+
+
+def test_tile_layout_basketweave_bond():
+    payload = dict(BASE_PAYLOAD)
+    payload["surface_width"] = 2400
+    payload["surface_height"] = 1800
+    payload["bond"] = {"pattern": "basketweave", "offset_fraction": 0.5}
+    response = client.post("/api/tile-layout", json=payload)
+    assert response.status_code == 200
+    candidate = response.json()["candidates"][0]
+    assert candidate["full_tile_count"] > 0
+    assert all(t["vertices"] is None for t in candidate["tiles"])
+
+
+def test_tile_layout_basketweave_rejects_a_tile_that_cannot_weave():
+    payload = dict(BASE_PAYLOAD)
+    payload["tile"] = {"width": 300, "height": 300, "allow_rotation": False}
+    payload["bond"] = {"pattern": "basketweave", "offset_fraction": 0.5}
+    response = client.post("/api/tile-layout", json=payload)
+    assert response.status_code == 400
+    assert "asketweave" in response.json()["detail"]
+
+
+def test_tile_layout_chevron_bond():
+    payload = dict(BASE_PAYLOAD)
+    payload["surface_width"] = 2400
+    payload["surface_height"] = 1200
+    payload["tile"] = {"width": 150, "height": 600, "allow_rotation": False}
+    payload["bond"] = {"pattern": "chevron", "offset_fraction": 0.5}
+    response = client.post("/api/tile-layout", json=payload)
+    assert response.status_code == 200
+    candidate = response.json()["candidates"][0]
+    assert candidate["full_tile_count"] > 0
+    assert all(
+        t["vertices"] is not None and len(t["vertices"]) >= 3
+        for t in candidate["tiles"]
+    )
+    assert any("left and right" in w for w in candidate["warnings"])
+    assert candidate["piece_diagrams"]
