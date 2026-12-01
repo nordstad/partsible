@@ -1,3 +1,3 @@
 """partsible package: Plan the cuts and layouts for boards, sheets, tiles and wallpaper."""
 
-__version__ = "16.0.0"
+__version__ = "0.16.0"
