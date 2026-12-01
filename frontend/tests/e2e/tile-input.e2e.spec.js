@@ -193,6 +193,22 @@ for (const width of [1440, 320]) {
   });
 }
 
+for (const pattern of ['basketweave', 'chevron']) {
+  test(`tile ${pattern} is chosen from the gallery and sent to the calculation`, async ({ page }) => {
+    const state = await intercept(page, 'en-GB');
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto('/tile-layout');
+    await page.locator('#tile-width').waitFor();
+    await page.getByRole('button', { name: en.workflow.tryExample, exact: true }).click();
+    await page.locator(`#tile-bond-${pattern}`).click();
+    await expect(page.locator(`#tile-bond-${pattern}`)).toBeChecked();
+    await page.locator('.tile-readiness .btn-order').click();
+    await expect(page.getByRole('heading', { name: en.tileResultUi.title })).toBeFocused();
+    expect(state.calculations.at(-1).bond.pattern).toBe(pattern);
+    expect(state.writes).toEqual([]);
+  });
+}
+
 for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) {
   for (const [kind, material, perimeter, surfaceWidth] of [['floor', 'laminate', '10', '4200'], ['ceiling', 'ceiling_panel', '0', '3600']]) {
     test(`tile ${kind} surface in ${language} adapts the form and sends the same calculation`, async ({ page }) => {

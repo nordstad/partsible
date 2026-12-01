@@ -12,13 +12,13 @@
 export const BOND_PATTERNS = [
   'stack', 'running', 'diagonal',
   'herringbone', 'double_herringbone', 'diagonal_herringbone', 'diagonal_double_herringbone',
-  'basketweave',
+  'basketweave', 'chevron',
 ];
 
 const FALLBACK = { tileWidth: 300, tileHeight: 600, joint: 3 };
 const MAX_RATIO = 8;
 const MIN_JOINT_PX = 1.2;
-const HERRINGBONE_FAMILY = /herringbone/;
+const RECTANGULAR_ONLY = /herringbone|chevron/;
 
 const positive = (value, fallback) => {
   const number = Number.parseFloat(value);
@@ -48,7 +48,7 @@ export const bondFit = (pattern, tileWidth, tileHeight, joint) => {
     const gap = Number.parseFloat(joint);
     return weaveBlockTiles(short, long, gap >= 0 ? gap : 0) ? null : 'plank';
   }
-  return HERRINGBONE_FAMILY.test(pattern) && long / short < 1.5 ? 'rectangular' : null;
+  return RECTANGULAR_ONLY.test(pattern) && long / short < 1.5 ? 'rectangular' : null;
 };
 
 const herringbone = (S, L, g, double, extent) => {
@@ -120,6 +120,35 @@ const basketweave = (tile, long, g, extent) => {
   return shapes;
 };
 
+// Planks mitred at both ends meet in a V: each is a parallelogram whose long
+// edges run at 45 degrees and whose ends are vertical. Mirrors ChevronBond.
+const chevron = (long, short, g, extent) => {
+  const cos = Math.SQRT1_2;
+  const run = long * cos;
+  const thickness = short / cos;
+  const rise = run;
+  const armPitch = run + g;
+  const bandPitch = thickness + g / cos;
+  const arms = Math.ceil(extent / armPitch) + 2;
+  const bands = Math.ceil(extent / bandPitch) + 2;
+  const shapes = [];
+  for (let band = -bands; band <= bands; band += 1) {
+    for (let arm = -arms; arm <= arms; arm += 1) {
+      const x0 = arm * armPitch - run / 2;
+      const y0 = band * bandPitch + rise / 2;
+      const rising = (((arm % 2) + 2) % 2) === 0;
+      const left = rising ? 0 : -rise;
+      const right = rising ? -rise : 0;
+      const points = [
+        [x0, y0 + left], [x0 + run, y0 + right],
+        [x0 + run, y0 + right + thickness], [x0, y0 + left + thickness],
+      ];
+      shapes.push({ x: x0, y: y0 - rise, w: run, h: rise + thickness, points });
+    }
+  }
+  return shapes;
+};
+
 const DIAGONAL = new Set(['diagonal', 'diagonal_herringbone', 'diagonal_double_herringbone']);
 
 // Keep only pieces that can reach the viewport, so a thin tile does not
@@ -149,6 +178,7 @@ export const bondSwatch = (pattern, { width, height, long: longPx, tileWidth, ti
 
   let shapes;
   if (pattern === 'running') shapes = running(S, L, g, offsetPercent, extent);
+  else if (pattern === 'chevron') shapes = chevron(L, S, g, extent);
   else if (pattern === 'basketweave') shapes = basketweave(tile, L, g, extent);
   else if (pattern === 'herringbone' || pattern === 'diagonal_herringbone') shapes = herringbone(S, L, g, false, extent);
   else if (pattern === 'double_herringbone' || pattern === 'diagonal_double_herringbone') shapes = herringbone(S, L, g, true, extent);

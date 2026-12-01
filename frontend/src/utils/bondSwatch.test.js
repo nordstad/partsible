@@ -4,7 +4,7 @@ const area = (shape) => shape.w * shape.h;
 const base = { width: 180, height: 120, long: 34, tileWidth: 300, tileHeight: 600, joint: 3, offsetPercent: 50 };
 
 describe('bondSwatch', () => {
-  it.each(BOND_PATTERNS)('draws %s from rectangles', (pattern) => {
+  it.each(BOND_PATTERNS)('draws %s from sized pieces', (pattern) => {
     const { shapes } = bondSwatch(pattern, base);
     expect(shapes.length).toBeGreaterThan(10);
     expect(shapes.every((shape) => shape.w > 0 && shape.h > 0)).toBe(true);
@@ -69,6 +69,8 @@ describe('bondFit', () => {
     expect(bondFit('herringbone', 300, 300)).toBe('rectangular');
     expect(bondFit('diagonal_double_herringbone', 300, 310)).toBe('rectangular');
     expect(bondFit('herringbone', 300, 600)).toBeNull();
+    expect(bondFit('chevron', 300, 300)).toBe('rectangular');
+    expect(bondFit('chevron', 150, 600)).toBeNull();
   });
 
   it('never flags the grid patterns', () => {
@@ -106,5 +108,31 @@ describe('basketweave swatch', () => {
     expect(horizontal.length).toBeGreaterThan(3);
     expect(vertical.length).toBeGreaterThan(3);
     expect(shapes.every((shape) => Math.max(shape.w, shape.h) === base.long)).toBe(true);
+  });
+});
+
+describe('chevron swatch', () => {
+  const tile = { ...base, tileWidth: 150, tileHeight: 600 };
+  const { shapes } = bondSwatch('chevron', tile);
+  const area = (points) => Math.abs(points.reduce((sum, [x1, y1], i) => {
+    const [x2, y2] = points[(i + 1) % points.length];
+    return sum + x1 * y2 - x2 * y1;
+  }, 0)) / 2;
+
+  it('draws mitred parallelograms with the plank own area', () => {
+    const full = shapes.filter((shape) => shape.points);
+    expect(full.length).toBeGreaterThan(10);
+    expect(full.every((shape) => shape.points.length === 4)).toBe(true);
+    expect(area(full[0].points)).toBeCloseTo(base.long * (base.long / 4), 3);
+  });
+
+  it('joins neighbouring arms end to end at the same height, so they meet in a V', () => {
+    const arms = shapes.filter((shape) => shape.points);
+    const joined = arms.filter((left) => arms.some((right) => {
+      const [rightEndX, rightEndY] = left.points[1];
+      const [nextStartX, nextStartY] = right.points[0];
+      return nextStartX > rightEndX && nextStartX - rightEndX < 2 && Math.abs(nextStartY - rightEndY) < 1e-9;
+    }));
+    expect(joined.length).toBeGreaterThan(5);
   });
 });

@@ -9,20 +9,25 @@ import pytest
 
 from partsible.tile_layout.bonds import (
     BasketweaveBond,
+    ChevronBond,
     DiagonalBond,
     DiagonalDoubleHerringboneBond,
     DiagonalHerringboneBond,
     DoubleHerringboneBond,
 )
-from partsible.tile_layout.geometry import Cutout, JointSpec, Surface, Tile
+from partsible.tile_layout.geometry import (
+    Cutout,
+    JointSpec,
+    Surface,
+    Tile,
+    place_and_clip_polygon,
+)
 from partsible.tile_layout.solver import build_bond, solve_tile_layout
 
 
 def test_build_bond_rejects_unknown_pattern():
     with pytest.raises(ValueError):
-        build_bond(
-            "chevron"
-        )  # mitred herringbone variant — not implemented, see .plans/tile-layout.md
+        build_bond("zigzag")
 
 
 def test_solve_rejects_candidate_count_below_one():
@@ -664,3 +669,157 @@ def test_basketweave_allow_rotation_does_not_duplicate_candidates():
     )
 
     assert all(not c.rotated for c in result.candidates)
+
+
+# ── Chevron ───────────────────────────────────────────────────────────────
+
+
+def _separation(poly_a, poly_b):
+    """Signed gap between two convex polygons (separating-axis test): positive
+    is the clear distance along the best axis, negative is overlap depth."""
+    best = -float("inf")
+    for poly in (poly_a, poly_b):
+        for i in range(len(poly)):
+            x1, y1 = poly[i]
+            x2, y2 = poly[(i + 1) % len(poly)]
+            length = math.hypot(x2 - x1, y2 - y1)
+            nx, ny = (y2 - y1) / length, (x1 - x2) / length
+            a = [nx * x + ny * y for x, y in poly_a]
+            b = [nx * x + ny * y for x, y in poly_b]
+            best = max(best, min(b) - max(a), min(a) - max(b))
+    return best
+
+
+def _chevron_polygons(tile, joint, offset_x=0.0, offset_y=0.0, span=1500.0):
+    surface = Surface(width=span, height=span)
+    return [
+        p.points
+        for p in ChevronBond().raw_positions(surface, tile, joint, offset_x, offset_y)
+    ]
+
+
+def test_build_bond_chevron_returns_chevron_bond():
+    assert isinstance(build_bond("chevron"), ChevronBond)
+
+
+def test_chevron_tile_is_a_parallelogram_with_the_planks_own_area():
+    tile = Tile(width=150, height=600)
+    polygons = _chevron_polygons(tile, JointSpec(joint_width=3))
+    area = abs(
+        sum(
+            x1 * y2 - x2 * y1
+            for (x1, y1), (x2, y2) in zip(
+                polygons[0], polygons[0][1:] + polygons[0][:1]
+            )
+        )
+        / 2
+    )
+
+    assert len(polygons[0]) == 4
+    assert area == pytest.approx(150 * 600)
+
+
+@pytest.mark.parametrize("joint_width", [0.0, 3.0, 10.0])
+@pytest.mark.parametrize("offset", [(0.0, 0.0), (37.0, 91.0)])
+def test_chevron_tiles_never_overlap_and_keep_the_joint(joint_width, offset):
+    tile = Tile(width=150, height=600)
+    polygons = [
+        p
+        for p in _chevron_polygons(
+            tile, JointSpec(joint_width=joint_width), *offset, span=4000.0
+        )
+        if all(800 < x < 3200 and 800 < y < 3200 for x, y in p)
+    ]
+
+    assert len(polygons) > 8
+    for i, a in enumerate(polygons):
+        for b in polygons[i + 1 :]:
+            assert _separation(a, b) >= joint_width - 1e-6
+
+
+def test_chevron_arms_meet_in_a_point():
+    """Neighbouring arms in one band share the height of their joined end, so
+    the zigzag is continuous and the tiles form a V, not a staircase."""
+    tile = Tile(width=150, height=600)
+    polygons = _chevron_polygons(tile, JointSpec(joint_width=3), span=4000.0)
+    meets = 0
+    for poly in polygons:
+        right = max(x for x, _ in poly)
+        top_right = min(y for x, y in poly if x == right)
+        for other in polygons:
+            left = min(x for x, _ in other)
+            if abs(left - (right + 3)) < 1e-6:
+                top_left = min(y for x, y in other if x == left)
+                if abs(top_left - top_right) < 1e-6:
+                    meets += 1
+    assert meets > 8
+
+
+def test_chevron_pieces_leave_no_gap_at_zero_joint():
+    surface = Surface(width=1000, height=800)
+    tile = Tile(width=150, height=600)
+    joint = JointSpec(joint_width=0)
+    placed = []
+    for raw in ChevronBond().raw_positions(surface, tile, joint, 123.0, 45.0):
+        piece = place_and_clip_polygon(
+            raw.points,
+            raw.x,
+            raw.y,
+            raw.width,
+            raw.height,
+            raw.angle_degrees,
+            surface,
+            joint,
+        )
+        if piece is not None:
+            placed.append(piece)
+
+    assert sum(t.area for t in placed) == pytest.approx(1000 * 800, rel=1e-9)
+
+
+def test_chevron_solves_end_to_end():
+    surface = Surface(width=2400, height=1200)
+    tile = Tile(width=150, height=600)
+    joint = JointSpec(joint_width=3)
+
+    result = solve_tile_layout(
+        surface, tile, joint, bond_pattern="chevron", candidate_count=5, sample_steps=6
+    )
+
+    assert len(result.candidates) > 0
+    best = result.candidates[result.recommended_index]
+    assert best.metrics.full_tile_count > 0
+    assert all(t.vertices is not None and len(t.vertices) >= 3 for t in best.tiles)
+    assert best.metrics.min_diagonal_cut_span is not None
+    assert all("corner" not in c.label for c in result.candidates)
+    assert any("left and right" in w for w in best.warnings)
+
+
+def test_chevron_allow_rotation_does_not_duplicate_candidates():
+    result = solve_tile_layout(
+        Surface(width=2400, height=1200),
+        Tile(width=150, height=600, allow_rotation=True),
+        JointSpec(joint_width=3),
+        bond_pattern="chevron",
+        candidate_count=6,
+        sample_steps=4,
+    )
+
+    assert all(not c.rotated for c in result.candidates)
+
+
+def test_chevron_pieces_around_an_opening_are_notched():
+    result = solve_tile_layout(
+        Surface(
+            width=2400,
+            height=1200,
+            cutouts=(Cutout(x=1000, y=400, width=300, height=300),),
+        ),
+        Tile(width=150, height=600),
+        JointSpec(joint_width=3),
+        bond_pattern="chevron",
+        candidate_count=1,
+        sample_steps=4,
+    )
+
+    assert result.candidates[0].metrics.notched_count > 0

@@ -43,6 +43,7 @@ class PlacementAnchor(str, Enum):
 
     TOP_LEFT = "top_left"
     CENTER = "center"
+    POLYGON = "polygon"
 
 
 @dataclass(frozen=True)
@@ -63,6 +64,29 @@ class RawPlacement:
     width: float | None = None
     height: float | None = None
     angle_degrees: float | None = None
+    points: tuple[tuple[float, float], ...] | None = None
+
+    @classmethod
+    def polygon(
+        cls,
+        points: tuple[tuple[float, float], ...],
+        width: float,
+        height: float,
+        angle_degrees: float,
+    ) -> "RawPlacement":
+        """A convex piece given by its corners (counter-clockwise), for tiles
+        that are not rectangles. ``width`` x ``height`` are the tile's nominal
+        long x short side, ``angle_degrees`` the direction of its long axis;
+        the centre is the corners' average."""
+        return cls(
+            x=sum(p[0] for p in points) / len(points),
+            y=sum(p[1] for p in points) / len(points),
+            anchor=PlacementAnchor.POLYGON,
+            width=width,
+            height=height,
+            angle_degrees=angle_degrees,
+            points=tuple(points),
+        )
 
     @classmethod
     def top_left(cls, x: float, y: float, rotated: bool = False) -> "RawPlacement":
@@ -551,3 +575,75 @@ class BasketweaveBond:
                         yield RawPlacement.top_left(bx, by + step, h_rotated)
                     else:
                         yield RawPlacement.top_left(bx + step, by, v_rotated)
+
+
+@dataclass(frozen=True)
+class ChevronBond:
+    """Chevron: planks mitred at both ends so neighbouring arms meet in a
+    continuous V (as opposed to herringbone, whose ends stay square).
+
+    Each tile is a parallelogram: its long edges (length ``long``) run along
+    the arm at ``angle_degrees`` to the horizontal, and its ends are cut
+    vertical, parallel to the wall, so the end joints of one band line up in a
+    column. Arms alternate rising and falling along a band, and every band is
+    the same zigzag shifted down, so the long joints stay parallel.
+
+    With the arm's horizontal run ``a = long * cos`` and its vertical
+    thickness ``t = short / cos``, the joint widths work out as:
+
+    * end joint between neighbouring arms: ``a`` + ``joint`` apart, so the
+      vertical gap is exactly ``joint``;
+    * long joint between bands: they are ``t + joint / cos`` apart vertically,
+      which is ``joint`` measured square to the arm.
+
+    The weave repeats every two arms across and every band down, so solver.py
+    samples offsets over that period. Left- and right-hand tiles are mirror
+    images, so half the tiles bought are each hand (see the solver warning).
+    """
+
+    angle_degrees: float = 45.0
+
+    def __post_init__(self):
+        if not (0.0 < self.angle_degrees < 90.0):
+            raise ValueError("angle_degrees must be between 0 and 90 (exclusive)")
+
+    def geometry(
+        self, tile: Tile, joint: JointSpec
+    ) -> tuple[float, float, float, float]:
+        """Arm run, vertical thickness, arm rise, and band pitch."""
+        long, short = max(tile.width, tile.height), min(tile.width, tile.height)
+        theta = math.radians(self.angle_degrees)
+        run = long * math.cos(theta)
+        thickness = short / math.cos(theta)
+        rise = run * math.tan(theta)
+        return run, thickness, rise, thickness + joint.joint_width / math.cos(theta)
+
+    def raw_positions(
+        self,
+        surface: Surface,
+        tile: Tile,
+        joint: JointSpec,
+        offset_x: float,
+        offset_y: float,
+    ) -> Iterator[RawPlacement]:
+        run, thickness, rise, band_pitch = self.geometry(tile, joint)
+        long, short = max(tile.width, tile.height), min(tile.width, tile.height)
+        arm_pitch = run + joint.joint_width
+
+        for band in _index_range(
+            offset_y - rise, band_pitch, thickness + rise, surface.height
+        ):
+            y0 = offset_y + band * band_pitch
+            for arm in _index_range(offset_x, arm_pitch, run, surface.width):
+                x0 = offset_x + arm * arm_pitch
+                if arm % 2 == 0:  # rising: the far end is higher (smaller y)
+                    left, right, axis = 0.0, -rise, -self.angle_degrees
+                else:
+                    left, right, axis = -rise, 0.0, self.angle_degrees
+                corners = (
+                    (x0, y0 + left),
+                    (x0 + run, y0 + right),
+                    (x0 + run, y0 + right + thickness),
+                    (x0, y0 + left + thickness),
+                )
+                yield RawPlacement.polygon(corners, long, short, axis)

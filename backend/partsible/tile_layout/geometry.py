@@ -161,6 +161,10 @@ class PlacedTile:
     # Diagonal pieces keep their clipped polygon in the tile's own, unrotated
     # coordinate frame for generating a mark-and-cut template.
     local_vertices: tuple[tuple[float, float], ...] | None = None
+    # A bond whose tiles are not rectangles (chevron's mitred parallelograms)
+    # keeps the whole tile's outline in the same local frame, so a cut template
+    # can draw the real tile and not a rectangle around it.
+    local_outline: tuple[tuple[float, float], ...] | None = None
     # Axis-aligned pieces keep each opening that cuts into them as
     # (x, y, width, height), measured from the piece's own top-left corner
     # (y runs downward, as everywhere else in the layout), so the exact notch
@@ -439,12 +443,60 @@ def place_and_clip_at_angle(
     Returns None if the piece falls entirely outside the usable surface,
     or entirely inside a cutout.
     """
+    rect = _rotated_rect_vertices(cx, cy, width, height, angle_deg)
+    return _clip_polygon_piece(
+        rect, cx, cy, width, height, angle_deg, surface, joint, keep_outline=False
+    )
+
+
+def place_and_clip_polygon(
+    points: tuple[tuple[float, float], ...],
+    cx: float,
+    cy: float,
+    width: float,
+    height: float,
+    angle_deg: float,
+    surface: Surface,
+    joint: JointSpec,
+) -> PlacedTile | None:
+    """Place a convex tile that is not a rectangle (chevron's mitred
+    parallelogram) given its corners in surface coordinates, and clip it the
+    same way place_and_clip_at_angle does.
+
+    `width` x `height` are the tile's nominal long x short side, reported as
+    its nominal size; `angle_deg` is the direction of its long axis, and
+    (cx, cy) its centre, which together give the local frame a cut template
+    is drawn in.
+    """
+    return _clip_polygon_piece(
+        list(points),
+        cx,
+        cy,
+        width,
+        height,
+        angle_deg,
+        surface,
+        joint,
+        keep_outline=True,
+    )
+
+
+def _clip_polygon_piece(
+    polygon: list[tuple[float, float]],
+    cx: float,
+    cy: float,
+    width: float,
+    height: float,
+    angle_deg: float,
+    surface: Surface,
+    joint: JointSpec,
+    keep_outline: bool,
+) -> PlacedTile | None:
     usable_x, usable_y, usable_w, usable_h = joint.usable_rect(surface)
 
-    rect = _rotated_rect_vertices(cx, cy, width, height, angle_deg)
-    nominal_area = width * height
+    nominal_area = _polygon_area(polygon)
 
-    clipped = _clip_convex_polygon(rect, usable_x, usable_y, usable_w, usable_h)
+    clipped = _clip_convex_polygon(polygon, usable_x, usable_y, usable_w, usable_h)
     if len(clipped) < 3:
         return None
     clipped_area = _polygon_area(clipped)
@@ -490,6 +542,9 @@ def place_and_clip_at_angle(
         notch_area=notch_area,
         vertices=tuple(clipped),
         local_vertices=_to_local_frame(clipped, cx, cy, angle_deg),
+        local_outline=_to_local_frame(polygon, cx, cy, angle_deg)
+        if keep_outline
+        else None,
     )
 
 

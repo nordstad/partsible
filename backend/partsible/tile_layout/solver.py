@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from .bonds import (
     BasketweaveBond,
     BondGenerator,
+    ChevronBond,
     DiagonalBond,
     DiagonalDoubleHerringboneBond,
     DiagonalHerringboneBond,
@@ -37,6 +38,7 @@ from .geometry import (
     Tile,
     place_and_clip,
     place_and_clip_at_angle,
+    place_and_clip_polygon,
 )
 from .offcuts import OffcutResult, match_diagonal_offcuts, match_offcuts
 from .scoring import LayoutMetrics, score_layout
@@ -81,6 +83,8 @@ def build_bond(pattern: str, offset_fraction: float = 0.5) -> BondGenerator:
         return RunningBond(offset_fraction=offset_fraction)
     if pattern == "basketweave":
         return BasketweaveBond()
+    if pattern == "chevron":
+        return ChevronBond()
     if pattern == "herringbone":
         return HerringboneBond()
     if pattern == "diagonal":
@@ -141,6 +145,27 @@ def _clip_raw_placement(
         if raw.width is None or raw.height is None or raw.angle_degrees is None:
             raise ValueError("center placements must define dimensions and angle")
         return place_and_clip_at_angle(
+            raw.x,
+            raw.y,
+            raw.width,
+            raw.height,
+            raw.angle_degrees,
+            surface,
+            joint,
+        )
+
+    if raw.anchor == PlacementAnchor.POLYGON:
+        if (
+            raw.points is None
+            or raw.width is None
+            or raw.height is None
+            or raw.angle_degrees is None
+        ):
+            raise ValueError(
+                "polygon placements must define points, dimensions and angle"
+            )
+        return place_and_clip_polygon(
+            raw.points,
             raw.x,
             raw.y,
             raw.width,
@@ -275,6 +300,12 @@ def _build_candidate(
         warnings.append(
             f"{metrics.notched_count} piece(s) require a notch cut around a cutout"
         )
+    if isinstance(bond, ChevronBond):
+        each = math.ceil(tiles_to_purchase_with_waste / 2)
+        warnings.append(
+            "Chevron tiles are mitred, so buy left and right hand tiles in "
+            f"equal numbers (about {each} of each)"
+        )
 
     return {
         "label": label,
@@ -307,7 +338,9 @@ def _orientations(tile: Tile, bond_pattern: str) -> list[tuple[Tile, bool]]:
     exact same set of placed pieces. Skipped for all of them, the same way
     a square tile skips it. Basketweave is skipped for the same reason: turning
     its horizontal and vertical blocks the other way round is a shift of one
-    block, which the offset search already covers."""
+    block, which the offset search already covers. Chevron is skipped because
+    its tiles are cut from the long and short side, not width and height, so
+    swapping them changes nothing."""
     orientations = [(tile, False)]
     if (
         tile.allow_rotation
@@ -315,6 +348,7 @@ def _orientations(tile: Tile, bond_pattern: str) -> list[tuple[Tile, bool]]:
         and bond_pattern
         not in (
             "basketweave",
+            "chevron",
             "herringbone",
             "diagonal_herringbone",
             "double_herringbone",
@@ -340,6 +374,10 @@ def _lattice(
         _, block = basketweave_block(working_tile, joint)
         pitch = block + joint.joint_width
         return block, block, pitch, pitch, 2 * pitch, 2 * pitch
+    if bond_pattern == "chevron":
+        run, thickness, _, band_pitch = ChevronBond().geometry(working_tile, joint)
+        arm_pitch = run + joint.joint_width
+        return run, thickness, arm_pitch, band_pitch, 2 * arm_pitch, band_pitch
     pitch_x = working_tile.width + joint.joint_width
     pitch_y = working_tile.height + joint.joint_width
     return working_tile.width, working_tile.height, pitch_x, pitch_y, pitch_x, pitch_y
@@ -425,6 +463,7 @@ def solve_tile_layout(
         # (wall-aligned) is unaffected — a flush corner is just as
         # meaningful for it as for plain herringbone.
         if bond_pattern not in (
+            "chevron",
             "diagonal",
             "diagonal_herringbone",
             "diagonal_double_herringbone",

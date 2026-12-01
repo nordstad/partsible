@@ -18,9 +18,9 @@ const BondSwatch = ({ pattern, tileWidth, tileHeight, joint, offsetPercent, size
       preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <rect className="bond-grout" x={-width / 2} y={-height / 2} width={width} height={height} />
       <g className="bond-tile" transform={rotate ? 'rotate(45)' : undefined}>
-        {shapes.map((shape, index) => (
-          <rect key={index} x={shape.x} y={shape.y} width={shape.w} height={shape.h} />
-        ))}
+        {shapes.map((shape, index) => (shape.points
+          ? <polygon key={index} points={shape.points.map((point) => point.join(',')).join(' ')} />
+          : <rect key={index} x={shape.x} y={shape.y} width={shape.w} height={shape.h} />))}
       </g>
     </svg>
   );

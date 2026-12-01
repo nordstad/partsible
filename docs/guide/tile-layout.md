@@ -73,9 +73,17 @@ herringbone on a square tile, stays visible with a short note.
   usually nominal and ignore the joint (a 300 x 600 mm plank is 2:1), so any
   size within the joints of that fit is accepted, and the block is sized to the
   larger. Other shapes are rejected with an explanation.
+- **Chevron** mitres the plank ends so neighbouring planks meet in a continuous
+  V (herringbone keeps square ends). Each tile is a parallelogram with its long
+  edges at 45 degrees and its ends cut vertical, so the end joints line up in
+  columns. The joint is the gap measured square to the joint line. Chevron
+  tiles come as left and right hand, so the layout warns you to buy both in
+  equal numbers. Reuse of offcuts is not modelled for chevron, so the tile
+  count is on the cautious side, and the whole-layout rotation option does not
+  apply.
 
-The offset percentage applies to running bond. Herringbone-family patterns and
-basketweave do not use it.
+The offset percentage applies to running bond. Herringbone-family patterns,
+basketweave and chevron do not use it.
 
 ### Sliver guard and breakage
 

@@ -7,6 +7,7 @@ _VALID_BOND_PATTERNS = (
     "stack",
     "running",
     "basketweave",
+    "chevron",
     "herringbone",
     "diagonal",
     "diagonal_herringbone",

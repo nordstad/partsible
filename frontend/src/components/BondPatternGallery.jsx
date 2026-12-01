@@ -9,7 +9,7 @@ import { bondFit } from '../utils/bondSwatch';
 export const BOND_GROUPS = [
   { id: 'grid', patterns: ['stack', 'running', 'diagonal'] },
   { id: 'herringbone', patterns: ['herringbone', 'double_herringbone', 'diagonal_herringbone', 'diagonal_double_herringbone'] },
-  { id: 'weave', patterns: ['basketweave'] },
+  { id: 'weave', patterns: ['basketweave', 'chevron'] },
 ];
 
 const ORDER = BOND_GROUPS.flatMap((group) => group.patterns);
