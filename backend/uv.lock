@@ -706,7 +706,7 @@ wheels = [
 
 [[package]]
 name = "partsible"
-version = "16.1.0"
+version = "0.16.2"
 source = { editable = "." }
 dependencies = [
     { name = "aiosqlite" },
