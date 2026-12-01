@@ -37,7 +37,7 @@ BASE = "/"
 # work does not trip them but a surprise (a heavy dependency, a runtime
 # upgrade) does. Raise one on purpose, in the PR that causes the growth.
 BUDGET_KB = {
-    "app": 2500,  # everything except pyodide/ (measured 2035)
+    "app": 2600,  # everything except pyodide/ (measured 2035; 2514 with the bond pattern gallery)
     "runtime_core": 18000,  # the interpreter every visitor downloads (15126)
     "runtime_model": 23500,  # numpy, scipy, networkx, trimesh, on first STL (19417)
     "bundle": 200,  # the Partsible Python zip (112)
