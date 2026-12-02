@@ -138,10 +138,9 @@ describe("solver runtime", () => {
       const wheels = options.fetchBytes.mock.calls
         .map(([url]) => url)
         .filter((url) => url.endsWith(".whl"));
-      expect(wheels).toEqual([
-        "/runtime/networkx-3.7-py3-none-any.whl",
-        "/runtime/trimesh-5.2.1-py3-none-any.whl",
-      ]);
+      expect(wheels).toEqual(
+        manifest.packages.model_pure.map(({ file }) => `/runtime/${file}`),
+      );
       expect(pyodide.unpackArchive).toHaveBeenCalledWith(
         expect.anything(),
         "wheel",
