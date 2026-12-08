@@ -8,8 +8,8 @@
   "dependencies": {
     "@fontsource/archivo": "^5.3.0",
     "@fontsource/archivo-narrow": "^5.3.0",
-    "axios": "^1.21.1",
-    "i18next": "^27.2.10",
+    "axios": "^1.22.0",
+    "i18next": "^27.2.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
@@ -29,20 +29,20 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.13",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@testing-library/user-event": "^14.6.14",
+    "@vitejs/plugin-react": "^6.3.1",
     "autoprefixer": "^10.7.1",
     "esbuild": "^0.28.2",
     "jsdom": "^31.0.1",
     "playwright": "^1.55.0",
     "postcss": "^8.5.34",
-    "source-map-js": "^1.2.4",
+    "source-map-js": "^1.3.0",
     "tailwindcss": "^4.3.3",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   }
 }
