@@ -26,7 +26,7 @@ const original = {
 let solution;
 test.beforeAll(async ({ request }) => {
   // Calculation only: all persistence below is intercepted.
-  const response = await request.post('http://localhost:8002/api/tile-layout', { data: input });
+  const response = await request.post(`${process.env.PLAYWRIGHT_API_URL || 'http://localhost:8002'}/api/tile-layout`, { data: input });
   expect(response.ok()).toBeTruthy();
   solution = await response.json();
 });

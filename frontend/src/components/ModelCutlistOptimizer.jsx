@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import CatalogPage from './CatalogPage';
+import sampleUrl from '../assets/bench.stl?url';
 import Loader from './Loader';
 import Disclosure from './Disclosure';
 import ProjectPicker, { NEW_PROJECT } from './ProjectPicker';
@@ -52,6 +53,8 @@ const ModelCutlistOptimizer = () => {
   const { user } = useAuth();
   const [step, setStep] = useState(0);
   const [file, setFile] = useState(null), [dragActive, setDragActive] = useState(false);
+  const sampleRequest = useRef(null);
+  const [pinnedGroup, setPinnedGroup] = useState(null);
   const [reading, setReading] = useState(false), [error, setError] = useState('');
   const [warnings, setWarnings] = useState([]), [limitsOpen, setLimitsOpen] = useState(false);
   const [skippedOpen, setSkippedOpen] = useState(false);
@@ -92,6 +95,7 @@ const ModelCutlistOptimizer = () => {
   const currentLookup = lookup.id === selectedGroupId && lookup.status === 'ready';
 
   useLayoutEffect(() => () => {
+    sampleRequest.current?.abort();
     readRequest.current = null;
     calculationRequest.current = null;
     saveRequest.current = null;
@@ -170,6 +174,7 @@ const ModelCutlistOptimizer = () => {
     setNotice(t('modelFlow.inputsChanged'));
   };
   const retireModel = () => {
+    setPinnedGroup(null);
     readRequest.current = null;
     setReading(false);
     retirePlans();
@@ -189,6 +194,7 @@ const ModelCutlistOptimizer = () => {
   };
   const acceptFile = candidate => {
     if (!candidate || busy) return;
+    sampleRequest.current?.abort();
     if (!ACCEPTED.includes(extensionOf(candidate.name))) { setError(t('ui.modelFileRequired')); return; }
     retireModel();
     if (candidate.size > MAX_UPLOAD_BYTES) {
@@ -200,6 +206,19 @@ const ModelCutlistOptimizer = () => {
     setError('');
     setSelectedGroupId(NEW_PROJECT);
     setNewProjectName(baseName(candidate.name));
+  };
+  const loadSample = async () => {
+    sampleRequest.current?.abort();
+    const request = new AbortController();
+    sampleRequest.current = request;
+    try {
+      const response = await fetch(sampleUrl, { signal: request.signal });
+      if (!response.ok) throw new Error();
+      const data = await response.blob();
+      if (!request.signal.aborted) acceptFile(new File([data], 'bench.stl'));
+    } catch {
+      if (!request.signal.aborted) setError(t('workbench.exampleError'));
+    }
   };
   const removeFile = () => { if (!busy) { retireModel(); setFile(null); setError(''); } };
   const readModel = async () => {
@@ -414,13 +433,17 @@ const ModelCutlistOptimizer = () => {
     </Disclosure>
   </div>;
 
-  return <CatalogPage bodyClassName="model-cutlist">
-    <PlanSteps steps={steps} current={step} onSelect={navigateStep} disabled={busy} compact />
+  const stl = file && extensionOf(file.name) === '.stl';
+  return <CatalogPage bodyClassName="workbench model-cutlist">
+    <PlanSteps steps={steps} current={step} onSelect={navigateStep} disabled={busy} />
     {notice && <p className="synthetic model-notice" role="status">{notice}</p>}
     {step === 0 && <div className="step-view">
-      <div className="step-head"><div><h1 className="step-h1">{t('workflow.uploadModel')}</h1><p className="step-lede">{t('workflow.uploadModelIntroCorrect')}</p></div></div>
+      <div className="step-head"><div><h1 className="step-h1">{t('workflow.uploadModel')}</h1><p className="step-lede">{t('workflow.uploadModelIntroCorrect')}</p></div>
+        {!file && <button type="button" className="btn-text" onClick={loadSample}>{t('workflow.tryExample')}</button>}
+      </div>
       {error && <div className="alert-danger" role="alert"><h2 ref={errorHeading} tabIndex={-1}>{t('modelFlow.importFailed')}</h2><p>{error}</p></div>}
       {skippedNote}
+      <div className={stl ? 'model-pair' : undefined}>
       <div className={`model-upload${dragActive ? ' is-dragging' : ''}`}
         onDragOver={event => { event.preventDefault(); setDragActive(true); }}
         onDragLeave={() => setDragActive(false)}
@@ -431,9 +454,10 @@ const ModelCutlistOptimizer = () => {
         <label className="btn-primary file-picker"><input type="file" accept={modelFileAccept()} style={VISUALLY_HIDDEN}
           onChange={event => { acceptFile(event.target.files?.[0]); event.target.value = ''; }} />{t('workflow.browseFiles')}</label>
       </div>
-      {file && (extensionOf(file.name) === '.stl'
-        ? <Suspense fallback={<p role="status">{t('modelUi.previewLoading')}</p>}><ModelPreview file={file} /></Suspense>
+      {file && (stl
+        ? <Suspense fallback={<p role="status">{t('modelUi.previewLoading')}</p>}><ModelPreview key={`${file.name}-${file.lastModified}`} file={file} /></Suspense>
         : <p className="synthetic model-notice">{t('modelUi.stepPreviewUnavailable')}</p>)}
+      </div>
       <p className="synthetic model-notice">{t('modelFlow.units')}</p>
       <Disclosure title={t('ui.whatPageReturns')} hint={t('ui.modelHint')} open={limitsOpen} onToggle={() => setLimitsOpen(value => !value)}>
         <p>{t('modelFlow.solids')}</p><p>{t('legacy.readStepStl')}</p><p>{t('modelUi.acceptedModelFiles')}</p>
@@ -446,10 +470,25 @@ const ModelCutlistOptimizer = () => {
     </div>}
     {step === 1 && <form className="step-view planner-input" noValidate onSubmit={calculatePlans}>
       <div className="step-head"><div><h1 className="step-h1">{t('ui.cutlistsFound')}</h1><p className="step-lede">{t('modelFlow.cutlistsIntro')}</p></div></div>
-      <FormLegend /><p className="synthetic">{t('measurementUi.modelRounding')}</p>
+      <div className="model-pair">
+      <div className="model-key">
+        <h2 className="section-title">{file.name}</h2>
+        {groups.map(group => <button key={group.id} type="button"
+          aria-label={t('workbench.highlight', { name: labelOf(group) })}
+          aria-pressed={pinnedGroup === group.id}
+          onClick={() => setPinnedGroup(pinnedGroup === group.id ? null : group.id)}
+          onMouseEnter={() => setHighlightedGroupId(group.id)} onMouseLeave={clearHighlight}>
+          <span className="model-group-swatch" aria-hidden="true" style={{ background: colourForModelGroup(group.id) }} />
+          <span>{labelOf(group)}{configs[group.id].labelEdited && <small>{groupDims(group)}</small>}</span>
+          <span>{t('modelForm.partCount', { count: group.quantity })}</span>
+        </button>)}
+        <button type="button" className="btn-text" onClick={() => { setPinnedGroup(null); clearHighlight(); }}>{t('workbench.allParts')}</button>
+      </div>
       <Suspense fallback={<p role="status">{t('modelUi.partsPreviewLoading')}</p>}>
-        <ModelPartsPreview groups={groups} selectedIds={selectedIds} highlightedGroupId={highlightedGroupId} highlightedPartKey={highlightedPartKey} />
+        <ModelPartsPreview file={stl ? file : null} groups={groups} selectedIds={selectedIds} highlightedGroupId={highlightedGroupId || pinnedGroup} highlightedPartKey={highlightedPartKey} />
       </Suspense>
+      </div>
+      <FormLegend /><p className="synthetic">{t('measurementUi.modelRounding')}</p>
       {skippedNote}
       <div className="model-catalogue"><CatalogueChoice kind={groups.some(group => group.kind === 'board') ? 'board' : 'sheet'} /></div>
       <div className="model-settings-grid">{groups.map(group => {

@@ -422,8 +422,15 @@ below 900px it is centered at up to 480px, still after the cards. Desktop
 row gaps are 24px, narrow-layout gaps 20px. Keep the existing headline;
 descriptions on the cards carry the detailed capability list, not the hero.
 
-Planners are **stepped**, not an inputs-and-answer spread: enter requirements,
-read the result, save it. The `.plan-steps` rail renders only the current step.
+Planners are **stepped**: enter requirements, read the result, save it. The
+`.plan-steps` rail shows the sequence with one active workspace below it.
+All five planners and saved documents use `.workbench` (`src/workbench.css`).
+Use open sections, 28px spacing and fine rules, with six measurement columns
+and 20px gutters across the 1032px inner width. Pair four columns of entry
+with two columns of supporting artwork where useful. On narrow screens the
+preview follows the controls. Use the same heading and action hierarchy on
+review, cutlist, plan and save steps. Keep measurements and steps usable
+without animation; honour reduced motion when changing a preview.
 **The Full-Width Planning Workspace Rule.** Planner input workspaces use the
 full shared content width, aligned with the header/body grid. This applies to
 Board, Sheet, Tile and the Model upload/Cutlists steps; a narrow stack is not
@@ -431,8 +438,7 @@ an intentional Tile or Model exception.
 Keep individual measurements compact and related fields grouped, rather than
 stretching controls to fill a card. Arrange sections for the task: full-width
 stacked sections or meaningful columns, not identical topology for every planner.
-Save forms retain a 620px measure; this rule does not widen them or redesign
-saved documents. Diagrams use the full 1080px content container.
+Save forms retain a 620px measure. Diagrams use the shared content container.
 
 Settings uses the same full-width workspace. In Defaults, keep each material's
 stock and kerf together. Use individual stock-length and width × height rows,
@@ -451,11 +457,13 @@ Prices and optimisation share a disclosure. Lowest cost stays selectable when
 prices are incomplete, with recovery to the first missing positive price.
 Material/specification changes retire results, retain sizes and the chosen goal,
 and clear inherited prices. Unspecified material must never become plywood.
-Sheet part names receive a full labelled row on mobile. Sheet results show
-actual per-sheet sizes, grouped purchases and only complete purchase totals;
-saved summaries, print and shopping retain those distinctions without adopting
-a new saved-document visual design. The shared planning-readiness component
-keeps incomplete attempts actionable and focuses the first correction.
+Sheet part names receive a full labelled row on mobile. Draw part copies to
+one relative scale and keep each part colour consistent with the plan. Show
+the first sheet format and turn the grain arrow with rotation. Sheet results show
+actual per-sheet sizes, grouped purchases and only complete purchase totals.
+Saved summaries, print and shopping retain those distinctions. The shared
+planning-readiness component keeps incomplete attempts actionable and focuses
+the first correction.
 Tile Surface/input uses full-width stacked sections, disclosures and planning
 readiness, not Board's parts/stock columns. Group each width/height pair in a
 compact two-column grid; surface, tile and joint/perimeter measurements remain
@@ -473,13 +481,13 @@ layouts like any geometry edit; it does not calculate or save. Retain editable
 setup defaults (including 10 mm thickness, joint and perimeter gap), required
 cues, and the existing saved-input load behavior.
 **Bond pattern gallery.** The bond pattern is chosen from a gallery of cards,
-not a dropdown: a `radiogroup` (`#tile-bond`) grouped Grid / Herringbone / Weave, each
-card a radio with a 3:2 swatch, a short name and a one-line description, plus a
+not a dropdown: a `radiogroup` (`#tile-bond`) in Grid / Herringbone / Weave
+order. Each radio has a 3:2 swatch, short name and one-line description, plus a
 separate 44px magnifier button that opens a large preview in the shared
 `Modal`. The swatches are drawn from the entered tile width, height and joint
 (the single source of truth; the gallery has no tile inputs of its own), and
 fall back to a 300 × 600 mm plank before a tile is entered. The selected card
-uses the accent border and `--accent-bg` fill with a tick. A pattern that does
+uses an accent outline around the swatch and a tick. A pattern that does
 not suit the tile (herringbone family on a near-square tile) keeps its card and
 gains a short note; it is never hidden, because the gallery is also for
 inspiration. The preview browses all patterns with arrows or the left/right
@@ -496,10 +504,10 @@ and the material/joint/perimeter defaults; the calculation is the same for all
 kinds. Switching kind moves only fields still at the previous kind's default,
 plus a material the new kind does not offer; typed values and custom materials
 stay. The saved plan and its print show the surface kind.
-Material gets a full-width phone row, followed by compact thickness. Keep physical
+Pair material with thickness on phones. Keep physical
 gaps, bond, conditional running-row offset and rotation permission visible, with
-directional-face guidance beside rotation. Section titles use the same 17px
-hierarchy and shared Board status badges as the approved planners. Group optional
+directional-face guidance beside rotation. Section titles use the shared 20px
+hierarchy (18px on phones) and inline status text. Group optional
 tile price in its own disclosure with currency/VAT context; preserve prices when
 closed.
 
@@ -513,11 +521,10 @@ only while calculating). Validate current inputs without debounce; incomplete
 attempts reveal errors, open the necessary disclosure and focus the first
 correction without calling the solver. Pristine missing fields remain neutral.
 Calculation failures retain the draft and focus the error heading for retry.
-Input parity is bounded to input and the calculation handoff. Tile results follow
-the approved result rules below; Save, saved documents and stored diagrams retain
-their existing behavior/presentation.
-Board entry uses the approved **Workbench** exception: a full-width material
-strip, then required parts beside a 340px stock column with a 24px gap.
+For matched tile drawings let readers highlight full tiles or cuts without
+changing the selected layout. Keep the recommended label beside its name.
+Board entry uses a full-width material strip, then required parts beside a
+stock column with a 24px gap. Scale stock bars to the longest valid length.
 This uses the shared 1032px inner grid, not results alongside unfinished inputs.
 Below 981px the columns stack in DOM/focus order: material, parts, stock,
 pricing, submit. Product search and the top-labelled product catalogue
@@ -548,7 +555,11 @@ Optional board pricing/strategy uses `Disclosure`; stock and kerf never collapse
 
 **Model batch flow — 2026-11-29:** use **Model → Cutlists → Plans →
 Save**. Cutlists owns selection, material, stock, kerf, disclosed optional prices
-and visible sheet rotation/grain guidance. The schematic lineup starts open.
+and visible sheet rotation/grain guidance. The preview starts open. Allow
+assembled and separated views of STL solids without resetting the camera,
+cube or pan mode. Link the group key to original geometry only when all
+dimensions and counts match. Otherwise, including STEP, show the measured
+lineup. Highlighting a group does not change inclusion.
 Calculate without persistence; Plans reviews one selected result at a time through
 the shared Board/Sheet inspection, purchase, pricing and export patterns.
 Source-reference tables retain names, CAD IDs and assembly paths alongside
@@ -766,6 +777,10 @@ transforms, retaining instantaneous state colors and focus indicators.
 
 ### Inputs / Fields
 
+The planner workbench uses 44px controls, 6px corners and a solid 1px edge.
+Day fill/edge: `#eae7dc` / `#807965`; night: `#282f39` / `#8996a8`.
+The following base measurements apply outside the workbench.
+
 - **Style:** `--field` fill (a hair off the card in day, darker than the card
   at night, so a field reads as sunk in), a solid 1.5px `--field-line` edge,
   8px radius, 40px minimum height, the recessed inset shadow. The edge clears
@@ -843,8 +858,8 @@ transforms, retaining instantaneous state colors and focus indicators.
 
 ### Section Cards
 
-`.sec-card` — a step's form is split into cards, each with a `--ground-2`
-header band (`.sec-card-head`) and a status on the right (`SectionStatus`):
+`.sec-card` — planner forms use open sections with an unfilled
+heading (`.sec-card-head`) and a status on the right (`SectionStatus`):
 "2 required fields empty: Name, Manufacturer", "Check the measurements" in
 red for a real problem, or "✓ Complete" in `--done` (the built-in green, not a
 new colour). The status names what is missing instead of only counting it.
@@ -852,11 +867,11 @@ Cards do not clip their content, so an ⓘ near the top can open over the edge.
 The disabled primary at the foot of the step repeats the first blocker and
 links to it ("Fill in Wall width on Wall D to create the plan. Go to Wall D").
 
-**Shared planner-input status badges (Board baseline).** Board, Sheet and Tile
+**Shared planner-input statuses.** Board, Sheet, Wallpaper, Model and Tile
 input forms use `planner-input` and shared `SectionStatus`; do not replace them
-with route-specific text or badge styling. Use the approved Archivo 600,
-12px/1.45 type, 6px radius, 1px outline and 6px × 10px inset for every state:
-amber-tinted missing-input guidance, green-tinted completion, neutral outlined
+with route-specific text or badge styling. Use inline Archivo 600,
+13px/1.45 type without a container:
+amber missing-input guidance, green completion, neutral
 counts without a checkmark, and revision-red errors. Counts describe available
 stock, not verification or completion. `SectionStatus neutral` renders both
 Board's lengths count and Sheet's entered-size count. Sheet says **1 sheet size
@@ -914,6 +929,9 @@ letterboxing a square room inside a wide thumbnail. Keep the saved-plan overview
 up to 400px wide and the printable overview 140mm wide, with readable wall names
 and dimensions. Display scaling must not change room measurements or stored data.
 
+On screen, tint strips that need width trimming. Explain the finished width
+and any extra overlap at the corner beside the drawing. Distinguish matching
+colours that link a single strip across walls from a strip cut to width.
 Wall elevations always retain a short ID for every strip. Keep IDs within strips
 when they fit; narrow strips get individual leader labels, never a global removal
 of labels. Pack dense callouts into separate rows above the width dimension.
@@ -1123,14 +1141,16 @@ a wrapped, standalone dimension/name schedule. Exact placement text retains
 source names, dimensions, coordinates and 90° state before the purchase section.
 
 Live Sheet artwork is generated from returned geometry only, not another solve.
-Inline, enlarged and combined PNG artwork share the same generator and embedded
+Live and saved inline drawings show the long edge horizontally with a
+colour-matched key. Hover or select a part to find all its copies. The
+enlarged view retains the original axes. Generated exports embed the
 self-hosted Archivo 400/700 faces as Board. The combined export uses one scale,
 includes every sheet regardless of selection, and retains the material identity,
 details and actual dimensions. Add/change prices returns to the existing input
 disclosure and focuses a price. Per-format prices remain attached to the actual
 purchased sizes; incomplete purchase prices never produce a total. This bounded
-live-result design does not change backend diagrams, saved-image bytes, saved
-documents, print layouts or persistence behavior.
+live-result design preserves backend diagrams, saved-image bytes, print
+layouts and persistence behavior.
 
 ### Tile Diagrams and Cut Lists
 
@@ -1249,20 +1269,12 @@ without a second reserve allowance.
 
 ### The Step Rail
 
-`.plan-steps` — the wayfinding inside an optimizer page. One segment per step
-(three to five) at its natural width (never an equal fraction of the page), each
-a sequential index (`01`, `02`, `03`), a plain label, and a one-line summary
-of what that step settled (`30 parts · 18 700 mm · 3 mm kerf`,
-`4 boards · 722 mm offcut`,
-`Saved as Chair rails`). It deliberately borrows `.app-nav`'s grammar — the
-current segment gets the same 2px amber underline — so it reads as position in
-a sequence, not as a second navigation surface. A finished step is a live
-button back to itself; a step whose input does not exist yet is `locked` and
-shows what it is waiting for. Under 768px the summaries drop and the three
-positions remain.
-
-The numbers are load-bearing here: the sequence is the information. This is the
-one place in the system where `01 / 02 / 03` is earned rather than decoration.
+`.plan-steps` is a compact sticky sequence of natural-width labels separated
+by chevrons. Use a check for previous steps, a number for current and later
+steps, and amber for the current label. Expose summaries and locked-step
+guidance in accessible names and tooltips. Keep the active step in view
+when the rail scrolls horizontally. Reachable steps are buttons; locked
+steps stay disabled.
 
 ### Blocked Actions and Recovery
 

@@ -543,8 +543,8 @@ describe('CuttingOptimizer', () => {
     expect(name).toBeDisabled();
     expect(screen.getByLabelText('Project')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Back to the plan' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /^01/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /^02/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^1 Parts/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^2 The plan/ })).toBeDisabled();
     await act(async () => finishGroup({ id: 'g1', name: 'My plans' }));
     expect(saveProject).toHaveBeenCalledTimes(1);
     fireEvent.submit(form);

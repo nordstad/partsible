@@ -1,7 +1,36 @@
 import {
   MAX_PREVIEW_TRIANGLES,
   inspectStlBuffer,
+  matchModelParts,
 } from './modelPreview';
+import { stlComponents } from './stlComponents';
+import { readFileSync } from 'node:fs';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { Box3, Vector3 } from 'three';
+
+it('keeps touching solids separate and links the sample assembly to measured cutlists only when every part matches', () => {
+  const file = readFileSync('src/assets/bench.stl');
+  const geometry = new STLLoader().parse(Uint8Array.from(file).buffer);
+  const positions = geometry.attributes.position.array;
+  const components = stlComponents(positions);
+  expect(components).toHaveLength(23);
+  expect(stlComponents(positions.subarray(0, -9))).toEqual([]);
+  const sizes = components.map(points => new Box3().setFromArray(points).getSize(new Vector3()).toArray());
+  const groups = [
+    { id: 'legs', kind: 'board', thickness: 95, width: 95, lengths: [{ length: 755, qty: 4 }] },
+    { id: 'top', kind: 'sheet', thickness: 15, sizes: [{ width: 800, length: 1800, qty: 1 }] },
+    { id: 'frame', kind: 'board', thickness: 45, width: 95, lengths: [
+      { length: 1800, qty: 2 }, { length: 1530, qty: 5 }, { length: 710, qty: 6 },
+      { length: 620, qty: 3 }, { length: 520, qty: 2 },
+    ] },
+  ];
+  const matches = matchModelParts(groups, sizes);
+  expect(matches.filter(part => part.groupId === 'legs')).toHaveLength(4);
+  expect(matches.find(part => part.groupId === 'top').key).toBe('1800x800');
+  expect(matchModelParts(groups, sizes.slice(1))).toBeNull();
+  expect(matchModelParts(groups, [...sizes, sizes[0]])).toBeNull();
+  expect(matchModelParts(groups, [[90, 90, 755], ...sizes.slice(1)])).toBeNull();
+});
 
 const binaryStl = (triangles, extraBytes = 0) => {
   const buffer = new ArrayBuffer(84 + (triangles * 50) + extraBytes);

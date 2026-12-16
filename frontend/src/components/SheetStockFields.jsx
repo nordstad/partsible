@@ -3,6 +3,7 @@ import FormField from './FormField';
 import ProductPicker from './ProductPicker';
 import { Plus } from './icons';
 import SheetSizeRow from './SheetSizeRow';
+import { SheetPreview } from './MaterialPreviews';
 import { MAX_SHEET_FORMATS } from '../utils/sheetStock';
 import { formatMillimetres as mm } from '../utils/measurements';
 
@@ -14,7 +15,7 @@ const SheetStockFields = ({
   const standards = product.product?.formats || [];
   const present = size => formats.some(format => Number(format.width) === size.width && Number(format.height) === size.height);
   const standardAvailable = standards.some(size => !present(size));
-  return <>
+  return <div className="material-pair"><div>
     <ProductPicker kind="sheet" presentation="sheet" value={product} onChange={onProduct}
       dims={{ thickness: Number(thickness) }} label={t('workflow.material')}
       onUseDimensions={onThicknessFromProduct} />
@@ -53,7 +54,9 @@ const SheetStockFields = ({
         <p>{t('ui.rotationDescription')}</p>
       </div>
     </div>
-  </>;
+  </div>
+    {formats.length > 0 && <SheetPreview format={formats[0]} rotation={rotation} />}
+  </div>;
 };
 
 export default SheetStockFields;

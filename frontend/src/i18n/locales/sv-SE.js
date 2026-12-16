@@ -1,4 +1,17 @@
 const locale = {
+  workbench: {
+    sheetIntro: 'Kontrollera vilka skivstorlekar du kan köpa och ange sedan måtten på delarna.',
+    sheetOrientation: 'Skivan visas vriden 90° medurs. Mått och koordinater utgår från skivans ursprungliga läge.',
+    relativeSizes: 'Relativa storlekar', tileIntro: 'Välj en yta, ange måtten och se hur mönstret läggs.',
+    patternPreview: 'Förhandsvisning av mönster', plain: 'Ingen mönsterpassning behövs.',
+    straight: 'Passa in mönstret på samma höjd på varje våd.',
+    half: 'Förskjut varannan våd med en halv rapport.',
+    wrap: '{{strip}}: behåll {{total}} mm – {{face}} mm på denna vägg och {{overlap}} mm runt hörnet.',
+    trim: '{{strip}}: skär den färgade våden till {{face}} mm bredd.',
+    linked: 'Samma färg vid ett hörn visar att våden fortsätter på nästa vägg.',
+    separate: 'Dra isär delarna', assemble: 'Sätt ihop delarna', exampleError: 'Det gick inte att läsa in exempelmodellen.',
+    highlight: 'Markera {{name}}', allParts: 'Visa alla delar',
+  },
   adminUi: {
     title: 'Administration', intro: 'Hantera användare och deras åtkomst till den här instansen.', refreshUsers: 'Uppdatera användarlistan',
     

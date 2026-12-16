@@ -63,7 +63,7 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
   const navPanel = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const { open: accountOpen, setOpen: setAccountOpen, id: accountId, container: accountContainer } = useActionDisclosure();
-  const isCurrent = (path) => pathname === path;
+  const isCurrent = (path) => pathname === path || pathname.startsWith(`${path}/plan/`);
   const { user, isAuthenticated, logout, needsSetup, singleUser, setupCheckError, authStorageError } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const lite = isStaticMode();

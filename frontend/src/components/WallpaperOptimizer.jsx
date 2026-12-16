@@ -3,6 +3,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import CatalogPage from './CatalogPage';
+import { PaperPreview } from './MaterialPreviews';
 import PlanPageShell from './plan/PlanPageShell';
 import { usePlannerLibrary } from '../hooks/usePlannerLibrary';
 import PlanSteps from './PlanSteps';
@@ -105,7 +106,7 @@ const leftoverSentence = (material, t) => {
   return material.largest_leftover > 0 ? t('wallpaperUi.largestLeftover', { reuse, length: Math.round(material.largest_leftover) }) : reuse;
 };
 
-export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new Map(), idPrefix = '', interactive = false }) => {
+export const WallElevation = ({ wall, wallIndex, plan, rollWidth, wallNames, labels = new Map(), idPrefix = '', interactive = false }) => {
   const { t } = useTranslation();
   const elevation = useRef(null);
   const [selectedStrip, setSelectedStrip] = useState(null);
@@ -150,6 +151,8 @@ export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new M
     return all.map((segment, position) => ({
       ...segment,
       number: strip.number,
+      overlap: strip.return_overlap || 0,
+      trimmed: all.length === 1 && segment.x_end - segment.x_start < rollWidth,
       link: all.length > 1 ? { colour: linkColour(strip.number), before: all[position - 1] ? wallNames[all[position - 1].wall_index] : null, after: all[position + 1] ? wallNames[all[position + 1].wall_index] : null } : null,
     })).filter((segment) => segment.wall_index === wallIndex);
   });
@@ -239,6 +242,7 @@ export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new M
       const right = scaleX(segment.x_end);
       return <g key={`${segment.number}-${segment.x_start}`} data-strip={segment.number} className={`wallpaper-strip${activeStrip === segment.number ? ' is-highlighted' : ''}`} {...stripInteraction(segment.number)}>
         {interactive && <rect className="wallpaper-strip-hit" x={left} y="0" width={right - left} height="390" clipPath={`url(#${clipId})`} />}
+        {segment.trimmed && <rect x={left} y="0" width={right - left} height="390" fill="var(--accent)" opacity=".15" clipPath={`url(#${clipId})`} />}
         {link && <rect x={left} y="0" width={right - left} height="390" fill={link.colour} opacity="0.18" clipPath={`url(#${clipId})`} />}
         <line x1={right} x2={right} y1="50" y2="290" stroke={link ? link.colour : 'var(--accent)'} strokeWidth={link ? 2 : 1} strokeDasharray="5 4" clipPath={`url(#${clipId})`} />
         {link?.after && <g><line x1={right} x2={right} y1="0" y2="390" stroke={link.colour} strokeWidth="6" clipPath={`url(#${clipId})`} /><text x={right} y="36" textAnchor="end" className="wallpaper-svg-small" style={{ fill: link.colour, fontWeight: 700 }}>{t('wallpaperUi.stripContinuesOn', { strip: stripLabel(t, segment.number), wall: link.after })}</text></g>}
@@ -275,6 +279,13 @@ export const WallElevation = ({ wall, wallIndex, plan, wallNames, labels = new M
     {openingDetails.map(opening => <g key={`detail-${opening.key}`} data-testid="opening-details">{opening.lines.map((line, index) => <text key={index} x="60" y={opening.y + index * 18} className="wallpaper-svg-small" style={{ fontSize: 14 }}>{line}</text>)}</g>)}
   </g></svg></div>
   {interactive && <p className="wallpaper-scroll-hint synthetic">{t('wallpaperFlow.scrollDrawing')}</p>}
+  {segments.some(segment => segment.link) && <p className="strip-instruction">{t('workbench.linked')}</p>}
+  {segments.filter(segment => segment.trimmed).map(segment => {
+    const face = segment.x_end - segment.x_start;
+    return <p className="strip-instruction" key={segment.number}>{t(segment.overlap ? 'workbench.wrap' : 'workbench.trim', {
+      strip: stripLabel(t, segment.number), face: dimension(face), overlap: dimension(segment.overlap), total: dimension(face + segment.overlap),
+    })}</p>;
+  })}
   <div className="wallpaper-strip-key-head" aria-hidden="true"><span>{t('wallpaperUi.colStrip')}</span><span>{t('wallpaperUi.colWidth')}</span><span>{t('wallpaperFlow.heightPieces')}</span></div>
   <ol className="wallpaper-strip-key" data-testid="wallpaper-strip-key" aria-label={t('wallpaperUi.stripKey')}>
     {segments.map((segment) => {
@@ -781,8 +792,8 @@ const WallpaperOptimizer = () => {
   };
   if (editId && user) return <PlanPageShell t={t} loading error={library.error} retry={library.retry}
     missing={!library.loading && !library.error && !requestedProject} />;
-  return <CatalogPage>
-    <PlanSteps steps={steps} current={step} onSelect={setStep} disabled={saving} compact />
+  return <CatalogPage bodyClassName="workbench">
+    <PlanSteps steps={steps} current={step} onSelect={setStep} disabled={saving} />
     {calculating && <p role="status" className="synthetic">{t('workflow.solving')}</p>}
     {error && <div className="alert-danger" role="alert"><h2 ref={calculationErrorHeading} tabIndex={-1}>{t('wallpaperFlow.calculationFailed')}</h2><p>{error}</p></div>}
     {step === 0 && <section id="wallpaper-input" className="step-view planner-input wallpaper-input">
@@ -793,7 +804,7 @@ const WallpaperOptimizer = () => {
       </div></div>
       <section className="sec-card" aria-labelledby="wallpaper-roll-title">
         <div className="sec-card-head"><span className="sec-card-text"><h2 id="wallpaper-roll-title" className="sec-card-title">{t('wallpaperUi.sectionRoll')}</h2></span><SectionStatus missing={rollMissing.map(([, , label]) => label)} error={rollMissing.length === 0 && ['wallpaper-roll-width', 'wallpaper-roll-length', 'wallpaper-spare-margin'].some(id => detailsErrors[id]) ? t('wallpaperUi.statusCheck') : null} /></div>
-        <div className="sec-card-body">
+        <div className="sec-card-body material-pair"><div>
           <div className="wallpaper-identity-grid">
           <FormField label={t('workflow.name')} required error={detailError('wallpaper-name')}><input {...detailsInput('wallpaper-name')} value={wallpaper.name} onChange={(event) => setField(setWallpaper)({ ...wallpaper, name: event.target.value })} /></FormField>
           <FormField label={t('wallpaperUi.manufacturer')} required error={detailError('wallpaper-manufacturer')}><input {...detailsInput('wallpaper-manufacturer')} value={wallpaper.manufacturer} onChange={(event) => setField(setWallpaper)({ ...wallpaper, manufacturer: event.target.value })} /></FormField>
@@ -805,11 +816,12 @@ const WallpaperOptimizer = () => {
           </div>
           <FormField label={t('wallpaperUi.spareMarginPct')} required error={detailError('wallpaper-spare-margin')} tip={t('wallpaperUi.spareMarginHelp')}><input {...detailsInput('wallpaper-spare-margin', 'dimension-input')} inputMode="decimal" value={spareMargin} onChange={(event) => setField(setSpareMargin)(event.target.value)} /></FormField>
           </div>
+          </div><PaperPreview paper={wallpaper} />
         </div>
       </section>
       <section className="sec-card" aria-labelledby="wallpaper-pattern-title">
         <div className="sec-card-head"><span className="sec-card-text"><h2 id="wallpaper-pattern-title" className="sec-card-title">{t('wallpaperFlow.patternHanging')}</h2></span><SectionStatus missing={patternMissing.map(([, , label]) => label)} error={patterned && !isBlank(wallpaper.repeat) && detailsErrors['wallpaper-repeat'] ? t('wallpaperUi.statusCheck') : null} /></div>
-        <div className="sec-card-body">
+        <div className="sec-card-body material-pair"><div>
           <label className="flex items-center gap-2" style={{ fontSize: '13.5px', fontWeight: 600 }}><input type="checkbox" checked={patterned} onChange={() => setField(setPatterned)(!patterned)} /> {t('wallpaperUi.hasRepeat')}</label>
           {patterned && <div className="wallpaper-measurements">
             <FormField label={t('wallpaperUi.repeatMm')} required error={detailError('wallpaper-repeat')}><input {...detailsInput('wallpaper-repeat', 'dimension-input')} inputMode="numeric" value={wallpaper.repeat} onChange={(event) => setField(setWallpaper)({ ...wallpaper, repeat: event.target.value })} /></FormField>
@@ -826,6 +838,11 @@ const WallpaperOptimizer = () => {
           </FormField>
           <p className="synthetic">{t(startStyle === 'full_left' ? 'wallpaperFlow.startLeftHelp' : startStyle === 'full_right' ? 'wallpaperFlow.startRightHelp' : startStyle === 'even' ? 'wallpaperFlow.startEvenHelp' : 'wallpaperFlow.startRecommendedHelp')}</p>
           </div>
+          </div>
+          <figure className="paper-match">
+            <PaperPreview paper={wallpaper} patterned={patterned} seams />
+            <figcaption className="synthetic">{t(!patterned ? 'workbench.plain' : wallpaper.match === 'half_drop' ? 'workbench.half' : 'workbench.straight')}</figcaption>
+          </figure>
         </div>
       </section>
       <div id="wallpaper-pricing"><Disclosure title={t('wallpaperFlow.rollPrice')} hint={isBlank(wallpaper.price_per_roll) ? t('wallpaperFlow.noPrice') : t('wallpaperUi.priceHelp', { currency: pricing.currency })} open={pricingOpen} onToggle={() => setPricingOpen(value => !value)}>

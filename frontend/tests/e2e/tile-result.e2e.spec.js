@@ -20,7 +20,7 @@ const solutions = {};
 test.beforeAll(async ({ request }) => {
   for (const [name, input] of Object.entries(inputs)) {
     // This endpoint only calculates; it never persists projects or diagrams.
-    const response = await request.post('http://localhost:8002/api/tile-layout', { data: input });
+    const response = await request.post(`${process.env.PLAYWRIGHT_API_URL || 'http://localhost:8002'}/api/tile-layout`, { data: input });
     expect(response.ok()).toBeTruthy();
     solutions[name] = await response.json();
   }

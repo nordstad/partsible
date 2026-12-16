@@ -1,18 +1,14 @@
 /*
-  The rail that carries a plan from parts to saved. It borrows the top nav's own
-  grammar — plain label, amber underline on the current one — so it reads as
-  wayfinding rather than a second navigation surface.
-
-  A step is reachable only once the work before it exists, and each finished
-  step keeps its one-line summary on show, so nothing that has been decided has
-  to be re-opened to be checked.
+  Keep the rail short while retaining each step's summary in its accessible
+  name and tooltip. Only steps with the required data are reachable.
 */
 
 import { useTranslation } from 'react-i18next';
 import { useLayoutEffect, useRef } from 'react';
 import { focusDestination } from '../utils/focusDestination';
+import { Tick } from './icons';
 
-const PlanSteps = ({ steps, current, onSelect, disabled = false, compact = false }) => {
+const PlanSteps = ({ steps, current, onSelect, disabled = false }) => {
   const { t } = useTranslation();
   const rail = useRef(null);
   const previous = useRef(current);
@@ -35,7 +31,6 @@ const PlanSteps = ({ steps, current, onSelect, disabled = false, compact = false
     }
   }, [current]);
   useLayoutEffect(() => {
-    if (!compact) return;
     const element = rail.current;
     const reveal = () => {
       const selected = element?.querySelector('[aria-current="step"]')?.parentElement;
@@ -48,29 +43,29 @@ const PlanSteps = ({ steps, current, onSelect, disabled = false, compact = false
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(reveal) : null;
     observer?.observe(element);
     return () => observer?.disconnect();
-  }, [compact, current, t]);
+  }, [current, t]);
   return (
-  <ol ref={rail} className={`plan-steps${compact ? ' is-compact' : ''}`} aria-label={t('ui.planProgress')}>
+  <ol ref={rail} className="plan-steps" aria-label={t('ui.planProgress')}>
     {steps.map((step, index) => {
-      const number = String(index + 1).padStart(2, '0');
       const isCurrent = index === current;
       const reachable = step.reachable && !isCurrent && !disabled;
+      const summary = isCurrent || step.reachable ? step.summary : step.locked;
 
       return (
         <li key={step.label} className="plan-step">
           <button
             type="button"
             className="plan-step-btn"
+            title={summary}
+            aria-label={`${index + 1} ${step.label}${summary ? ` · ${summary}` : ''}`}
             data-state={isCurrent ? 'current' : step.reachable ? 'done' : 'locked'}
             onClick={() => reachable && onSelect(index)}
             disabled={!reachable}
             aria-current={isCurrent ? 'step' : undefined}
           >
-            <span className="plan-step-no">{number}</span>
+            <span className="plan-step-no">{index < current ? <Tick size={14} /> : index + 1}</span>
             <span className="plan-step-label">{step.label}</span>
-            <span className="plan-step-sum">
-              {isCurrent || step.reachable ? step.summary : step.locked}
-            </span>
+            <span className="sr-only">{summary}</span>
           </button>
         </li>
       );

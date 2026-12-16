@@ -1,4 +1,17 @@
 const locale = {
+  workbench: {
+    sheetIntro: 'Sjekk hvilke platestørrelser du kan kjøpe, og legg så inn målene på delene.',
+    sheetOrientation: 'Platen vises dreid 90° med klokken. Mål og koordinater tar utgangspunkt i platens opprinnelige retning.',
+    relativeSizes: 'Relative størrelser', tileIntro: 'Velg flate, angi målene og se hvordan mønsteret legges.',
+    patternPreview: 'Forhåndsvisning av mønster', plain: 'Ingen mønstertilpasning nødvendig.',
+    straight: 'Plasser mønsteret i samme høyde på hver tapetlengde.',
+    half: 'Forskyv annenhver tapetlengde med en halv rapport.',
+    wrap: '{{strip}}: behold {{total}} mm – {{face}} mm på denne veggen og {{overlap}} mm rundt hjørnet.',
+    trim: '{{strip}}: skjær den fargede tapetlengden til {{face}} mm bredde.',
+    linked: 'Samme farge ved et hjørne viser at tapetlengden fortsetter på neste vegg.',
+    separate: 'Trekk delene fra hverandre', assemble: 'Sett sammen delene', exampleError: 'Kunne ikke laste inn eksempelmodellen.',
+    highlight: 'Fremhev {{name}}', allParts: 'Vis alle deler',
+  },
   adminUi: {
     title: 'Administrasjon', intro: 'Administrer brukere og tilgangen deres til denne instansen.', refreshUsers: 'Oppdater brukerlisten',
     

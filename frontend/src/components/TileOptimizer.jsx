@@ -23,6 +23,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { isStaticMode } from '../utils/mode';
 import { isHeavyTileJob } from '../utils/tileLoad';
 import CatalogPage from './CatalogPage';
+import { SurfacePreview } from './MaterialPreviews';
 import ConfirmDialog from './ConfirmDialog';
 import Disclosure from './Disclosure';
 import FormField, { SectionCard, SectionStatus } from './FormField';
@@ -544,7 +545,7 @@ const TileOptimizer = () => {
   ];
 
   return (
-    <CatalogPage>
+    <CatalogPage bodyClassName="workbench">
       <PlanSteps steps={steps} current={step} onSelect={setStep} disabled={saving} />
 
       {apiError && (
@@ -559,11 +560,16 @@ const TileOptimizer = () => {
           <div className="step-head">
             <div>
               <h1 className="step-h1">{t('common.tileLayout')}</h1>
+              <p className="step-lede">{t('workbench.tileIntro')}</p>
               <p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('formUi.requiredLegend')}</p>
             </div>
-            <button type="button" className="btn-text" onClick={modalTrigger(() => setLoadModalOpen(true))}>
-              {t('workflow.loadSavedPlan')}
-            </button>
+            <div className="workbench-actions">
+              <span className="tile-example-action"><button type="button" className="btn-text" onClick={loadExample}>{t('workflow.tryExample')}</button>
+                <InfoTip label={t('workflow.tryExample')}>{t(kind.keys.exampleHint)}</InfoTip></span>
+              <button type="button" className="btn-text" onClick={modalTrigger(() => setLoadModalOpen(true))}>
+                {t('workflow.loadSavedPlan')}
+              </button>
+            </div>
           </div>
 
           <SectionCard
@@ -571,6 +577,7 @@ const TileOptimizer = () => {
             title={t('workflow.surface')}
             status={surfaceWrong ? <SectionStatus error={t('formUi.checkValues')} /> : <SectionStatus missing={surfaceMissing} />}
           >
+            <div className="material-pair"><div>
             <div className="tile-surface-kind">
               <span id="tile-surface-kind-label" className="form-label">{t('tileSurface.legend')}</span>
               <SurfaceKindPicker value={surfaceKind} onChange={changeSurfaceKind} labelId="tile-surface-kind-label" />
@@ -584,9 +591,9 @@ const TileOptimizer = () => {
               </FormField>
             </div>
             <p className="synthetic tile-field-hint">{t(kind.keys.measure)}</p>
-            <div className="tile-example-action">
-              <button type="button" className="btn-text" onClick={loadExample}>{t('workflow.tryExample')}</button>
-              <InfoTip label={t('workflow.tryExample')}>{t(kind.keys.exampleHint)}</InfoTip>
+            </div>
+            <SurfacePreview width={surfaceWidth} height={surfaceHeight} kind={surfaceKind}
+              tileWidth={tileWidth} tileHeight={tileHeight} joint={jointWidth} pattern={bondPattern} offsetPercent={offsetPercent} />
             </div>
           </SectionCard>
 

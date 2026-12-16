@@ -6,7 +6,7 @@ import nb from '../../src/i18n/locales/nb-NO.js';
 let solution;
 test.beforeAll(async ({ request }) => {
   // Calculation is non-persisting; every browser persistence request is intercepted.
-  const response = await request.post('http://localhost:8002/api/tile-layout', { data: {
+  const response = await request.post(`${process.env.PLAYWRIGHT_API_URL || 'http://localhost:8002'}/api/tile-layout`, { data: {
     surface_width: 2400, surface_height: 1200, cutouts: [],
     tile: { width: 300, height: 600, allow_rotation: false },
     joint: { joint_width: 3, perimeter_gap: 0 },

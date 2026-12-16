@@ -46,6 +46,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import BoardLengthRow from './BoardLengthRow';
 import CatalogPage from './CatalogPage';
+import { TimberPreview } from './MaterialPreviews';
 import ConfirmDialog from './ConfirmDialog';
 import CostAnalysisPanel from './CostAnalysisPanel';
 import Disclosure from './Disclosure';
@@ -390,6 +391,7 @@ const CuttingOptimizer = () => {
     sawKerf: planAttempted || sawKerf !== '' ? currentKerfError : null,
   };
   const validBoards = boards.filter((_, index) => !currentBoardErrors[index]);
+  const longestBoard = Math.max(0, ...validBoards);
   const uniqueValidBoards = [...new Set(validBoards.map((board) => parseFloat(board)))];
   const missingPrices = uniqueValidBoards.filter((board) => !Number.isFinite(boardCosts[board]?.price_per_meter) || boardCosts[board].price_per_meter <= 0);
   const pricedBoardCount = uniqueValidBoards.length - missingPrices.length;
@@ -665,7 +667,7 @@ const CuttingOptimizer = () => {
   if (editId) return <PlanPageShell t={t} loading error={library.error} retry={library.retry}
     missing={!library.loading && !library.error && !requestedProject} />;
   return (
-    <CatalogPage>
+    <CatalogPage bodyClassName="workbench">
       <PlanSteps steps={steps} current={step} onSelect={setStep} disabled={saving} />
 
       {apiError && (
@@ -683,9 +685,13 @@ const CuttingOptimizer = () => {
               <p className="step-lede">{t('boardUi.workbenchIntro')}</p>
               <p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('boardUi.requiredFields')}</p>
             </div>
-            <button type="button" className="btn-text" onClick={modalTrigger(() => setLoadModalOpen(true))}>
-              {t('workflow.loadSavedPlan')}
-            </button>
+            <div className="workbench-actions">
+              {parts.every(part => !part.length && !part.quantity && !part.name) &&
+                <button type="button" className="btn-text" onClick={loadExample}>{t('workflow.tryExample')}</button>}
+              <button type="button" className="btn-text" onClick={modalTrigger(() => setLoadModalOpen(true))}>
+                {t('workflow.loadSavedPlan')}
+              </button>
+            </div>
           </div>
 
           <SectionCard
@@ -695,6 +701,7 @@ const CuttingOptimizer = () => {
               ? <SectionStatus todo={materialMissing.length ? t('boardUi.materialNeeded', { fields: materialMissing.map(field => field.toLocaleLowerCase(i18n.language)).join(', ') }) : t('boardUi.checkMaterial')} />
               : <SectionStatus done={t('boardUi.profileDone')} />}
           >
+            <div className="material-pair">
             <div className="board-material-fields">
               <div className="board-product-field">
                 <span className="form-label">{t('productUi.product')}{' '}<span className="opt-mark">{t('formUi.optionalMark')}</span></span>
@@ -739,6 +746,8 @@ const CuttingOptimizer = () => {
                   />
                 </FormField>
               </div>
+            </div>
+            <TimberPreview width={boardWidth} thickness={boardThickness} kerf={sawKerf} />
             </div>
           </SectionCard>
 
@@ -796,11 +805,6 @@ const CuttingOptimizer = () => {
               <button type="button" className="btn-primary" onClick={addPart}>
                 <Plus /> {t('workflow.addPart')}
               </button>
-              {parts.every((part) => !part.length && !part.quantity && !part.name) && (
-                <button type="button" className="btn-text" onClick={loadExample}>
-                  {t('workflow.tryExample')}
-                </button>
-              )}
               <InfoTip label={t('workflow.parts')}>{t('workflow.pasteParts')}</InfoTip>
             </div>
           </SectionCard>
@@ -831,6 +835,7 @@ const CuttingOptimizer = () => {
                 <tbody>
                   {boards.map((board, index) => (
                     <BoardLengthRow
+                      longest={longestBoard}
                       key={index}
                       board={board}
                       index={index}

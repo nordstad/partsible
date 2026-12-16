@@ -119,6 +119,28 @@ const entriesOf = (group) => {
     .filter((entry) => entry.length > 0 && entry.width > 0 && entry.thickness > 0 && entry.quantity > 0);
 };
 
+// Axis-aligned solids can be identified in the original assembly. Rotated
+// solids, skipped parts or ambiguous profiles must use the measured layout.
+export function matchModelParts(groups, sizes) {
+  const signature = dimensions => dimensions.map(Math.round).sort((a, b) => a - b).join('/');
+  const bySize = new Map();
+  for (const group of groups) {
+    for (const entry of entriesOf(group)) {
+      const size = signature([entry.length, entry.width, entry.thickness]);
+      if (bySize.has(size)) return null;
+      bySize.set(size, { ...entry, groupId: group.id });
+    }
+  }
+  const matches = [];
+  for (const size of sizes) {
+    const entry = bySize.get(signature(size));
+    if (!entry || !entry.quantity) return null;
+    entry.quantity--;
+    matches.push({ groupId: entry.groupId, key: entry.key });
+  }
+  return [...bySize.values()].some(entry => entry.quantity) ? null : matches;
+}
+
 export const layoutModelParts = (
   groups,
   selectedIds = new Set(),

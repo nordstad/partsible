@@ -117,7 +117,7 @@ describe('SheetResultDisplay', () => {
     expect(screen.getByRole('heading', { name: 'Cutting layout' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'All sheets · PNG' })).toBeInTheDocument();
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '1' } });
-    expect(screen.getByAltText(/Sheet 2: 1\s?000 by 1\s?200/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Sheet 2: 1\s?000 by 1\s?200/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Enlarge' }));
     expect(screen.getByRole('dialog', { name: /Sheet 2.*1\s?000 × 1\s?200/ })).toBeInTheDocument();
     expect(screen.getByText('Show placements as text')).toBeInTheDocument();

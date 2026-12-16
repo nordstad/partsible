@@ -13,7 +13,7 @@ const options = {
 };
 let solution;
 test.beforeAll(async ({ request }) => {
-  const response = await request.post('http://localhost:8002/api/sheet-optimization', { data: {
+  const response = await request.post(`${process.env.PLAYWRIGHT_API_URL || 'http://localhost:8002'}/api/sheet-optimization`, { data: {
     ...options, parts: { part_1: { width: 900, height: 1100, quantity: 3 } },
     kerf_width: 3, material_type: '', allow_rotation: true,
   } });
