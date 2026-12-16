@@ -102,10 +102,10 @@
       },
       {
         "name": "trimesh",
-        "version": "5.2.2",
-        "file": "trimesh-5.2.2-py3-none-any.whl",
-        "url": "https://files.pythonhosted.org/packages/65/6a/b762dba087a749a45db73b0dde30c00661f9181dbe3ca4cba1cab28fcdae/trimesh-5.2.2-py3-none-any.whl",
-        "sha256": "579ab2cf8e4eef32d15b2915843f16dac87c8142530c833309c28c3e54dee7c9"
+        "version": "5.2.5",
+        "file": "trimesh-5.2.5-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/ba/d3/d63f4c5f659f873ae726cfb98638f85264ab1c6f54c45e984dc5172e1129/trimesh-5.2.5-py3-none-any.whl",
+        "sha256": "4e0bc8cfa393a2367d3a08a442f9f41e2de36537cb9f258ce7d7cba2d523f503"
       }
     ]
   }
