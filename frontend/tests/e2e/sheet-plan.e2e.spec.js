@@ -41,9 +41,16 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
         await settle(page);
         await expect(page.locator('.plan-facts .plan-fact')).toHaveCount(4);
         await expect(page.locator('.plan-material-summary')).toContainText(locale.sheetStock.unspecified);
-        const image = page.locator('.sheet-plan-drawing img');
+        const image = page.locator('.sheet-layout svg');
         await expect(image).toBeVisible();
-        expect(await image.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+        await expect(image.locator('g[opacity]')).toHaveCount(8);
+        const firstGroup = page.locator('.sheet-key button').first();
+        await firstGroup.click();
+        await expect(firstGroup).toHaveAttribute('aria-pressed', 'true');
+        await expect(image.locator('g[opacity="0.26"]').first()).toBeVisible();
+        await firstGroup.click();
+        await page.mouse.move(0, 0);
+        await expect(image.locator('g[opacity="1"]')).toHaveCount(8);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         const box = await image.boundingBox();
         expect(box.x).toBeGreaterThanOrEqual(0);

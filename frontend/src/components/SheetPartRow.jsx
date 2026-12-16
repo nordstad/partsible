@@ -1,24 +1,16 @@
-/*
-  One line item in the PARTS TO CUT table. Mirrors PartInputRow's ruled-cell
-  grammar. Width and height share one "Size" cell — a genuine 2D-vs-1D
-  difference from board parts, not a style choice — so the column count
-  matches PartInputRow's (Item/Size/Qty/Name/Remove = 5, alongside
-  Item/Length/Qty/Name/Remove) and Name keeps a real column width.
-*/
 import { Strike } from './icons';
 import { useTranslation } from 'react-i18next';
 import FormField from './FormField';
+import { sheetPartColour } from '../utils/sheetPlanDiagram';
 
-const SheetPartRow = ({ part, index, handlePartChange, removePart, error, canRemove }) => {
+const SheetPartRow = ({ part, index, longestSide, handlePartChange, removePart, error, canRemove }) => {
   const { t } = useTranslation();
   const messages = [...new Set(Object.values(error || {}))];
   const errorId = messages.length > 0 ? `sheet-part-${part.id}-error` : undefined;
   return [
     <tr key="part" className={errorId ? 'is-error-row' : undefined}>
-      <td>{String(index + 1).padStart(2, '0')}</td>
       <td className="sheet-part-size">
-        <div className="sheet-part-dimensions">
-          <FormField label={t('workflow.width')} unit="mm" required>
+        <FormField label={t('workflow.width')} unit="mm" required>
           <input
             aria-label={t('accessibilityUi.partWidth', { item: index + 1 })}
             type="number"
@@ -31,8 +23,10 @@ const SheetPartRow = ({ part, index, handlePartChange, removePart, error, canRem
             required
             min="1"
           />
-          </FormField>
-          <FormField label={t('workflow.height')} unit="mm" required>
+        </FormField>
+      </td>
+      <td className="sheet-part-size">
+        <FormField label={t('workflow.height')} unit="mm" required>
           <input
             aria-label={t('accessibilityUi.partHeight', { item: index + 1 })}
             type="number"
@@ -45,8 +39,7 @@ const SheetPartRow = ({ part, index, handlePartChange, removePart, error, canRem
             required
             min="1"
           />
-          </FormField>
-        </div>
+        </FormField>
       </td>
       <td data-field-label={t('workflow.qty')}>
         <input
@@ -64,7 +57,7 @@ const SheetPartRow = ({ part, index, handlePartChange, removePart, error, canRem
       </td>
       <td data-field-label={`${t('workflow.name')} ${t('formUi.optionalMark')}`}>
         <input
-           aria-label={`${t('workflow.name')}, ${t('workflow.item').toLowerCase()} ${index + 1}`}
+          aria-label={`${t('workflow.name')}, ${t('workflow.item').toLowerCase()} ${index + 1}`}
           type="text"
           value={part.name || ''}
           onChange={(e) => handlePartChange(index, 'name', e.target.value)}
@@ -72,7 +65,17 @@ const SheetPartRow = ({ part, index, handlePartChange, removePart, error, canRem
           style={{ textAlign: 'left' }}
         />
       </td>
-      <td style={{ width: '34px' }}>
+      <td className="relative-size">
+        {part.width > 0 && part.height > 0 && part.quantity > 0 && !errorId && (
+          <div className="part-copies" aria-hidden="true" style={{ '--part-colour': sheetPartColour(index) }}>
+            {Array.from({ length: Math.min(4, part.quantity) }, (_, copy) => (
+              <span key={copy} style={{ width: 40 * part.width / longestSide, height: 40 * part.height / longestSide }} />
+            ))}
+            {part.quantity > 4 && <small>+{part.quantity - 4}</small>}
+          </div>
+        )}
+      </td>
+      <td>
         {canRemove && (
           <button
             type="button"
@@ -88,8 +91,7 @@ const SheetPartRow = ({ part, index, handlePartChange, removePart, error, canRem
     </tr>,
     errorId ? (
       <tr key="error" className="sheet-part-error-row">
-        <td />
-        <td colSpan="4">
+        <td colSpan="6">
           <p id={errorId} role="alert" className="text-danger text-[11px] font-semibold">{messages.join(' · ')}</p>
         </td>
       </tr>

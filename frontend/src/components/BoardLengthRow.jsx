@@ -8,7 +8,7 @@ import { translateWithFallback } from '../i18n/translate';
 import { MIN_BOARD_LENGTH, MAX_BOARD_LENGTH } from '../utils/validators';
 import { useId } from 'react';
 
-const BoardLengthRow = ({ board, index, handleBoardChange, handleBoardsPaste, removeBoard, error, canRemove, inPlan, currency = 'SEK', price = '', handlePriceChange = () => {}, showPrice = true, contextLabel }) => {
+const BoardLengthRow = ({ board, index, handleBoardChange, handleBoardsPaste, removeBoard, error, canRemove, inPlan, currency = 'SEK', price = '', handlePriceChange = () => {}, showPrice = true, contextLabel, longest }) => {
   const mm = parseFloat(board);
   const { t } = useTranslation();
   const errorId = useId();
@@ -42,6 +42,7 @@ const BoardLengthRow = ({ board, index, handleBoardChange, handleBoardsPaste, re
       ) : (
         <td style={{ width: '86px', color: 'var(--ink-3)' }}>
           {Number.isFinite(mm) && mm > 0 ? `${(mm / 1000).toFixed(1)} m` : '—'}
+          {longest > 0 && mm > 0 && !error && <span className="stock-scale" aria-hidden="true" style={{ width: `${Math.min(100, mm / longest * 100)}%` }} />}
         </td>
       )}
       {showPrice && <td>

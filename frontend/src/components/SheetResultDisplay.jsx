@@ -9,6 +9,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import DiagramInspection from './DiagramInspection';
+import SheetDrawing from './SheetDrawing';
 import { useTranslation } from 'react-i18next';
 import Disclosure from './Disclosure';
 import { ArrowLeft, ArrowRight, Download } from './icons';
@@ -126,7 +127,8 @@ const SheetResultDisplay = ({ result, projectName, refined = false, purchase, pa
         )}
         {refined && hasDiagram && <div className="sheet-plan-paper">
           <div className="sheet-plan-paper-head"><span>{t('sheetResultUi.sheetCode', { number: activeSheetIndex + 1 })} · {mm(selectedSheet.sheet_width)} × {mm(selectedSheet.sheet_height)} mm</span><span>{t('sheetStock.unused')} {(unused / 1000000).toLocaleString(i18n.language, { maximumFractionDigits: 3 })} m²</span></div>
-          <div className="sheet-plan-drawing"><img src={diagrams.drawings[activeSheetIndex]} alt={t('ui.sheetDiagramAria', { number: activeSheetIndex + 1, width: mm(selectedSheet.sheet_width), height: mm(selectedSheet.sheet_height), parts: selectedSheet.parts_count, percent: selectedSheet.efficiency.toFixed(1) })} /></div>
+          <SheetDrawing key={activeSheetIndex} sheet={selectedSheet} colourOf={diagrams.colourOf} parts={parts} kerf={kerf}
+            alt={t('ui.sheetDiagramAria', { number: activeSheetIndex + 1, width: mm(selectedSheet.sheet_width), height: mm(selectedSheet.sheet_height), parts: selectedSheet.parts_count, percent: selectedSheet.efficiency.toFixed(1) })} />
         </div>}
         {!refined && hasDiagram && (
           <DiagramInspection

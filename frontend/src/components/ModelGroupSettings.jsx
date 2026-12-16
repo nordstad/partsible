@@ -14,6 +14,7 @@ const ModelGroupSettings = ({ group, config, errors, label, currency, money, onC
   const [pricesOpen, setPricesOpen] = useState(false);
   const prices = useRef(null);
   const state = pricingState(group, config);
+  const longestBoard = group.kind === 'board' && Math.max(0, ...config.boards.map(row => Number(row.length) || 0));
   const priceErrors = errors.price || errors.prices?.some(Boolean);
   useEffect(() => { if (priceErrors) setPricesOpen(true); }, [priceErrors]);
   useEffect(() => { if (focusPrices) setPricesOpen(true); }, [focusPrices]);
@@ -47,7 +48,7 @@ const ModelGroupSettings = ({ group, config, errors, label, currency, money, onC
           <th>{t('workflow.lengthMm')}<span className="req-mark" aria-hidden="true" /></th>
           <th>{t('legacy.metres')}</th><th aria-label={t('common.remove')} />
         </tr></thead><tbody>{config.boards.map((row, index) => <BoardLengthRow
-          key={index} board={row.length} index={index} contextLabel={label}
+          key={index} board={row.length} index={index} contextLabel={label} longest={longestBoard}
           handleBoardChange={(i, value) => setBoardRow(i, { length: value })}
           handleBoardsPaste={pasteBoards} removeBoard={i => onChange({ boards: config.boards.filter((_, at) => at !== i) })}
           error={errors.boards?.[index]} canRemove={config.boards.length > 1} inPlan={null} showPrice={false}

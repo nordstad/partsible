@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import ViewCube from './ViewCube';
 import NavigationHint from './NavigationHint';
+import ModelPreview from './ModelPreview';
 import { createCameraNavigator } from '../utils/cameraNavigator';
 import {
   formatModelDimensions,
@@ -28,11 +29,25 @@ const disposeScene = (scene) => {
   });
 };
 
-const ModelPartsPreview = ({ groups, selectedIds, highlightedGroupId, highlightedPartKey = null }) => {
+const ModelPartsPreview = ({ file, ...props }) => {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(true);
+  const measured = <MeasuredParts {...props} />;
+  return <section aria-label={t('modelUi.partsPreviewTitle')}>
+    <div className="assembly-tools">
+      <h2 className="section-title">{t('modelUi.partsPreviewTitle')}</h2>
+      <button type="button" className="btn-text" aria-expanded={open} onClick={() => setOpen(value => !value)}>
+        {t(open ? 'modelUi.hidePartsPreview' : 'modelUi.showPartsPreview')}
+      </button>
+    </div>
+    {open && (file ? <ModelPreview file={file} {...props} fallback={measured} /> : measured)}
+  </section>;
+};
+
+const MeasuredParts = ({ groups, selectedIds, highlightedGroupId, highlightedPartKey = null }) => {
   const { t } = useTranslation();
   const hostRef = useRef(null);
   const meshesRef = useRef([]);
-  const [open, setOpen] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [viewNavigator, setViewNavigator] = useState(null);
   const layout = useMemo(() => layoutModelParts(groups), [groups]);
@@ -62,12 +77,11 @@ const ModelPartsPreview = ({ groups, selectedIds, highlightedGroupId, highlighte
       meshesRef.current = [];
     };
 
-    if (!open || !host || layout.items.length === 0) return cleanup;
+    if (!host || layout.items.length === 0) return cleanup;
 
     setViewNavigator(null);
     try {
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0xf2efe6);
       const size = layout.size;
       const center = new THREE.Vector3(size.x / 2, size.y / 2, size.z / 2);
       const maxDimension = Math.max(size.x, size.y, size.z, 1);
@@ -162,24 +176,16 @@ const ModelPartsPreview = ({ groups, selectedIds, highlightedGroupId, highlighte
     }
 
     return cleanup;
-  }, [groups, layout, open, t]);
+  }, [groups, layout, t]);
 
   useEffect(() => {
     meshesRef.current.forEach(({ mesh, groupId, key }) => {
       mesh.material.opacity = opacityFor({ groupId, key }, selectedIds, highlightedGroupId, highlightedPartKey);
     });
-  }, [highlightedGroupId, highlightedPartKey, selectedIds, open, groups, t]);
+  }, [highlightedGroupId, highlightedPartKey, selectedIds, groups, t]);
 
   return (
-    <section aria-label={t('modelUi.partsPreviewTitle')} style={{ marginBottom: '24px' }}>
-      <div className="section-rule" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
-        <h2 className="section-title">{t('modelUi.partsPreviewTitle')}</h2>
-        <button type="button" className="btn-text" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-          {t(open ? 'modelUi.hidePartsPreview' : 'modelUi.showPartsPreview')}
-        </button>
-      </div>
-      {open && (
-        <>
+    <>
           <p className="step-lede" style={{ marginBottom: '12px' }}>
             {t('modelUi.partsPreviewDescription')}
           </p>
@@ -215,9 +221,7 @@ const ModelPartsPreview = ({ groups, selectedIds, highlightedGroupId, highlighte
             {t('modelUi.partsPreviewDimensions', { dimensions: formatModelDimensions(layout.size) })}
           </p>
           {!unavailable && <NavigationHint />}
-        </>
-      )}
-    </section>
+    </>
   );
 };
 

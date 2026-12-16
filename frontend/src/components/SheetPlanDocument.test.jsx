@@ -34,7 +34,7 @@ describe('SheetPlanDocument', () => {
     render(<SheetPlanDocument project={fractionalProject} />);
     expect(screen.getByText('18,125 mm')).toBeInTheDocument();
     expect(screen.getByText(/1\s?200,5 mm × 2\s?500,25 mm/)).toBeInTheDocument();
-    expect(screen.getByAltText(/Sheet 1: 1\s?200,5 by 2\s?500,25 millimetres/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Sheet 1: 1\s?200,5 by 2\s?500,25 millimetres/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Exact placements/i }));
     expect(screen.getByText('800,5 mm × 400,25 mm')).toBeInTheDocument();
     expect(screen.getByText('3,125; 0,0625')).toBeInTheDocument();
@@ -51,6 +51,6 @@ describe('SheetPlanDocument', () => {
     expect(screen.getByRole('button', { name: /Sheet 2/i })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('heading', { name: 'Sheet 2' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Exact placements/i }));
-    expect(screen.getByText('Side')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Side' })).toBeInTheDocument();
   });
 });

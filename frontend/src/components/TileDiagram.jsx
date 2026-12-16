@@ -53,6 +53,8 @@ const TileDiagram = ({ candidate, onSelect, onHighlight, highlightedLabel, alt, 
   const { t } = useTranslation();
   const diagram = useMemo(() => diagramShapes(candidate), [candidate]);
   const [preview, setPreview] = useState(null);
+  const [filter, setFilter] = useState(null);
+  const focus = filter?.candidate === candidate ? filter.kind : null;
   const tooltipId = useId();
   const cutList = useMemo(() => buildCutList(candidate.tiles || []), [candidate.tiles]);
   const showPreview = (event, label) => {
@@ -66,10 +68,18 @@ const TileDiagram = ({ candidate, onSelect, onHighlight, highlightedLabel, alt, 
   const group = preview && cutList.cutGroups.find((item) => item.label === preview.label);
   return (
     <>
+    {diagram && cutList.fullCount > 0 && cutList.cutGroups.length > 0 && <div className="tile-focus">
+      {['full', 'cut'].map(kind => <button type="button" className="btn-text" key={kind}
+        aria-pressed={focus === kind} onClick={() => setFilter(focus === kind ? null : { candidate, kind })}>
+        {t(kind === 'full' ? 'workflow.fullTiles' : 'workflow.cutTiles')} · {kind === 'full' ? cutList.fullCount : candidate.tiles.length - cutList.fullCount}
+      </button>)}
+    </div>}
     <div className={`tile-diagram ${className || ''}`}>
       <img src={diagram?.displayUrl || candidate.visualization} alt={alt} />
       {diagram && (
         <svg className="tile-diagram-targets" viewBox={diagram.viewBox} aria-label={t('ui.tileDiagramAlt')}>
+          {focus && diagram.shapes.map((shape, index) => shape.full !== (focus === 'full') &&
+            <shape.tag key={index} {...shape.attributes} fill="var(--ground)" opacity=".8" />)}
           {diagram.shapes.map((shape, index) => shape.full ? (
             <shape.tag key={index} {...shape.attributes} className={`tile-diagram-full${highlightedLabel === '__full__' ? ' is-list-highlighted' : ''}`} onPointerEnter={(event) => showPreview(event, '__full__')} onPointerMove={(event) => showPreview(event, '__full__')} onPointerLeave={hidePreview}>
               <title>{t('ui.fullTile')} — {t('ui.noCutNeeded')}</title>

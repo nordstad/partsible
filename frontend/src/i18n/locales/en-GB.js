@@ -1,4 +1,17 @@
 const locale = {
+  workbench: {
+    sheetIntro: 'Check the sheet sizes you can buy, then enter the rectangles you need.',
+    sheetOrientation: 'Sheet shown 90° clockwise. Measurements and coordinates use the original orientation.',
+    relativeSizes: 'Relative sizes', tileIntro: 'Choose a surface, enter its size and see how the pattern will run.',
+    patternPreview: 'Pattern preview', plain: 'No matching required.',
+    straight: 'Line up the pattern at the same height on each strip.',
+    half: 'Shift every other strip by half a repeat.',
+    wrap: '{{strip}}: keep {{total}} mm — {{face}} mm on this wall plus {{overlap}} mm around the corner.',
+    trim: '{{strip}}: trim the coloured strip to {{face}} mm wide.',
+    linked: 'Matching colours at a corner show one strip continuing onto the next wall.',
+    separate: 'Separate parts', assemble: 'Assemble parts', exampleError: 'Could not load the sample model.',
+    highlight: 'Highlight {{name}}', allParts: 'Show all parts',
+  },
   adminUi: {
     title: 'Administration', intro: 'Manage users and their access to this instance.', refreshUsers: 'Refresh users',
     

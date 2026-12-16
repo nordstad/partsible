@@ -290,11 +290,19 @@ const SheetOptimizer = () => {
 
   if (editId) return <PlanPageShell t={t} loading error={library.error} retry={library.retry}
     missing={!library.loading && !library.error && !requestedProject} />;
-  return <CatalogPage>
+  const longestSide = parts.reduce((max, part) => Math.max(max, Number(part.width) || 0, Number(part.height) || 0), 1);
+  return <CatalogPage bodyClassName="workbench">
     <PlanSteps steps={steps} current={step} onSelect={setStep} disabled={saving} />
     {apiError && <div className="alert-danger" role="alert" data-testid="api-error"><h2 ref={apiErrorHeading} tabIndex={-1}>{apiError}</h2></div>}
     {step === 0 && <form className="step-view sheet-planner planner-input" onSubmit={calculate} noValidate>
-      <div className="step-head"><div><h1 className="step-h1">{t('common.sheetCutting')}</h1><p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('boardUi.requiredFields')}</p></div><button type="button" className="btn-text" onClick={modalTrigger(() => setLoadOpen(true))}>{t('workflow.loadSavedPlan')}</button></div>
+      <div className="step-head"><div><h1 className="step-h1">{t('common.sheetCutting')}</h1>
+        <p className="step-lede">{t('workbench.sheetIntro')}</p>
+        <p className="form-legend"><span className="req-mark" aria-hidden="true" />{t('boardUi.requiredFields')}</p></div>
+        <div className="workbench-actions">
+          <button type="button" className="btn-text" onClick={example}>{t('workflow.tryExample')}</button>
+          <button type="button" className="btn-text" onClick={modalTrigger(() => setLoadOpen(true))}>{t('workflow.loadSavedPlan')}</button>
+        </div>
+      </div>
       <SectionCard id="sheet-stock" title={t('sheetStock.title')} status={stockWrong || settingsWrong
         ? <SectionStatus todo={t('sheetStock.checkSizes')} />
         : <SectionStatus neutral={t('sheetStock.formatCount', { count: formats.length })} />}>
@@ -307,12 +315,19 @@ const SheetOptimizer = () => {
           settingsErrors={visibleErrors(settingsErrors, { thickness, kerf })} message={materialMessage} />
       </SectionCard>
       <SectionCard id="sheet-parts" title={t('workflow.partsToCut')} status={<SectionStatus todo={partsWrong ? t('sheetStock.checkParts') : null} done={t('sheetUi.partsDone', { count })} />}>
-        <table className="cat-table parts-table"><colgroup><col className="part-item-col" /><col className="part-size-col" /><col className="part-quantity-col" /><col /><col className="part-remove-col" /></colgroup>
-          <thead><tr><th>{t('workflow.item')}</th><th>{t('workflow.sizeMm')}<span className="req-mark" aria-hidden="true" /></th><th>{t('workflow.qty')}<span className="req-mark" aria-hidden="true" /></th><th>{t('workflow.name')} <span className="opt-mark">{t('formUi.optionalMark')}</span></th><th aria-label={t('common.remove')} /></tr></thead>
-          <tbody>{parts.map((part, index) => <SheetPartRow key={part.id} part={part} index={index} handlePartChange={changePart} removePart={index => { retire(); setParts(previous => previous.filter((_, i) => i !== index)); }} canRemove={parts.length > 1} error={visibleErrors(currentPartErrors[index], part)} />)}
-            <tr className="is-sum"><td>Σ</td><td /><td>{count}</td><td /><td /></tr></tbody>
+        <table className="cat-table parts-table">
+          <thead><tr>
+            <th>{t('workflow.width')}<span className="req-mark" aria-hidden="true" /></th>
+            <th>{t('workflow.height')}<span className="req-mark" aria-hidden="true" /></th>
+            <th>{t('workflow.qty')}<span className="req-mark" aria-hidden="true" /></th>
+            <th>{t('workflow.name')} <span className="opt-mark">{t('formUi.optionalMark')}</span></th>
+            <th className="relative-size">{t('workbench.relativeSizes')}</th><th aria-label={t('common.remove')} />
+          </tr></thead>
+          <tbody>{parts.map((part, index) => <SheetPartRow key={part.id} part={part} index={index} longestSide={longestSide} handlePartChange={changePart} removePart={index => { retire(); setParts(previous => previous.filter((_, i) => i !== index)); }} canRemove={parts.length > 1} error={visibleErrors(currentPartErrors[index], part)} />)}
+            <tr className="is-sum"><td>Σ</td><td /><td>{count}</td><td colSpan="3" /></tr>
+          </tbody>
         </table>
-        <div className="sheet-part-actions"><button type="button" className="btn-primary" onClick={() => { retire(); setParts(previous => [...previous, blankPart(nextId(previous, 'part'))]); }}><Plus /> {t('workflow.addPart')}</button><button type="button" className="btn-text" onClick={example}>{t('workflow.tryExample')}</button></div>
+        <div className="sheet-part-actions"><button type="button" className="btn-primary" onClick={() => { retire(); setParts(previous => [...previous, blankPart(nextId(previous, 'part'))]); }}><Plus /> {t('workflow.addPart')}</button></div>
       </SectionCard>
       <div id="sheet-pricing"><Disclosure title={t('sheetStock.pricesTitle')} hint={t('sheetStock.pricesSummary', { priced: formats.length - missingPrices.length, count: formats.length, goal: t(goal === 'cost' ? 'ui.leastMoney' : 'ui.leastWaste') })} open={pricingOpen} onToggle={() => setPricingOpen(open => !open)}>
         <p className="synthetic">{pricing.currency} · {t(pricing.prices_include_vat ? 'ui.includingVat' : 'ui.excludingVat')} ({pricing.vat_rate}%)</p>

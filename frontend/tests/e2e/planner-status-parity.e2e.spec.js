@@ -37,8 +37,8 @@ for (const language of ['en-GB', 'sv-SE', 'nb-NO']) {
         const boardCount = page.locator('#board-stock .sec-card-status');
         await expect(boardCount).toHaveClass(/is-neutral/);
         const missing = await appearance(boardMissing), neutral = await appearance(boardCount);
-        expect(missing.radius).toBe('6px');
-        expect(missing.padding).toBe('6px 10px');
+        expect(missing.radius).toBe('0px');
+        expect(missing.padding).toBe('0px');
         await page.locator('#board-thickness').fill('45');
         await page.locator('#board-width').fill('95');
         await expect(page.locator('#board-material .sec-card-status')).toHaveClass(/is-done/);

@@ -429,7 +429,7 @@ it('does not claim an edited successful group is still saved', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Back to cutlists' }));
   fireEvent.change(screen.getAllByRole('spinbutton', { name: /Board length.*row 1/ })[0], { target: { value: '9999' } });
   expect(screen.getByText(/Previously saved plans are unchanged/)).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /^04Save/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /^4 Save/ })).toBeDisabled();
   await calculate();
   fireEvent.click(screen.getByRole('button', { name: 'Name and save' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Save plans', exact: true })).toBeEnabled());

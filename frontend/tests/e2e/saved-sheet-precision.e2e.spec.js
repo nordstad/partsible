@@ -67,7 +67,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       if (dark) await page.getByRole('button', { name: locale.common.nightEdition }).click();
       await expect(page.getByText('18,125 mm', { exact: true })).toBeVisible();
       await expect(page.getByText('1\u00a0200,5 mm × 2\u00a0500,25 mm', { exact: true })).toBeVisible();
-      await expect(page.locator('img.sheet-plan-diagram')).toHaveAttribute('alt', /1\s?200,5.*2\s?500,25/);
+      await expect(page.locator('.sheet-layout svg')).toHaveAccessibleName(/1\s?200,5.*2\s?500,25/);
       await page.getByRole('button', { name: new RegExp(locale.workflow.exactPlacements) }).click();
       await expect(page.getByText('800,5 mm × 400,25 mm', { exact: true })).toBeVisible();
       await expect(page.getByText('3,125; 0,0625', { exact: true })).toBeVisible();

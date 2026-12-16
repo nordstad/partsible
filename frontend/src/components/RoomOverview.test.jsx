@@ -111,6 +111,23 @@ describe('RoomOverview', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('distinguishes a trimmed strip, a corner allowance and a continuous strip', () => {
+    const measured = { ...wall('Wall A', 1300), height_left: 2400, height_middle: 2400, height_right: 2400 };
+    const segment = (x_start, x_end, wall_index = 0) => ({ wall_index, x_start, x_end, top_height: 2400 });
+    const strips = [
+      { number: 1, segments: [segment(0, 170, 1), segment(0, 360)] },
+      { number: 2, segments: [segment(360, 890)] },
+      { number: 3, segments: [segment(890, 1300)], return_overlap: 15, return_wall_index: 1 },
+    ];
+    const props = { wall: measured, wallIndex: 0, rollWidth: 530, wallNames: ['Wall A', 'Wall B'] };
+    const { rerender } = render(<WallElevation {...props} plan={{ strips, pieces: [] }} />);
+    expect(screen.getByText(/Matching colours at a corner/)).toBeInTheDocument();
+    expect(screen.getByText('S3: keep 425 mm — 410 mm on this wall plus 15 mm around the corner.')).toBeInTheDocument();
+    expect(screen.queryByText(/trim the coloured strip/)).not.toBeInTheDocument();
+    rerender(<WallElevation {...props} plan={{ strips: [{ number: 3, segments: [segment(890, 1300)] }], pieces: [] }} />);
+    expect(screen.getByText('S3: trim the coloured strip to 410 mm wide.')).toBeInTheDocument();
+  });
+
   it('links diagram and key selection by keyboard and pointer', () => {
     const measured = { ...wall('Wall A', 1000), height_left: 2400, height_middle: 2400, height_right: 2400 };
     const plan = { strips: [{ number: 7, wall_index: 0, x_start: 0, x_end: 530, top_height: 2400 }], pieces: [] };

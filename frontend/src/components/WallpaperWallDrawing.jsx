@@ -31,7 +31,7 @@ export const wallpaperSvgBlob = (source) => {
   return new Blob([new XMLSerializer().serializeToString(copy)], { type: 'image/svg+xml' });
 };
 
-const WallpaperWallDrawing = ({ wall, wallIndex, plan, wallNames, labels }) => {
+const WallpaperWallDrawing = ({ wall, wallIndex, plan, rollWidth, wallNames, labels }) => {
   const { t } = useTranslation();
   const id = useId().replaceAll(':', '');
   const drawing = useRef(null);
@@ -57,7 +57,7 @@ const WallpaperWallDrawing = ({ wall, wallIndex, plan, wallNames, labels }) => {
       setDownloading(false);
     }
   };
-  const props = { wall, wallIndex, plan, wallNames, labels, interactive: true };
+  const props = { wall, wallIndex, plan, rollWidth, wallNames, labels, interactive: true };
   return <section className="wallpaper-live-drawing">
     <div className="board-result-section-head">
       <h2 className="section-title">{wall.name}</h2>

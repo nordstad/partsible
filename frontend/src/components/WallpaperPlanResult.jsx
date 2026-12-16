@@ -39,7 +39,7 @@ const WallpaperPlanResult = ({ plan, walls, corners, closed, wallpaper, pricing,
     {(plan.warnings || []).map((message, index) => <p className="wallpaper-result-note" key={index}>{translateWallpaperMessage(message, t)}</p>)}
     {children}
     <WallPicker walls={walls} value={wallIndex} onChange={onSelectWall} />
-    <WallpaperWallDrawing key={wallIndex} wall={wall} wallIndex={wallIndex} plan={plan} wallNames={walls.map(item => item.name)} labels={labels} />
+    <WallpaperWallDrawing key={wallIndex} wall={wall} wallIndex={wallIndex} plan={plan} rollWidth={wallpaper.roll_width} wallNames={walls.map(item => item.name)} labels={labels} />
     {walls.length > 1 && <Disclosure title={t('wallpaperFlow.roomOverview')} hint={closed ? t('wallpaperUi.closedRoom') : t('wallpaperUi.openRun')} open={roomOpen} onToggle={() => setRoomOpen(value => !value)}>
       <RoomOverview walls={walls} corners={corners} closed={closed} plan={plan} activeWallIndex={wallIndex} onSelectWall={onSelectWall} />
     </Disclosure>}

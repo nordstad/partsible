@@ -55,7 +55,7 @@ it('retains every tiny cut and full long name in a wrapped standalone schedule',
   result.sheets[0].parts[0].height = 3;
   const name = 'AnExtremelyLongUnbrokenName'.repeat(8);
   const diagrams = buildSheetPlanDiagrams(result, { ...options(), parts: [{ id: 'back', name }] });
-  const svg = parse(diagrams.drawings[0]);
+  const svg = parse(diagrams.sheets[0]);
   const schedule = [...svg.querySelectorAll('text')].map(text => text.textContent).join('');
   expect(schedule).toContain('2 × 3 mm');
   expect(schedule).toContain(name);
@@ -72,6 +72,6 @@ it.each(['en-GB', 'sv-SE', 'nb-NO'])('localizes semantic diagram text in %s, not
 
 it('omits invented kerf when none is supplied and supports empty results', () => {
   expect(buildSheetPlanDiagrams({ sheets: [] }, options())).toBeNull();
-  const svg = parse(buildSheetPlanDiagrams(fixture(), { ...options(), kerf: 0 }).drawings[0]);
+  const svg = parse(buildSheetPlanDiagrams(fixture(), { ...options(), kerf: 0 }).sheets[0]);
   expect(svg.querySelector('path[stroke="#cc2200"]')).toBeNull();
 });

@@ -6,7 +6,13 @@ const escape = value => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
 })[char]);
 const colours = ['#c7d9c0', '#bcd9d3', '#c0d3e0', '#c7c9e0', '#d6c7dd', '#ddc7d0', '#d9d3b8', '#b8d0c9'];
-const partType = part => part.part_id.replace(/_\d+$/, '');
+export const sheetPartColour = index => colours[index % colours.length];
+export const partType = part => part.part_id.replace(/_\d+$/, '');
+export const sheetColours = (sheets, parts) => {
+  const types = new Set([...parts.map(part => part.id).filter(Boolean), ...sheets.flatMap(sheet => sheet.parts.map(partType))]);
+  const palette = new Map([...types].map((type, index) => [type, sheetPartColour(index)]));
+  return part => palette.get(partType(part));
+};
 const textWidth = (text, size) => [...text].reduce((sum, char) =>
   sum + size * (/[MWmw]/.test(char) || char.codePointAt(0) > 0x2ff ? 1 : .58), 0);
 const wrap = (text, width, size = 12) => {
@@ -36,7 +42,7 @@ export const buildSheetPlanDiagrams = (result, { parts = [], material = '', deta
   if (!result?.sheets?.length) return null;
   const sheets = result.sheets;
   const scale = Math.min(620 / Math.max(...sheets.map(sheet => sheet.sheet_height)), 900 / Math.max(...sheets.map(sheet => sheet.sheet_width)));
-  const types = [...new Set(sheets.flatMap(sheet => sheet.parts.map(partType)))];
+  const colourOf = sheetColours(sheets, parts);
   const area = value => (value / 1000000).toLocaleString(language, { maximumFractionDigits: 3 });
   const drawings = sheets.map((sheet, sheetIndex) => {
     const width = sheet.sheet_width * scale, height = sheet.sheet_height * scale;
@@ -58,7 +64,7 @@ export const buildSheetPlanDiagrams = (result, { parts = [], material = '', deta
       const gap = Number(kerf) * scale / 2;
       const right = Number(kerf) > 0 && part.x + part.width + Number(kerf) <= sheet.sheet_width;
       const bottom = Number(kerf) > 0 && part.y + part.height + Number(kerf) <= sheet.sheet_height;
-      return `<g><title>${escape(`${size} mm${name ? ` — ${name}` : ''}${part.rotated ? ' · 90°' : ''}`)}</title><rect class="sheet-part" data-part-id="${escape(part.part_id)}" x="${x}" y="${y}" width="${w}" height="${h}" fill="${colours[types.indexOf(partType(part)) % colours.length]}" stroke="#16150f" stroke-width=".8"/>${right ? `<path d="M${x + w + gap} ${y}v${h}" stroke="#cc2200" stroke-width="1.1"/>` : ''}${bottom ? `<path d="M${x} ${y + h + gap}h${w}" stroke="#cc2200" stroke-width="1.1"/>` : ''}${label}${part.rotated && w >= 44 && h >= 44 ? `<text x="${x + w - 7}" y="${y + 16}" text-anchor="end" font-size="13">↻</text>` : ''}</g>`;
+      return `<g><title>${escape(`${size} mm${name ? ` — ${name}` : ''}${part.rotated ? ' · 90°' : ''}`)}</title><rect class="sheet-part" data-part-id="${escape(part.part_id)}" x="${x}" y="${y}" width="${w}" height="${h}" fill="${colourOf(part)}" stroke="#16150f" stroke-width=".8"/>${right ? `<path d="M${x + w + gap} ${y}v${h}" stroke="#cc2200" stroke-width="1.1"/>` : ''}${bottom ? `<path d="M${x} ${y + h + gap}h${w}" stroke="#cc2200" stroke-width="1.1"/>` : ''}${label}${part.rotated && w >= 44 && h >= 44 ? `<text x="${x + w - 7}" y="${y + 16}" text-anchor="end" font-size="13">↻</text>` : ''}</g>`;
     }).join('');
     const drawingWidth = Math.max(width + 6, schedule.length ? 320 : 0);
     const lines = schedule.flatMap(line => wrap(line, drawingWidth - 6));
@@ -78,7 +84,7 @@ export const buildSheetPlanDiagrams = (result, { parts = [], material = '', deta
   }).join('');
   const foot = `<text x="${margin}" y="${margin + headerHeight + Math.ceil(sheets.length / columns) * cellHeight + 10}" font-size="12">${escape(t('sheetResultUi.exportCaption'))}</text>`;
   return {
-    drawings: drawings.map(drawing => image(drawing.width, drawing.height, drawing.content)),
+    colourOf,
     sheets: drawings.map(drawing => {
       const lines = [material, details].filter(Boolean).flatMap(line => wrap(line, Math.max(420, drawing.width) - 48));
       const top = 90 + lines.length * 19;

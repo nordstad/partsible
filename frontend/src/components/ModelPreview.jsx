@@ -6,9 +6,12 @@ import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import ViewCube from './ViewCube';
 import NavigationHint from './NavigationHint';
 import { createCameraNavigator } from '../utils/cameraNavigator';
+import { stlComponents } from '../utils/stlComponents';
 import {
+  colourForModelGroup,
   formatModelDimensions,
   inspectStlBuffer,
+  matchModelParts,
   MAX_PREVIEW_TRIANGLES,
 } from '../utils/modelPreview';
 
@@ -16,18 +19,38 @@ const PREVIEW_HEIGHT = 360;
 
 const disposeScene = (scene) => {
   scene.traverse((object) => {
-    if (!object.isMesh) return;
+    if (!object.geometry) return;
     object.geometry?.dispose();
     if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose());
     else object.material?.dispose();
   });
 };
 
-const ModelPreview = ({ file }) => {
+const ModelPreview = ({ file, groups, selectedIds, highlightedGroupId, highlightedPartKey, fallback }) => {
   const { t } = useTranslation();
   const hostRef = useRef(null);
   const [status, setStatus] = useState({ kind: 'loading' });
   const [viewNavigator, setViewNavigator] = useState(null);
+  const [separated, setSeparated] = useState(false);
+  const target = useRef(0);
+  const solids = useRef([]);
+
+  useEffect(() => {
+    target.current = Number(separated);
+  }, [separated]);
+
+  useEffect(() => {
+    if (!groups) return;
+    for (const { mesh, edges, groupId, key, timber } of solids.current) {
+      const visible = highlightedGroupId
+        ? groupId === highlightedGroupId && (!highlightedPartKey || key === highlightedPartKey)
+        : selectedIds.has(groupId);
+      mesh.material.opacity = visible ? 1 : .09;
+      mesh.material.color.set(visible && highlightedGroupId ? colourForModelGroup(groupId) : timber);
+      mesh.material.depthWrite = visible;
+      edges.visible = visible;
+    }
+  }, [groups, selectedIds, highlightedGroupId, highlightedPartKey, status]);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,6 +65,7 @@ const ModelPreview = ({ file }) => {
 
     const cleanup = () => {
       cancelled = true;
+      solids.current = [];
       if (animationFrame) cancelAnimationFrame(animationFrame);
       navigator?.dispose();
       resizeObserver?.disconnect();
@@ -90,6 +114,14 @@ const ModelPreview = ({ file }) => {
         const size = bounds.getSize(new THREE.Vector3());
         const center = bounds.getCenter(new THREE.Vector3());
         geometry.translate(-center.x, -center.y, -center.z);
+        const components = stlComponents(geometry.attributes.position.array);
+        const boxes = components.map(points => new THREE.Box3().setFromArray(points));
+        const matches = groups && matchModelParts(groups, boxes.map(box => box.getSize(new THREE.Vector3()).toArray()));
+        if (groups && !matches) {
+          geometry.dispose();
+          setStatus({ kind: 'unmatched' });
+          return;
+        }
 
         const host = hostRef.current;
         if (!host || cancelled) {
@@ -98,10 +130,9 @@ const ModelPreview = ({ file }) => {
         }
 
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(0xf2efe6);
-        const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 1000000);
+        const camera = new THREE.PerspectiveCamera(35, 1, 1, 1000000);
         const maxDimension = Math.max(size.x, size.y, size.z, 1);
-        camera.position.set(maxDimension * 1.6, maxDimension * 1.1, maxDimension * 1.6);
+        camera.position.set(1, .9, 1.85).multiplyScalar(maxDimension);
         camera.lookAt(0, 0, 0);
 
         renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -113,12 +144,26 @@ const ModelPreview = ({ file }) => {
         renderer.domElement.setAttribute('aria-label', t('modelUi.previewCanvasAria'));
         host.replaceChildren(renderer.domElement);
 
-        const mesh = new THREE.Mesh(
-          geometry,
-          new THREE.MeshStandardMaterial({ color: 0xa34f18, roughness: 0.72, metalness: 0.04 }),
-        );
-        scene.add(mesh);
-        scene.add(new THREE.HemisphereLight(0xffffff, 0x8f8878, 2.4));
+        if (components.length) {
+          solids.current = components.map((points, index) => {
+            const part = new THREE.BufferGeometry();
+            part.setAttribute('position', new THREE.BufferAttribute(points, 3));
+            part.computeVertexNormals();
+            const delta = boxes[index].getCenter(new THREE.Vector3()).multiplyScalar(.36);
+            const timber = delta.y > 0 ? 0xd7a26b : 0xbc844e;
+            const mesh = new THREE.Mesh(part, new THREE.MeshStandardMaterial({
+              color: timber, roughness: .88, transparent: true,
+            }));
+            const edges = new THREE.LineSegments(new THREE.EdgesGeometry(part),
+              new THREE.LineBasicMaterial({ color: 0x694426, transparent: true, opacity: .6 }));
+            mesh.add(edges);
+            scene.add(mesh);
+            return { mesh, edges, delta, timber, ...matches?.[index] };
+          });
+        } else {
+          scene.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xcf955c, roughness: .82 })));
+        }
+        scene.add(new THREE.HemisphereLight(0xffffff, 0xdfcbbb, 1.9));
         const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
         keyLight.position.set(maxDimension, maxDimension * 2, maxDimension);
         scene.add(keyLight);
@@ -126,6 +171,8 @@ const ModelPreview = ({ file }) => {
         const gridSize = Math.max(maxDimension * 2.4, 100);
         const grid = new THREE.GridHelper(gridSize, 12, 0xb1aa99, 0xd6d2c2);
         grid.position.y = -size.y / 2;
+        grid.material.transparent = true;
+        grid.material.opacity = .4;
         scene.add(grid);
 
         controls = new OrbitControls(camera, renderer.domElement);
@@ -147,6 +194,8 @@ const ModelPreview = ({ file }) => {
           const width = Math.max(host.clientWidth, 1);
           const height = Math.max(host.clientHeight, 1);
           camera.aspect = width / height;
+          camera.zoom = Math.min(1, camera.aspect * .8);
+          camera.setViewOffset(width, height, width > 485 ? width * .045 : 0, width > 485 ? 0 : -height * .09, width, height);
           camera.updateProjectionMatrix();
           renderer.setSize(width, height, false);
         };
@@ -159,14 +208,21 @@ const ModelPreview = ({ file }) => {
           window.addEventListener('resize', resizeHandler);
         }
 
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let progress = 0;
         const render = () => {
           if (cancelled) return;
+          if (progress !== target.current) {
+            const diff = target.current - progress;
+            progress = reduced.matches || Math.abs(diff) < .001 ? target.current : progress + diff * .15;
+            for (const { mesh, delta } of solids.current) mesh.position.copy(delta).multiplyScalar(progress);
+          }
           controls.update();
           renderer.render(scene, camera);
           animationFrame = requestAnimationFrame(render);
         };
         render();
-        setStatus({ kind: 'ready', dimensions: formatModelDimensions(fileSize) });
+        setStatus({ kind: 'ready', dimensions: formatModelDimensions(fileSize), separable: !!components.length });
       } catch {
         if (!cancelled) {
           cleanup();
@@ -178,7 +234,7 @@ const ModelPreview = ({ file }) => {
 
     load();
     return cleanup;
-  }, [file, t]);
+  }, [file, groups, t]);
 
   const statusMessage = {
     loading: t('modelUi.previewLoading'),
@@ -189,8 +245,17 @@ const ModelPreview = ({ file }) => {
     unavailable: t('modelUi.previewUnavailable'),
   }[status.kind];
 
+  if (fallback && !['ready', 'loading'].includes(status.kind)) return fallback;
   return (
-    <section aria-label={t('modelUi.previewTitle')} style={{ marginTop: '20px' }}>
+    <section className="assembly-preview" aria-label={t('modelUi.previewTitle')}>
+      <div className="assembly-tools">
+        <p className="synthetic" role="status">
+          {status.kind === 'ready' ? t('modelUi.previewDimensions', { dimensions: status.dimensions }) : statusMessage}
+        </p>
+        {status.separable && <button type="button" className="btn-text" onClick={() => setSeparated(value => !value)}>
+          {t(separated ? 'workbench.assemble' : 'workbench.separate')}
+        </button>}
+      </div>
       <div style={{ position: 'relative' }}>
         <div
           ref={hostRef}
@@ -208,11 +273,6 @@ const ModelPreview = ({ file }) => {
         />
         <ViewCube navigator={viewNavigator} />
       </div>
-      <p className="synthetic" role="status" style={{ margin: '8px 0 0' }}>
-        {status.kind === 'ready'
-          ? t('modelUi.previewDimensions', { dimensions: status.dimensions })
-          : statusMessage}
-      </p>
       {status.kind === 'ready' && <NavigationHint />}
     </section>
   );
