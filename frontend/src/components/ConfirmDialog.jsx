@@ -19,7 +19,7 @@ const ConfirmDialog = ({
     <Modal role="alertdialog" aria-label={title} aria-describedby={messageId} onClose={onCancel}>
       <div className="cat-sheet" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()}>
         <div className="masthead" style={{ marginTop: 0 }}>
-          <span className="masthead-brand" style={{ fontSize: '13px' }}>{title}</span>
+          <h2 className="masthead-brand">{title}</h2>
         </div>
         <div style={{ padding: '16px 18px' }}>
           <p id={messageId} style={{ margin: '0 0 18px', color: 'var(--ink-2)', fontSize: '14px' }}>{message}</p>

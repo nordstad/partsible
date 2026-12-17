@@ -136,12 +136,14 @@ const wallpaperRows = (project) => {
   })];
 };
 
-export const buildMaterialRows = (projects) => projects.flatMap((project) => {
+const rowsForProject = (project) => {
   if (project.projectType === 'sheet') return sheetRows(project);
   if (project.projectType === 'tile') return tileRows(project);
   if (project.projectType === 'wallpaper') return wallpaperRows(project);
   return boardRows(project);
-});
+};
+
+export const buildMaterialRows = projects => projects.flatMap(rowsForProject);
 
 export const purchaseMaterialLabel = (row, t) => {
   if (row._mergeData?.kind === 'sheet' && row.material === 'sheet') return t('sheetStock.unspecified');
@@ -184,10 +186,12 @@ export const mergeMaterialRows = (rows) => rows.reduce((summary, row) => {
   const key = mergeKey(row);
   const existing = summary.get(key);
   if (!existing) {
-    summary.set(key, withMergeData({ ...row, plans: [row.plan] }, row._mergeData));
+    const { source, ...material } = row;
+    summary.set(key, withMergeData({ ...material, plans: [row.plan], sources: source ? [source] : [] }, row._mergeData));
     return summary;
   }
   existing.quantity += row.quantity;
+  if (row.source) existing.sources.push(row.source);
   if (!existing.plans.includes(row.plan)) existing.plans.push(row.plan);
   if (existing._priceConflict) return summary;
   if (isPriced(existing) && isPriced(row)) {
@@ -219,10 +223,15 @@ export const isPlanPriced = (project) => {
   return rows.length > 0 && rows.every(isPriced);
 };
 
-export const materialRowsForPurchase = (projects, spareMargin = 10) => applySpareMargin(
-  [...mergeMaterialRows(buildMaterialRows(projects)).values()],
-  spareMargin,
-);
+export const materialRowsForPurchase = (projects, spareMargin = 10) => {
+  // Display names need not be unique. Keep the actual plan and its pre-reserve
+  // contribution alongside the row, outside the physical product merge key.
+  const rows = projects.flatMap(project => rowsForProject(project).map(row => {
+    row.source = { id: project.id, projectType: project.projectType, name: project.name, quantity: row.quantity };
+    return row;
+  }));
+  return applySpareMargin([...mergeMaterialRows(rows).values()], spareMargin);
+};
 
 export const summarizeMaterialPricing = (rows) => {
   const priced = rows.filter((row) => row.pricePerUnit > 0 && row.currency);

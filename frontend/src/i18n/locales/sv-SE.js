@@ -1269,4 +1269,10 @@ locale.tilePerimeter = {
 
 Object.assign(locale.common, { settings: 'Inställningar' });
 
+locale.workspace = {
+  stock: 'Material och beräkningar', lastSaved: 'Senast sparat', showPlans: 'Planer i {{name}}',
+  reserveExample: 'Exempel: 6 brädor behövs, köp {{total}}',
+  remaining: 'Restbit: {{length}} mm', example: 'Exempel', compare: 'Jämför storlekar',
+};
+
 export default locale;

@@ -13,6 +13,17 @@ import { setCatalogueChoice } from '../utils/catalogueChoice';
 import { readMillimetres } from '../utils/measurementInput';
 import { MAX_SHEET_FORMATS } from '../utils/sheetStock';
 import { useLocalDataRevision } from '../hooks/useLocalDataRevision';
+import { SheetPreview, TimberPreview } from './MaterialPreviews';
+import { applySpareMargin } from '../utils/materialList';
+
+const ReservePreview = ({ margin }) => {
+  const { t } = useTranslation();
+  const [{ quantityToBuy }] = applySpareMargin([{ quantity: 6 }], Math.min(100, margin));
+  return <figure className="reserve-preview">
+    <div aria-hidden="true">{Array.from({ length: quantityToBuy }, (_, i) => <span key={i} className={i >= 6 ? 'spare' : ''} />)}</div>
+    <figcaption>{t('workspace.reserveExample', { total: quantityToBuy })}</figcaption>
+  </figure>;
+};
 
 const UserSettings = () => {
   const { user } = useAuth();
@@ -24,6 +35,8 @@ const SettingsForUser = ({ userId }) => {
   const { t } = useTranslation();
   const { language: activeLanguage, changeLanguage } = useLanguage();
   const [settings, setSettings] = useState(null);
+  const [tab, setTab] = useState('stock');
+  const [activeSize, setActiveSize] = useState(null);
   const [boardLengths, setBoardLengths] = useState([]);
   const boardTable = useRef(null);
   const addLengthButton = useRef(null);
@@ -99,6 +112,13 @@ const SettingsForUser = ({ userId }) => {
   const handleSave = async (e) => {
     e.preventDefault();
     if (!active.current || !settings || loading || savePending.current) return;
+    // Reveal the first invalid control before invoking native validation.
+    const invalid = e.currentTarget.querySelector('input:invalid, select:invalid');
+    if (invalid) {
+      setTab(invalid.closest('[data-tab]').dataset.tab);
+      requestAnimationFrame(() => invalid.reportValidity());
+      return;
+    }
     savePending.current = true;
     clearTimeout(noticeTimer.current);
     setSaving(true);
@@ -112,6 +132,7 @@ const SettingsForUser = ({ userId }) => {
         width: readMillimetres(row.width, 100, 10000), height: readMillimetres(row.height, 100, 10000),
       }));
       if (new Set(sizes.map(size => `${size.width}:${size.height}`)).size !== sizes.length) {
+        setTab('stock');
         throw new Error(t('sheetStock.sizeError'));
       }
       const sheetKerf = settings.default_sheet_kerf == null || settings.default_sheet_kerf === ''
@@ -142,6 +163,8 @@ const SettingsForUser = ({ userId }) => {
     );
   }
 
+  const longest = boardLengths.reduce((max, value) => Math.max(max, Number(value) || 0), 0);
+  const previewSize = sheetSizes.find(row => row.id === activeSize) || sheetSizes[0];
   return (
     <SectionCard id="settings-defaults" title={t('settings.title')} status={
       saving ? <SectionStatus neutral={t('common.saving')} />
@@ -153,9 +176,13 @@ const SettingsForUser = ({ userId }) => {
         <button type="button" className="btn" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>
           {t('settings.retryLoad')}
         </button>
-      ) : <form className="settings-form" onSubmit={handleSave}>
-        <FormLegend />
-        <fieldset className="settings-group">
+      ) : <form className="settings-form" noValidate onSubmit={handleSave}>
+        <nav className="project-view-nav" aria-label={t('settings.title')}>
+          {[['stock', 'workspace.stock'], ['buying', 'settings.purchasing'], ['region', 'settings.region']].map(([key, label]) =>
+            <button type="button" key={key} className="project-view-tab" aria-pressed={tab === key}
+              onClick={() => setTab(key)}>{t(label)}</button>)}
+        </nav>
+        <fieldset className="settings-group" data-tab="stock" hidden={tab !== 'stock'}>
           <legend>{t('common.boardCutting')}</legend>
           <div className="settings-stock-row">
             <fieldset className="settings-lengths space-y-2" disabled={saving}>
@@ -163,7 +190,7 @@ const SettingsForUser = ({ userId }) => {
               <table className="cat-table" id="board-lengths" ref={boardTable}>
                 <thead><tr><th>{t('workflow.lengthMm')}</th><th>{t('legacy.metres')}</th><th aria-label={t('common.remove')} /></tr></thead>
                 <tbody>{boardLengths.map((length, index) => <BoardLengthRow key={index} index={index} board={length}
-                  showPrice={false} canRemove={boardLengths.length > 1} handleBoardChange={replaceLength}
+                  showPrice={false} longest={longest} canRemove={boardLengths.length > 1} handleBoardChange={replaceLength}
                   handleBoardsPaste={pasteLengths} removeBoard={row => {
                     replaceLength(row);
                     requestAnimationFrame(() => addLengthButton.current?.focus());
@@ -180,6 +207,8 @@ const SettingsForUser = ({ userId }) => {
                 <input
                   id="kerf"
                   type="number"
+                  required
+                  max="100"
                   step="1"
                   min="1"
                   className="form-input dimension-input"
@@ -188,17 +217,20 @@ const SettingsForUser = ({ userId }) => {
                   disabled={saving}
                 />
               </FormField>
+              <p className="synthetic">{t('help.kerfText')}</p>
+              <TimberPreview width={95} thickness={45} kerf={settings.default_saw_blade_width} />
             </div>
           </div>
         </fieldset>
-        <fieldset className="settings-group">
+        <fieldset className="settings-group" data-tab="stock" hidden={tab !== 'stock'}>
           <legend>{t('common.sheetCutting')}</legend>
           <div className="settings-stock-row">
             <fieldset className="settings-sheet-sizes space-y-2" disabled={saving}>
               <legend className="form-label">{t('settings.sheetSizes')} <span className="opt-mark">{t('formUi.optionalMark')}</span></legend>
               <p id="sheet-sizes-help" className="synthetic">{t('settings.sheetSizesHelp')}</p>
-              {sheetSizes.map((format, index) => <SheetSizeRow key={format.id} format={format} number={index + 1}
-                onFormat={changeSheetSize} onRemove={removeSheetSize} required />)}
+              {sheetSizes.map((format, index) => <div key={format.id} onFocus={() => setActiveSize(format.id)}>
+                <SheetSizeRow format={format} number={index + 1} onFormat={changeSheetSize} onRemove={removeSheetSize} required />
+              </div>)}
               <button ref={addSizeButton} type="button" className="btn-primary" onClick={addSheetSize}
                 disabled={sheetSizes.length >= MAX_SHEET_FORMATS}><Plus /> {t('sheetStock.addSize')}</button>
               {sheetSizes.length >= MAX_SHEET_FORMATS && <p className="synthetic">{t('sheetStock.limit', { count: MAX_SHEET_FORMATS })}</p>}
@@ -213,10 +245,11 @@ const SettingsForUser = ({ userId }) => {
                   }} />
               </FormField>
               <p id="sheet-kerf-help" className="synthetic">{t('settings.sheetKerfHelp')}</p>
+              <SheetPreview format={previewSize || { width: 1200, height: 2500 }} />
             </div>
           </div>
         </fieldset>
-        <fieldset className="settings-group">
+        <fieldset className="settings-group" data-tab="buying" hidden={tab !== 'buying'}>
           <legend>{t('settings.purchasing')}</legend>
           <div className="settings-purchasing-row">
             <div className="space-y-2">
@@ -226,6 +259,7 @@ const SettingsForUser = ({ userId }) => {
               </FormField>
               <p className="synthetic">{t('settings.spareMarginHelp')}</p>
             </div>
+            <ReservePreview margin={settings.spare_margin_percent} />
 
             <div>
               <FormField label={t('settings.currency')} required>
@@ -259,7 +293,7 @@ const SettingsForUser = ({ userId }) => {
             </div>
           </div>
         </fieldset>
-        <fieldset className="settings-group">
+        <fieldset className="settings-group" data-tab="region" hidden={tab !== 'region'}>
           <legend>{t('settings.region')}</legend>
           <div className="settings-region-row">
             <div>
@@ -293,9 +327,12 @@ const SettingsForUser = ({ userId }) => {
           </div>
         </fieldset>
 
-        <button type="submit" className="btn-order" disabled={saving}>
-          {saving ? t('common.saving') : t('common.saveSettings')}
-        </button>
+        <div className="settings-actions">
+          <button type="submit" className="btn-order" disabled={saving}>
+            {saving ? t('common.saving') : t('common.saveSettings')}
+          </button>
+          <FormLegend />
+        </div>
       </form>}
     </SectionCard>
   );

@@ -639,7 +639,6 @@
   /* ── page frame: no trim edge, the top nav is the only navigation ────── */
   .cat-page { --content-max: 1080px; --page-gutter: 24px; min-height: 100vh; background: var(--ground); }
   .cat-body { max-width: var(--content-max); margin: 0 auto; padding: 28px var(--page-gutter) 56px; min-width: 0; }
-  .cat-body.dashboard-body { max-width: 1320px; }
   @media (max-width: 767px) {
     .cat-page { --page-gutter: 16px; }
     .cat-body { padding-block: 20px 40px; }
@@ -1399,7 +1398,7 @@
   .card-body { padding: 0; }
   .plate-surface { background: var(--ground-2); border: 1px solid var(--rule-hair); border-radius: 10px; }
 
-  /* ── help: numbered entries and a reading measure ────────────────────── */
+  /* ── help: topic entries and a reading measure ───────────────────────── */
   .help-entry {
     display: flex; align-items: baseline; gap: 10px; width: 100%; text-align: left;
     background: transparent; border: 0; border-bottom: 1px solid var(--rule-hair);
@@ -1407,11 +1406,6 @@
   }
   .help-entry:hover { background: var(--ground-2); }
   .help-entry[data-current="true"] { background: var(--accent-bg); color: var(--ink); }
-  .help-entry-no {
-    font-family: 'Archivo Narrow', sans-serif; font-size: 11px; font-weight: 700;
-    letter-spacing: .02em; color: var(--ink-3); width: 34px; flex: none;
-  }
-  .help-entry[data-current="true"] .help-entry-no { color: var(--accent); }
   .help-entry-title { font-size: 13.5px; font-weight: 600; }
 
   .help-prose { max-width: 74ch; }
@@ -1632,46 +1626,67 @@
     letter-spacing: .04em; color: var(--ink-3); text-align: center; padding: 0 10px;
   }
 
-  /* ── the project index: each container showing what it holds ──────────
-     Two to a row at desk width rather than three or four: a cutting diagram
-     is a wide, short drawing, and a narrower column would shrink it to a
-     texture with no readable cuts in it. */
-  .proj-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 18px;
-  }
-  @media (max-width: 520px) { .proj-grid { grid-template-columns: 1fr; } }
+  /* Project index: align the saved drawings, names and dates across jobs. */
+  .project-summary, .project-line { display: flex; align-items: center; gap: 20px; justify-content: space-between; }
+  .project-summary { margin: 8px 0 20px; color: var(--ink-2); font-size: 15px; }
+  .project-row { border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
+  .project-row:last-child { border-bottom: 1px solid var(--rule); }
+  .project-row.is-drop-target { outline: 1px dashed var(--accent); }
   .proj-card {
-    display: flex; flex-direction: column; gap: 14px; padding: 14px;
-    background: var(--card); border: 1px solid var(--rule-hair); border-radius: 16px;
-    box-shadow: 0 1px 2px rgba(22, 21, 15, .05); text-decoration: none; color: var(--ink);
-    transition: border-color .12s linear, box-shadow .12s linear;
+    display: grid; grid-template-columns: 198px minmax(0, 1fr) 118px 135px; align-items: center;
+    gap: 20px; padding-block: 24px; flex: 1; min-width: 0; text-decoration: none;
+    color: var(--ink); font-size: 15px; font-weight: 600;
   }
-  .proj-card:hover { border-color: var(--accent); box-shadow: 0 6px 16px -10px rgba(22, 21, 15, .18); }
-  /* Tall enough that a portrait sheet layout — which contains to the frame's
-     height, not its width — still shows its parts rather than a stamp. */
-  .proj-card-cover { display: block; height: 156px; }
-  .proj-card-foot { display: flex; align-items: center; gap: 12px; }
-  .proj-card-text { flex: 1; min-width: 0; }
-  .proj-card-text b { display: block; font-size: 16px; font-weight: 700; }
-  .proj-card-text em {
-    display: block; font-style: normal; font-size: 12.5px; color: var(--ink-3); margin-top: 2px;
+  .project-line:has(.proj-card:only-child) { padding-right: 64px; }
+  .proj-card-cover { display: flex; align-items: center; gap: 9px; height: 84px; }
+  .projects-page .thumb { min-width: 0; background: none; border: 0; border-radius: 0; }
+  .projects-page .thumb-img { padding: 0; }
+  .project-identity b { font-size: 19px; line-height: 1.25; }
+  .proj-card small { display: block; margin-top: 4px; color: var(--ink-2); font-size: 14px; font-weight: 400; }
+  .proj-card:hover b, .project-contents a:hover, .project-toggle:hover { color: var(--accent); }
+  .project-toggle { display: grid; place-items: center; flex: none; width: 44px; height: 44px; cursor: pointer; }
+  .project-contents { padding: 0 64px 24px 218px; }
+  .project-contents a:not(.btn) {
+    display: grid; grid-template-columns: 1fr 1fr 16px; align-items: center; gap: 20px;
+    border-top: 1px solid var(--rule-hair); padding-block: 12px; font-size: 14px;
   }
-  .proj-card-foot svg { flex: none; color: var(--ink-4); transition: color .12s linear; }
-  .proj-card:hover .proj-card-foot svg { color: var(--accent); }
-  .proj-card.is-drop-target { border-color: var(--accent); border-style: dashed; }
+  .project-contents span { color: var(--ink-2); }
+  .project-contents .btn { margin-top: 10px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .proj-card .thumb { transition: transform .18s ease-out; }
+    .proj-card:hover .thumb:first-child { transform: translateY(-2px); }
+    .proj-card:hover .thumb + .thumb { transform: translateY(2px); }
+  }
+  @media (max-width: 899px) {
+    .proj-card { grid-template-columns: 160px minmax(0, 1fr) 110px; gap: 8px 16px; }
+    .proj-card-cover { grid-row: span 2; }
+    .project-identity { grid-row: span 2; }
+    .project-contents { padding-left: 176px; }
+  }
+  @media (max-width: 639px) {
+    .project-line { gap: 8px; align-items: start; }
+    .project-line:has(.proj-card:only-child) { padding-right: 0; }
+    .project-toggle { margin-top: 12px; }
+    .proj-card { grid-template-columns: auto 1fr; padding-block: 16px; font-size: 14px; }
+    .proj-card-cover, .project-identity { grid-area: auto / 1 / auto / -1; }
+    .proj-card-cover { width: min(100%, 198px); height: 72px; }
+    .proj-card > span:last-child small { display: inline; margin-left: 6px; }
+    .project-contents { padding: 0 0 20px; }
+    .project-contents a:not(.btn) { grid-template-columns: 1fr 16px; gap: 4px; }
+    .project-contents span { grid-row: 2; }
+  }
 
   /* ── back out of a project: an exit, not a second navigation ──────────── */
   .crumb-back {
     display: inline-flex; align-items: center; gap: 7px; margin-bottom: 16px;
-    font-family: 'Archivo Narrow', sans-serif; font-size: 12px; font-weight: 700;
-    letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); text-decoration: none;
+    font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none;
   }
   .crumb-back:hover { color: var(--accent); }
 
   /* ── the project you opened ───────────────────────────────────────────── */
   .proj-head {
     display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px;
-    padding-bottom: 16px; margin-bottom: 22px; border-bottom: 1px solid var(--rule-hair);
+    margin-bottom: 20px;
   }
   .proj-head-info { flex: 1 1 16rem; min-width: 0; }
   .proj-head-name {
@@ -1688,36 +1703,32 @@
   .project-group-edit .name-edit { width: min(100%, 20rem); }
 
   .project-view-nav {
-    display: flex; gap: 4px; margin: -4px 0 22px; padding: 4px;
-    background: var(--ground-2); border: 1px solid var(--rule-hair); border-radius: 10px;
-    width: fit-content;
+    display: flex; flex-wrap: wrap; gap: 0 28px; border-bottom: 1px solid var(--rule);
   }
   .project-view-tab {
-    border: 0; border-radius: 7px; background: transparent; color: var(--ink-2);
-    cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; padding: 8px 13px;
+    min-height: 44px; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--ink-2);
+    cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; padding-block: 9px;
   }
   .project-view-tab:hover { color: var(--ink); }
-  .project-view-tab.is-active { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(22, 21, 15, .08); }
+  .project-view-tab:is(.is-active, [aria-pressed=true]) { border-color: var(--accent); color: var(--ink); font-weight: 700; }
   .wall-picker { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; border: 1px solid var(--rule-hair); border-radius: 12px; background: var(--ground-2); width: fit-content; }
   .wall-picker-tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); font: inherit; font-weight: 600; cursor: pointer; }
   .wall-picker-tab:hover { color: var(--ink); }
   .wall-picker-tab.is-active { background: var(--accent); color: var(--accent-ink); }
   .wall-picker-letter { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid currentColor; border-radius: 50%; font-size: 12px; }
   .tile-surface-kind { display: grid; gap: 8px; margin-bottom: 18px; }
-  .settings-page > .step-h1 { margin-bottom: 24px; }
   .settings-page .sec-card + .sec-card { margin-top: 24px; }
   .settings-page .sec-card-title { font-size: 17px; }
-  .settings-form { display: grid; gap: 24px; }
+  .settings-form { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
   .settings-form .form-legend { margin: 0; }
   .settings-group { min-width: 0; padding: 0 0 24px; border-bottom: 1px solid var(--rule-hair); }
-  .settings-group > legend { margin-bottom: 12px; font-size: 15px; font-weight: 700; }
+  .settings-group > legend { margin-bottom: 12px; font-size: 20px; font-weight: 700; }
   .settings-sheet-sizes { min-width: 0; }
   .settings-lengths { min-width: 0; }
   .settings-lengths .cat-table { width: 100%; max-width: 360px; min-width: 0; }
   .settings-lengths .cell-input { max-width: 112px; text-align: left; }
-  .settings-stock-row, .settings-region-row, .settings-purchasing-row { display: grid; gap: 16px 24px; }
-  .settings-stock-row { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-  .settings-purchasing-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .settings-stock-row, .settings-region-row, .settings-purchasing-row { display: grid; gap: 20px; }
+  .settings-stock-row, .settings-purchasing-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .settings-region-row { grid-template-columns: auto minmax(0, 1fr); }
   .settings-group .form-select { width: auto; max-width: 100%; }
   @media (max-width: 640px) {
@@ -1783,31 +1794,25 @@
   .strip-table th, .strip-table td { padding: 8px; border-bottom: 1px solid var(--rule-hair); text-align: left; vertical-align: top; }
   .strip-table td:nth-child(2), .strip-table td:nth-child(3), .strip-table td:nth-child(4) { font-variant-numeric: tabular-nums; }
   @media (max-width: 899px) { .plan-overview { grid-template-columns: 1fr; } }
-  .project-shopping { margin: 0 0 24px; }
-  .plan-list + .project-shopping { margin-top: 32px; }
-  .project-shopping-sheet {
-    margin-top: 14px; overflow-x: auto; border: 1px solid var(--rule-hair);
-    border-radius: 12px; background: var(--card);
-  }
+  .project-shopping { margin: 28px 0; }
+  .project-shopping h2 { font-size: 20px; font-weight: 700; }
+  .project-shopping-sheet { margin-top: 18px; overflow-x: auto; }
   .project-shopping-table { margin: 0; }
   .project-shopping-table th {
-    padding: 13px 14px; background: var(--ground-2); font-size: 12px;
-    font-weight: 800; letter-spacing: .08em;
+    padding: 12px; background: var(--ground-2); white-space: normal;
   }
-  .project-shopping-table td { padding: 11px 14px; }
-  .project-shopping-table td:first-child, .project-shopping-table th:first-child { padding-left: 18px; }
-  .project-shopping-table td:last-child, .project-shopping-table th:last-child { padding-right: 18px; }
-  .shopping-stock { color: var(--ink); font-size: 14px; font-weight: 700; }
-  .shopping-buy-head { color: var(--accent) !important; }
-  .shopping-buy { width: 90px; background: var(--accent-bg); color: var(--ink); }
+  .project-shopping-table td { padding: 16px 12px; overflow-wrap: anywhere; }
+  .project-shopping-table td.shopping-stock { color: var(--ink); font-size: 15px; letter-spacing: normal; }
+  .project-shopping-table .shopping-buy-head, .shopping-buy { width: 108px; background: var(--accent-bg); color: var(--ink); }
+  .shopping-buy small, .shopping-price { font-size: 13px; color: var(--ink-2); }
+  .shopping-price { max-width: 180px; }
   .shopping-buy strong { display: block; font-size: 20px; font-weight: 800; line-height: 1; }
   .shopping-price.is-unpriced { color: var(--ink-3); font-style: italic; }
   .shopping-cost { font-weight: 700; }
   .project-shopping-table th:last-child, .project-shopping-table td:last-child { text-align: right; }
   .shopping-pricing-total {
-    margin: 16px 0 0; padding: 12px 14px;
-    border-left: 3px solid var(--shop); background: var(--accent-bg);
-    color: var(--ink); font-size: 15px; line-height: 1.45; font-weight: 700;
+    margin: 0; padding: 16px 12px; text-align: right;
+    color: var(--ink); font-size: 17px; line-height: 1.45; font-weight: 700;
   }
   .shopping-pricing-note {
     margin: 8px 0 0; color: var(--ink-2);
@@ -1825,25 +1830,20 @@
     background-position: right 10px center, right 27px center; background-size: 9px 6px, 1px 16px;
   }
 
-  /* ── the plans inside: one wide row each, diagram first ────────────────
-     A row rather than a grid cell, for the same reason the index is two
-     columns wide: the drawing is wide, and the four things you do to a plan
-     read better in a line than stacked under a square. */
-  .plan-list { display: flex; flex-direction: column; gap: 12px; }
+  /* The plans inside: one wide row each, diagram first. */
+  .plan-list > div { border-bottom: 1px solid var(--rule); }
   .plan-item {
-    display: flex; align-items: center; gap: 16px; padding: 12px 14px;
-    background: var(--card); border: 1px solid var(--rule-hair); border-radius: 16px;
-    box-shadow: 0 1px 2px rgba(22, 21, 15, .05);
+    display: flex; align-items: center; gap: 20px; padding-block: 20px; overflow-wrap: anywhere;
   }
   .plan-item-thumb {
     flex: none; width: 190px; height: 84px; padding: 0; border: 0;
-    background: transparent; cursor: zoom-in; border-radius: 10px;
+    background: transparent; cursor: pointer;
   }
   .plan-item-thumb:disabled { cursor: default; }
   .plan-item-thumb:not(:disabled):hover .thumb { border-color: var(--accent); }
   .plan-item-body { flex: 1 1 220px; min-width: 0; }
   .plan-item-name {
-    display: flex; align-items: center; font-size: 15.5px; font-weight: 700;
+    display: flex; align-items: center; font-size: 19px; font-weight: 700;
     line-height: 1.25; margin-bottom: 4px; min-width: 0; overflow-wrap: anywhere;
   }
   /* Space separates the facts, not punctuation: a middot between them — by
@@ -1858,15 +1858,11 @@
     margin: 4px 0 0; color: var(--ink); font-size: 15px; font-weight: 700;
     letter-spacing: .01em;
   }
-  .plan-item-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; }
+  .plan-item-status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 12px 0 0; }
   .plan-badge {
-    display: inline-flex; align-items: center; min-height: 22px; padding: 3px 7px;
-    border: 1px solid var(--rule-hair); border-radius: 9999px; background: var(--ground-2);
-    color: var(--ink-2); font-family: 'Archivo Narrow', sans-serif; font-size: 11px;
-    font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--ink-2); font-size: 13px; font-weight: 600;
   }
-  .plan-badge-priced { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
-  .plan-badge-unpriced { border-style: dashed; background: var(--card); color: var(--ink-3); }
+  .plan-badge-priced { color: var(--done); }
   .plan-status-link {
     padding: 2px 0; border: 0; background: transparent; color: var(--ink-2);
     font: inherit; font-size: 12px; font-weight: 700; text-decoration: underline;
@@ -1874,7 +1870,7 @@
   }
   .plan-status-link:hover, .plan-status-link:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
   .plan-item-date {
-    font-family: 'Archivo Narrow', sans-serif; font-size: 12px; color: var(--ink-3); margin: 5px 0 0;
+    display: inline; font-size: 13px; color: var(--ink-2);
   }
   .plan-item-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: none; margin-left: auto; }
   .plan-item[draggable="true"] { cursor: grab; }
@@ -1888,10 +1884,10 @@
   .plan-drop-targets div { display: flex; flex-wrap: wrap; gap: 8px; }
   .plan-drop-targets button { padding: 6px 10px; border: 1px solid var(--rule-hair); border-radius: 7px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
   @media (max-width: 767px) {
-    .project-view-nav { width: 100%; }
-    .project-view-tab { flex: 1; padding-inline: 8px; }
-    .plan-item { flex-wrap: wrap; }
-    .plan-item-thumb { width: 100%; height: 120px; }
+    .project-view-nav { gap: 0 16px; }
+    .project-view-tab { font-size: 14px; }
+    .plan-item { flex-wrap: wrap; gap: 12px; }
+    .plan-item-thumb { width: min(220px, 75%); height: 88px; }
     .plan-item-acts { margin-left: 0; flex: 1 1 100%; }
     /* A plan gets read and exported in a workshop, on a phone, one-handed:
        these go back up to a real touch target, and Delete stays at its own
@@ -1918,7 +1914,6 @@
 
   /* ── nothing here yet: say what puts something here ───────────────────── */
   .proj-blank {
-    background: var(--card); border: 1px dashed var(--ink-4); border-radius: 16px;
     padding: 30px 26px; text-align: center;
   }
   .proj-blank.is-first { padding: 46px 26px; }

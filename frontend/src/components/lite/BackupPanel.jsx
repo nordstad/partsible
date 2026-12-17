@@ -7,6 +7,9 @@ import {
 import { track } from '../../utils/analytics';
 import { VISUALLY_HIDDEN } from '../../utils/visuallyHidden';
 import { Chevron } from '../icons';
+import StockSketch from '../StockSketch';
+
+const planKinds = { projects: 'board', sheet_projects: 'sheet', tile_projects: 'tile', wallpaper_projects: 'wallpaper' };
 
 const BACKUP_ERRORS = ['notBackup', 'tooNew', 'invalid', 'stale', 'previewRequired', 'confirmationRequired'];
 
@@ -234,6 +237,7 @@ const BackupPanel = () => {
             {Object.entries(preview.stores).filter(([, records]) => records.length > 0).map(([store, records]) => (
               <details key={store} style={{ borderBottom: '1px solid var(--rule)', paddingBlock: '10px' }}>
                 <summary style={{ cursor: 'pointer', paddingBlock: '4px' }}>
+                  {planKinds[store] && <StockSketch kind={planKinds[store]} />}
                   {t('lite.backup.storeSummary', {
                     type: t(`lite.backup.stores.${store}`),
                     additions: records.filter((record) => record.action === 'add').length,

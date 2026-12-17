@@ -333,6 +333,29 @@ it('prints the shopping list before the selected diagrams for a project print', 
   expect(printArgs.shoppingListHtml).toContain('What to buy');
 });
 
+it('reveals saved plan destinations and the combined shopping list from the project index', async () => {
+  getUserSheetProjects.mockResolvedValue([sheetPlan]);
+  render(<MemoryRouter><LanguageProvider><UserProjectsContent /></LanguageProvider></MemoryRouter>);
+  const toggle = await screen.findByRole('button', { name: 'Plans in Lab' });
+  expect(screen.queryByRole('link', { name: /Sheet cut list/ })).not.toBeInTheDocument();
+  fireEvent.click(toggle);
+  expect(screen.getByRole('link', { name: /Sheet cut list/ })).toHaveAttribute('href', '/sheet-cutting/plan/sheet-plan-1');
+  expect(screen.getByRole('link', { name: 'Shopping list' })).toHaveAttribute('href', '/dashboard/project/group-1?view=shopping');
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+it('keeps contributions from identically named plans distinct before adding the combined spare', async () => {
+  getUserProjects.mockResolvedValue([plan, { ...secondPlan, name: plan.name,
+    optimization_result: { board_lengths_used: [300, 300] } }]);
+  renderDetail();
+  const shopping = await screen.findByTestId('project-shopping-list');
+  fireEvent.click(within(shopping).getByText('2 plans'));
+  expect(within(shopping).getByRole('link', { name: 'Cut list · 1' })).toHaveAttribute('href', '/cutting/plan/plan-1');
+  expect(within(shopping).getByRole('link', { name: 'Cut list · 2' })).toHaveAttribute('href', '/cutting/plan/plan-2');
+  expect(within(shopping).getByText('4', { selector: 'strong' })).toBeVisible();
+});
+
 it('shows a shopping list for saved board plans', async () => {
   renderDetail();
 

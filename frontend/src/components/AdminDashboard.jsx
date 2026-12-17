@@ -93,7 +93,7 @@ const AdminDashboard = () => {
   const busy = busyId !== null || loading;
   // The catalogue is edited in Settings; with no accounts there is nothing else here.
   if (singleUser) return <Navigate to="/settings" replace />;
-  return <CatalogPage bodyClassName="admin-page">
+  return <CatalogPage bodyClassName="workbench workspace admin-page">
     <header className="admin-heading">
       <h1 className="step-h1">{t('adminUi.title')}</h1>
       <p className="step-lede">{t('adminUi.intro')}</p>

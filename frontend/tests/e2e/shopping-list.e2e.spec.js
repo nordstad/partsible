@@ -64,7 +64,7 @@ test.describe('Project shopping list', () => {
 
     await page.addInitScript((token) => localStorage.setItem('auth_token', token), accessToken);
     await page.goto('/dashboard/project/none');
-    await page.getByRole('button', { name: 'Shopping list' }).click();
+    await page.getByRole('button', { name: 'Shopping list', exact: true }).click();
 
     const list = page.getByTestId('project-shopping-list');
     const merged = list.getByRole('row', { name: /Träreglar 45 × 95 mm/ });
@@ -73,6 +73,9 @@ test.describe('Project shopping list', () => {
     // To buy is the anchor; Needed is secondary context in the same cell.
     await expect(merged.locator('td.shopping-buy strong')).toHaveText('4');
     await expect(merged.locator('td.shopping-buy small')).toHaveText('Needed: 3');
+    await merged.locator('summary').click();
+    await expect(merged.getByRole('link', { name: 'Bench frame · 2' })).toHaveAttribute('href', /^\/cutting\/plan\//);
+    await expect(merged.getByRole('link', { name: 'Bench legs · 1' })).toBeVisible();
     await expect(list.getByRole('row', { name: /Furu räcke/ })).toContainText('Not priced');
 
     const [download] = await Promise.all([

@@ -40,16 +40,20 @@ step:
 Your dashboard (`/dashboard`) lists everything you've saved, optionally
 grouped into projects — so a chair's rails and its seat can live together.
 
-![Dashboard with one card per project](../assets/screenshots/dashboard.png)
+Expand a project to open a plan or jump straight to its shopping list.
+Select the project name to see all its plans together.
 
-- **Projects** group the plans for one job. Every plan is in one; plans saved before projects were required may still be listed as unfiled.
+![Saved projects and their cutting diagrams](../assets/screenshots/dashboard.png)
+
+- **Projects** group the plans for one job. Plans saved before projects were
+  required may still be listed as unfiled.
 - Each saved plan shows its type (board, sheet, tile or wallpaper), part
   count, the stock/kerf it
   used, and when it was saved.
 - **Open plan** shows a saved plan as a read-only page that you can print.
   The **More actions** menu on each plan has **Modify**, **Download SVG**,
   **Download PNG**, **Move to…** and **Delete**.
-- Each plan shows a **Quick**, **Specified** and/or **Priced** badge. They are
+- Each plan shows a **Quick**, **Specified** and/or **Priced** label. They are
   derived from what you saved and never block anything; the link beside them
   opens the plan so you can add a product or prices.
 
@@ -59,12 +63,14 @@ grouped into projects — so a chair's rails and its seat can live together.
 
 Inside a project, **Shopping list** merges identical products (same catalogue
 product, details, dimensions and stock size) across all its plans.
+The same list appears below the plans on **Overview**. Expand the plan count
+under a material to see how much each plan needs and open the original plan.
 
 - **Needed** is what the plans cut; **To buy** adds a spare margin.
 - The spare margin is **10%** by default, rounded up so every purchased board or
-  sheet size gets at least one spare. Change your default under **Settings**, or
-  override it per project from the pencil beside the project name. `0` turns it
-  off. Tile plans keep their own waste setting and get no extra margin.
+  sheet size gets at least one spare. Change your default under **Settings →
+  Purchasing**, or override it under **Manage project**. `0` turns it off.
+  Tile and wallpaper plans keep their own allowances.
 - Prices come from the plans themselves. Totals show currency and VAT basis.
   If two plans price the same item differently, the row is flagged and left out
   of the total.
@@ -76,8 +82,10 @@ product, details, dimensions and stock size) across all its plans.
 Settings (`/settings`) holds your defaults: board lengths, saw blade, spare
 margin, currency and VAT, language and product catalogue country. Open it from
 the account menu, or from the gear icon in Partsible Lite and single-user mode.
-The product catalogue is edited there too, by an admin (or the one user of Lite
-and single-user mode).
+Switch between **Stock & calculations**, **Purchasing** and **Language and
+catalogue**, then use **Save settings** to save all three together. Admins
+and the sole user of Lite or single-user mode can also edit the product
+catalogue and compare stock sizes there.
 
 Admins on a multi-user instance also get an **Admin** link in the navigation,
 leading to `/admin`: a list of every user on the instance, with per-user
@@ -128,11 +136,11 @@ docker exec -it partsible-web-backend python create_admin.py <command>
 
 | Command | What it does |
 | --- | --- |
-| *(none)* | Interactive mode: prompts for an email and password, creates or promotes that user to admin. |
+| *(none)* | Asks for email and password to create or promote an admin. |
 | `list` | Lists every user on the instance, with admin/active status. |
-| `<email>` | Creates a new admin user with that email, or promotes an existing one — prompts for confirmation and, for new users, a password. |
-| `<email> --force` | Same as above, but skips confirmation prompts. Fails if a new user's password isn't also supplied non-interactively (see below). |
-| `set-password <email>` | Resets that user's password — prompts for a new one. Use this to recover a locked-out account. |
+| `<email>` | Confirms creation or promotion. New users need a password. |
+| `<email> --force` | Skips confirmation. Supply new passwords as below. |
+| `set-password <email>` | Prompts for a new password to recover access. |
 | `set-password <email> --force` | Same, without the confirmation prompt. |
 | `help` / `-h` / `--help` | Prints this usage summary. |
 

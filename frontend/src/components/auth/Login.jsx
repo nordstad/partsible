@@ -36,7 +36,7 @@ const Login = ({ onClose, onSwitchToRegister }) => {
   };
 
   return (
-    <Modal aria-label={t('common.signIn')} title={t('common.signIn').toUpperCase()} onClose={onClose}>
+    <Modal aria-label={t('common.signIn')} title={t('common.signIn')} sheetStyle={{ maxWidth: '460px' }} onClose={onClose}>
         <div style={{ padding: '14px 16px 18px' }}>
           <form onSubmit={handleSubmit}>
             <FormLegend />

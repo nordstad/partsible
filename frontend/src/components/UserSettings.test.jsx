@@ -27,6 +27,28 @@ const renderSettings = () =>
   );
 
 describe('UserSettings', () => {
+  it('reveals an invalid stock field when saving a purchasing draft and keeps both edits', async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    const stock = await screen.findByLabelText('Board length in millimetres, row 1');
+    await user.clear(stock);
+    await user.click(screen.getByRole('button', { name: 'Purchasing' }));
+    expect(stock).not.toBeVisible();
+    const margin = screen.getByLabelText(/Default spare margin/i);
+    fireEvent.change(margin, { target: { value: '25' } });
+    expect(screen.getByText('Example: 6 boards needed, 8 to buy')).toBeVisible();
+    // Account initialisation can synchronise the preferred language.
+    updateUserSettings.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(stock).toBeVisible();
+    expect(updateUserSettings).not.toHaveBeenCalled();
+    await user.type(stock, '4200');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    await waitFor(() => expect(updateUserSettings).toHaveBeenCalledWith(expect.objectContaining({
+      default_board_lengths: [4200, 3600], spare_margin_percent: 25,
+    })));
+  });
+
   it('loads and displays the saved defaults', async () => {
     renderSettings();
     expect(await screen.findByLabelText('Board length in millimetres, row 1')).toHaveValue(2500);

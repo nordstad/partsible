@@ -180,6 +180,7 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
         test(`Defaults obsolete save: ${label}, ${order}, ${failure ? 'failure' : 'success'}`, async ({ page }) => {
           const state = await setup(page, language, locale, dark);
           await state.release(state.reads[0], { json: defaults(language) });
+          await page.getByRole('button', { name: locale.settings.region }).click();
           await page.locator('#settings-language').selectOption(language === 'en-GB' ? 'sv-SE' : 'en-GB');
           await page.locator('#settings-catalogue').selectOption('NO');
           await page.getByRole('button', { name: locale.common.saveSettings, exact: true }).click();

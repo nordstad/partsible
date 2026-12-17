@@ -49,7 +49,7 @@ const Register = ({ onClose, onSwitchToLogin, isFirstRun = false }) => {
   };
 
   return (
-    <Modal aria-label={isFirstRun ? t('auth.setupPartsible') : t('auth.createAccount')} title={(isFirstRun ? t('auth.setupPartsible') : t('auth.createAccount')).toUpperCase()} onClose={onClose}>
+    <Modal aria-label={isFirstRun ? t('auth.setupPartsible') : t('auth.createAccount')} title={isFirstRun ? t('auth.setupPartsible') : t('auth.createAccount')} sheetStyle={{ maxWidth: '460px' }} onClose={onClose}>
         <div style={{ padding: '14px 16px 18px' }}>
           <p className="synthetic" style={{ marginBottom: '14px' }}>
             {isFirstRun
