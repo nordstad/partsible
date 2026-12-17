@@ -26,17 +26,18 @@ const SheetStockFields = ({
         errors={errors[index]} onFormat={onFormat} onRemove={formats.length > 1 ? onRemove : undefined} />)}
       <div className="sheet-stock-actions">
         <button type="button" className="btn-primary" onClick={() => onAdd()} disabled={formats.length >= MAX_SHEET_FORMATS}><Plus /> {t('sheetStock.addSize')}</button>
-        {standards.length > 0 && <select className="form-select" value="" aria-label={t('sheetStock.addStandard')}
-          disabled={!standardAvailable || formats.length >= MAX_SHEET_FORMATS}
+        {standardAvailable && <select className="form-select" value="" aria-label={t('sheetStock.addStandard')}
+          disabled={formats.length >= MAX_SHEET_FORMATS}
           onChange={event => {
             const size = standards[Number(event.target.value)];
             if (size && !present(size)) onAdd(size);
           }}>
-          <option value="">{t(standardAvailable ? 'sheetStock.addStandard' : 'sheetStock.standardsAdded')}</option>
+          <option value="">{t('sheetStock.addStandard')}</option>
           {standards.map((size, index) => <option key={`${size.width}:${size.height}`} value={index} disabled={present(size)}>
             {present(size) ? t('sheetStock.sizeAdded', { size: `${mm(size.width)} × ${mm(size.height)} mm` }) : `${mm(size.width)} × ${mm(size.height)} mm`}
           </option>)}
         </select>}
+        {standards.length > 0 && !standardAvailable && <p className="sheet-stock-status">{t('sheetStock.standardsAdded')}</p>}
       </div>
       {formats.length >= MAX_SHEET_FORMATS && <p className="synthetic">{t('sheetStock.limit', { count: MAX_SHEET_FORMATS })}</p>}
     </div>

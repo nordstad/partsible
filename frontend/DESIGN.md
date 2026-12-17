@@ -829,6 +829,9 @@ The following base measurements apply outside the workbench.
   claim about the stock. A catalogue product's thickness replaces the default;
   an explicitly cleared thickness still blocks planning. Thickness is saved
   but does not currently change the sheet placement calculation.
+- **Sheet stock actions:** Separate the add actions from the size rows with
+  whitespace. Once all catalogue sizes are added, show a text status in place
+  of the dropdown. Removing a standard size brings the dropdown back.
 - **Sheet part quantities:** Accept complete whole-number values from 1 to 1000
   per row. Never truncate fractional or partially numeric input. Invalid counts
   block planning and serialization for both calculation and saving; totals count

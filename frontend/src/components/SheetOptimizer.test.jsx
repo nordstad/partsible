@@ -400,14 +400,18 @@ it('restores the product a sheet plan was saved with', async () => {
   expect(screen.getByRole('heading', { name: 'Plywood · 15 mm' })).toBeInTheDocument();
 });
 
-it('uses actual thickness above all formats and disables already-added catalogue sizes', async () => {
+it('uses actual thickness above all formats and replaces an exhausted catalogue picker with a status', async () => {
   getCatalogue.mockResolvedValue({ data: catalogue, etag: '"x"' });
   renderSheetOptimizer();
   const search = screen.getByRole('combobox', { name: 'Material' });
   fireEvent.change(search, { target: { value: 'plywood 15' } });
   fireEvent.mouseDown(await screen.findByRole('option', { name: /^Plywood 15 mm/ }));
   fireEvent.change(screen.getByLabelText('Add standard size…'), { target: { value: '0' } });
-  expect(screen.getByRole('option', { name: /mm — added$/ })).toBeDisabled();
+  expect(screen.getByText('Standard sizes added')).toBeVisible();
+  expect(screen.queryByLabelText('Add standard size…')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Remove sheet size 2' }));
+  expect(screen.getByLabelText('Add standard size…')).toBeEnabled();
+  fireEvent.change(screen.getByLabelText('Add standard size…'), { target: { value: '0' } });
   fireEvent.change(screen.getByLabelText('Thickness (mm)'), { target: { value: '12' } });
   expect(screen.getByRole('heading', { name: 'Plywood · 12 mm' })).toBeInTheDocument();
   expect(screen.getByDisplayValue('2500')).toBeInTheDocument();

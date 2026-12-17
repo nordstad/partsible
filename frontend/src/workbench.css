@@ -188,7 +188,9 @@
 .stock-scale { display: block; background: #ad9067; height: 6px; margin-top: 3px; }
 .workbench .sheet-stock-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--column-gap); border: none; padding-block: 10px; }
 .workbench .sheet-stock-row :is(.sheet-row-number, .sheet-stock-times) { display: none; }
-.workbench .sheet-stock-actions { margin-top: 0; }
+.workbench .sheet-stock-actions { min-height: 44px; margin-top: 6px; row-gap: 10px; }
+.workbench .sheet-stock-actions .form-select { max-width: min(100%, 260px); }
+.sheet-stock-status { font-size: 14px; color: var(--ink-2); }
 .workbench .sheet-cut-settings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--column-gap); }
 .workbench .sheet-cut-settings > .form-field { width: auto; }
 .workbench .sheet-rotation { grid-column: span 2; min-width: 0; }
