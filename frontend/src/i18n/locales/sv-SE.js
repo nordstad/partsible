@@ -660,7 +660,7 @@ Object.assign(locale.modelUi, {
 Object.assign(locale, {
   productUi: {
     product: "Produkt",
-    searchPlaceholder: "Sök på namn eller mått, t.ex. ”regel 45x95”", sheetSearchPlaceholder: "Sök på namn eller tjocklek, t.ex. ”plywood 15”", searchPlaceholderOwn: "Skriv din produkt, t.ex. ”Furu 45x95”", sheetSearchPlaceholderOwn: "Skriv ditt skivmaterial, t.ex. ”Björkplywood”",
+    searchPlaceholder: "Sök på namn eller mått", sheetSearchPlaceholder: "Sök på namn eller tjocklek, t.ex. ”plywood 15”", searchPlaceholderOwn: "Sök eller ange ett produktnamn", sheetSearchPlaceholderOwn: "Skriv ditt skivmaterial, t.ex. ”Björkplywood”",
     results: "Matchande produkter",
     noResults: "Inga produkter matchar sökningen. Du kan fortfarande använda egna ord.",
     useAsOwn: "Använd ”{{text}}” som egen produkt",
@@ -695,7 +695,7 @@ Object.assign(locale, {
     automatic: "Automatiskt",
     automaticWith: "Automatiskt ({{country}})",
     generic: "Generisk (inget land)",
-    genericPrompt: "Inget land är valt, så inga standardmått för virke visas. Välj ett:", genericSheetPrompt: "Inget land är valt, så inga standardmått för skivor visas. Välj ett:", otherCountry: "Ett annat land?", requestCountry: "Be om det",
+    standardSizes: "Standardmått",
   },
   catalogueAdmin: {
     tab: { users: "Användare" },
@@ -1065,7 +1065,7 @@ Object.assign(locale, {
     fillRequired: "Fyll i {{fields}} för att fortsätta.",
   },
   boardUi: {
-    workbenchIntro: 'Ange delarna du behöver och kontrollera materialet du ska kapa.',
+    workbenchIntro: 'Använd samma typ av virke, tjocklek och bredd i varje plan. Längderna kan variera.',
     requiredFields: 'Obligatoriska fält',
     productCatalogue: 'Produktkatalog',
     availableLengths: 'Tillgängliga längder',

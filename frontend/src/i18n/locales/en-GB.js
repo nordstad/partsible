@@ -572,7 +572,7 @@ Object.assign(locale.modelUi, {
 Object.assign(locale, {
   productUi: {
     product: "Product",
-    searchPlaceholder: "Search by name or size, e.g. “stud 45x95”", sheetSearchPlaceholder: "Search by name or thickness, e.g. “plywood 15”", searchPlaceholderOwn: "Type your product, e.g. “Pine 45x95”", sheetSearchPlaceholderOwn: "Type your sheet material, e.g. “Birch plywood”",
+    searchPlaceholder: "Search by name or size", sheetSearchPlaceholder: "Search by name or thickness, e.g. “plywood 15”", searchPlaceholderOwn: "Search or enter a product name", sheetSearchPlaceholderOwn: "Type your sheet material, e.g. “Birch plywood”",
     results: "Matching products",
     noResults: "No matching product. You can still use your own words.",
     useAsOwn: "Use “{{text}}” as my own product",
@@ -607,7 +607,7 @@ Object.assign(locale, {
     automatic: "Automatic",
     automaticWith: "Automatic ({{country}})",
     generic: "Generic (no country)",
-    genericPrompt: "No country is selected, so no standard timber sizes are shown. Choose one:", genericSheetPrompt: "No country is selected, so no standard sheet sizes are shown. Choose one:", otherCountry: "Another country?", requestCountry: "Ask for it",
+    standardSizes: "Standard sizes",
   },
   catalogueAdmin: {
     tab: { users: "Users" },
@@ -977,7 +977,7 @@ Object.assign(locale, {
     fillRequired: "Fill in {{fields}} to continue.",
   },
   boardUi: {
-    workbenchIntro: 'Enter the parts you need, and check the material you will cut.',
+    workbenchIntro: 'Use one board type, thickness and width per plan. Lengths can vary.',
     requiredFields: 'Required fields',
     productCatalogue: 'Product catalogue',
     availableLengths: 'Available lengths',

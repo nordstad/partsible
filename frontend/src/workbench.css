@@ -82,6 +82,7 @@
 }
 .workbench .form-label, .workbench .cat-table th { color: var(--ink); font-weight: 650; }
 .workbench .form-field-head { margin: 0 0 6px; min-height: 30px; align-items: center; }
+.workbench .board-product-field > .form-label,
 .workbench .sheet-material-search > :first-child > .form-label { display: flex; align-items: center; min-height: 30px; gap: 4px; margin-bottom: 6px; }
 .workbench #tile-tile .form-field-head { min-height: 32px; align-items: center; }
 .workbench .form-field { min-width: 0; }

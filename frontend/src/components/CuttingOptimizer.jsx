@@ -29,10 +29,8 @@ import { materialLabel } from '../utils/materialLabel';
 import { boardPartCount, restoreBoardParts } from '../utils/boardParts';
 import { boardStockLabel } from '../utils/boardStockLabel';
 import { localizeBoardDiagram } from '../utils/boardDiagram';
-import ProductPicker from './ProductPicker';
+import ProductPicker, { CatalogueChoice } from './ProductPicker';
 import PlanningReadiness from './PlanningReadiness';
-import CatalogueCountrySelect from './CatalogueCountrySelect';
-import { useCatalogueChoice } from '../hooks/useCatalogueChoice';
 import {
   emptySelection, selectionName, buildSnapshot, selectionFromSnapshot, selectionFromLegacyMaterial,
 } from '../utils/catalogue';
@@ -80,7 +78,6 @@ const EXAMPLE_PARTS = [
 
 const CuttingOptimizer = () => {
   const { t, i18n } = useTranslation();
-  const { choice: catalogueChoice, setChoice: setCatalogueChoice } = useCatalogueChoice();
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -712,7 +709,6 @@ const CuttingOptimizer = () => {
                   dims={sectionDims}
                   label={t('productUi.product')}
                   showCatalogue={false}
-                  showCataloguePrompt
                   hideEmptySummary
                   onUseDimensions={(entry) => {
                     retirePlan();
@@ -722,10 +718,7 @@ const CuttingOptimizer = () => {
                   onUseLengths={(lengths) => { retirePlan(); setBoards(lengths.map(String)); }}
                 />
               </div>
-              <div className="form-field board-catalogue-field">
-                <label className="form-label" htmlFor="board-catalogue">{t('boardUi.productCatalogue')}</label>
-                <CatalogueCountrySelect id="board-catalogue" value={catalogueChoice || 'auto'} onChange={(value) => setCatalogueChoice(value === 'auto' ? null : value)} />
-              </div>
+              <CatalogueChoice board />
               <div className="board-dimensions">
                 <FormField label={t('workflow.thicknessMm')} required error={profileErrors[0]}>
                   <input id="board-thickness" type="number" min="1" step="1" value={boardThickness} onChange={(e) => { retirePlan(); setBoardThickness(e.target.value); }} className="form-input dimension-input" />

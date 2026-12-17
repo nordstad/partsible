@@ -658,7 +658,7 @@ Object.assign(locale.modelUi, {
 Object.assign(locale, {
   productUi: {
     product: "Produkt",
-    searchPlaceholder: "Søk på navn eller mål, f.eks. «reisverk 45x45»", sheetSearchPlaceholder: "Søk på navn eller tykkelse, f.eks. «plywood 15»", searchPlaceholderOwn: "Skriv produktet ditt, f.eks. «Furu 45x95»", sheetSearchPlaceholderOwn: "Skriv platematerialet ditt, f.eks. «Bjørkekryssfiner»",
+    searchPlaceholder: "Søk på navn eller mål", sheetSearchPlaceholder: "Søk på navn eller tykkelse, f.eks. «plywood 15»", searchPlaceholderOwn: "Søk eller skriv inn et produktnavn", sheetSearchPlaceholderOwn: "Skriv platematerialet ditt, f.eks. «Bjørkekryssfiner»",
     results: "Matchende produkter",
     noResults: "Ingen produkter samsvarer med søket. Du kan likevel bruke egne ord.",
     useAsOwn: "Bruk «{{text}}» som eget produkt",
@@ -693,7 +693,7 @@ Object.assign(locale, {
     automatic: "Automatisk",
     automaticWith: "Automatisk ({{country}})",
     generic: "Generisk (uten land)",
-    genericPrompt: "Ingen land er valgt, så det vises ingen standardmål for trelast. Velg ett:", genericSheetPrompt: "Ingen land er valgt, så det vises ingen standardmål for plater. Velg ett:", otherCountry: "Et annet land?", requestCountry: "Be om det",
+    standardSizes: "Standardmål",
   },
   catalogueAdmin: {
     tab: { users: "Brukere" },
@@ -1063,7 +1063,7 @@ Object.assign(locale, {
     fillRequired: "Fyll ut {{fields}} for å fortsette.",
   },
   boardUi: {
-    workbenchIntro: 'Legg inn delene du trenger, og kontroller materialet du skal kappe.',
+    workbenchIntro: 'Bruk samme type trelast, tykkelse og bredde i hver plan. Lengdene kan variere.',
     requiredFields: 'Påkrevde felt',
     productCatalogue: 'Produktkatalog',
     availableLengths: 'Tilgjengelige lengder',

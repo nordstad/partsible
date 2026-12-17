@@ -532,8 +532,9 @@ Board entry uses a full-width material strip, then required parts beside a
 stock column with a 24px gap. Scale stock bars to the longest valid length.
 This uses the shared 1032px inner grid, not results alongside unfinished inputs.
 Below 981px the columns stack in DOM/focus order: material, parts, stock,
-pricing, submit. Product search and the top-labelled product catalogue
-align; thickness, width and kerf remain compact and visible.
+pricing, submit. The introduction explains that each plan has one board type,
+thickness and width, while lengths can vary. Keep those measurements and kerf
+visible. Align product search with the catalogue selector when present.
 At 640px and below, each part's optional name has its own labelled row.
 Start with one blank editable part and retain the example shortcut.
 All board prices and the optimisation strategy share one disclosure; stock
@@ -899,9 +900,12 @@ heading, so the step's `h1` names the tool ("Board cutting"), not the first
 card. In a table, required columns carry the `*` and optional ones
 "(optional)" in the header; cells never use "Optional" as a placeholder.
 
-A page-wide setting is shown once, not inside each card: the 3D model page's
-catalogue choice sits above the cutlist cards (`CatalogueChoice`, with
-`showCatalogue={false}` on each `ProductPicker`).
+Board, Sheet and Model show a catalogue selector only when a regional catalogue
+is active. Name the resolved country even for automatic selection. Otherwise,
+offer regional standard sizes only inside the open product search, after the
+results. Keep the query and focus when a country is chosen; choosing a country
+alone never applies dimensions. Model shows one active catalogue selector above
+the cutlists (`CatalogueChoice`, with `showCatalogue={false}` on each picker).
 
 **Approved Wallpaper flow — 2026-11-29.** Keep the five-step workflow and use
 the full shared workspace for Wallpaper, Room, Plan and Review. Save retains

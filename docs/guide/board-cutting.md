@@ -19,21 +19,22 @@ length and quantity per line).
 
 ## Choosing a product
 
-Planning never needs a product, only the board's thickness and width. If you
-want the plan to say what you are buying, use the **Product** search:
+Use one board type, thickness and width per plan. Lengths can vary. You can
+enter measurements directly or use the optional **Product** search:
 
 - Type a name (*regel*, *trall*, *glulam*), a size (*45x95*, *45 × 95*), or both.
   Names work in English, Swedish and Norwegian.
 - Pick a result, or **Use “…” as my own product** to keep your own words.
-- A product offers its own thickness and width, and its standard stock lengths,
-  as buttons. Nothing is filled in until you press one.
+- Picking a specific size fills in thickness and width. Apply suggested stock
+  lengths separately if they match what your supplier sells.
 - **Details** (species, treatment, grade, surface, a note) are optional and stay
   folded away until you want them.
 
-The catalogue is set per instance — see
-[Configuration](../reference/configuration.md#product-catalogue). When a plan is
-saved, the product is copied into it, so a later catalogue update never changes
-an old plan.
+If you see no **Product catalogue** selector, open **Product** and choose
+Sweden or Norway under **Standard sizes** to use that country's sizes in any
+language. You can also change the catalogue in **Settings**. See
+[Configuration](../reference/configuration.md#product-catalogue) for defaults.
+Saved plans keep a copy of the product, even if the catalogue changes.
 
 ## Running the plan
 
