@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import CatalogPage from './CatalogPage';
 import UserSettings from './UserSettings';
@@ -18,13 +18,22 @@ const SettingsPage = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
   const editsCatalogue = isStaticMode() || user?.is_admin;
+  const catalogue = useRef(null);
 
   return (
-    <CatalogPage bodyClassName="settings-page planner-input">
-      <h1 className="step-h1">{t('common.settings')}</h1>
+    <CatalogPage bodyClassName="workbench workspace settings-page planner-input">
+      <header className="settings-header">
+        <h1 className="step-h1">{t('common.settings')}</h1>
+        {editsCatalogue && <button className="btn" type="button" onClick={() => {
+          catalogue.current.focus({ preventScroll: true });
+          catalogue.current.scrollIntoView();
+        }}>
+          {t('boardUi.productCatalogue')}
+        </button>}
+      </header>
       <UserSettings />
       {editsCatalogue && (
-        <SectionCard id="product-catalogue" title={t('boardUi.productCatalogue')}>
+        <SectionCard id="product-catalogue" sectionRef={catalogue} title={t('boardUi.productCatalogue')}>
           <Suspense fallback={null}><AdminCatalogue /></Suspense>
         </SectionCard>
       )}

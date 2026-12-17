@@ -19,11 +19,12 @@ export const TimberPreview = ({ width, thickness, kerf }) => {
         {Array.from({ length: 6 }, (_, i) => <path key={i} transform={`translate(0 ${depth*(i+1)/7})`} d="M0 0 Q38 7 70 23L100 34L243 -22" />)}
       </g>
       {kerf > 0 && <path d={`M101 -40l100 34v${depth}`} stroke="#a43a12" strokeWidth={Math.min(8, Math.max(1.8, 86 * kerf / (Number(width) || 95)))} fill="none" />}
-      <path d={`M-8 0h-12m6 0v${depth}m-6 0h12M0 -16l100 34m-100 -40v12m100 16v18M152 -23l45 -51h31`} fill="none" stroke="currentColor" />
+      <path d={`M-8 0h-12m6 0v${depth}m-6 0h12M0 -16l100 34m-100 -40v12m100 16v18`} fill="none" stroke="currentColor" />
+      {kerf != null && <path d="M152 -23l45 -51h31" fill="none" stroke="currentColor" />}
       <g fill="currentColor" stroke="none">
         <text transform={`translate(-23 ${depth/2}) rotate(-90)`}>{length(thickness)}</text>
         <text transform="translate(52 -7) rotate(19)">{length(width)}</text>
-        <text x="238" y="-80">{t('workflow.sawBlade')} · {length(kerf)}</text>
+        {kerf != null && <text x="238" y="-80">{t('workflow.sawBlade')} · {length(kerf)}</text>}
       </g>
     </g>
   </svg>;

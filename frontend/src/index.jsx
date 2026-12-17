@@ -9,6 +9,7 @@ import "@fontsource/archivo-narrow/600.css";
 import "@fontsource/archivo-narrow/700.css";
 import "./index.css";
 import "./workbench.css";
+import "./workspace.css";
 import App from "./App";
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);

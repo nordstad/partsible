@@ -1267,4 +1267,10 @@ locale.tilePerimeter = {
 
 Object.assign(locale.common, { settings: 'Innstillinger' });
 
+locale.workspace = {
+  stock: 'Materialer og beregninger', lastSaved: 'Sist lagret', showPlans: 'Planer i {{name}}',
+  reserveExample: 'Eksempel: Du trenger 6 bord, kjøp {{total}}',
+  remaining: 'Restbit: {{length}} mm', example: 'Eksempel', compare: 'Sammenlign størrelser',
+};
+
 export default locale;

@@ -8,12 +8,15 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from './ConfirmDialog';
-import { modalTrigger } from './Modal';
+import Modal, { modalTrigger } from './Modal';
 import CatalogueEntryForm from './CatalogueEntryForm';
 import CatalogueSuggest from './CatalogueSuggest';
 import Loader from './Loader';
 import CatalogueCountrySelect from './CatalogueCountrySelect';
 import AdminRowActions from './AdminRowActions';
+import StockSketch from './StockSketch';
+import { SheetPreview, TimberPreview } from './MaterialPreviews';
+import { formatMillimetres as mm } from '../utils/measurements';
 import { focusDestination } from '../utils/focusDestination';
 import { useCatalogueChoice } from '../hooks/useCatalogueChoice';
 import { useLocalDataRevision } from '../hooks/useLocalDataRevision';
@@ -29,6 +32,25 @@ import {
 
 // The cell holding a row's edit or suggest form: undo the table's first-column type.
 const PANEL_CELL = { textAlign: 'left', fontSize: '14px', fontWeight: 400, letterSpacing: 'normal', color: 'var(--ink)', paddingTop: 0 };
+
+const ProductSizes = ({ product, name, onClose }) => {
+  const [selected, setSelected] = useState(0);
+  const board = product.kind === 'board';
+  const sizes = board ? product.lengths : product.formats;
+  const current = sizes[selected] ?? sizes[0];
+  if (!current) return null;
+  const max = board ? Math.max(...sizes) : null;
+  return <Modal aria-label={name} title={name} onClose={onClose}>
+    <div className="product-sizes">
+      {board ? <TimberPreview width={product.width} thickness={product.thickness} /> : <SheetPreview format={current} />}
+      <div>{sizes.map((size, index) => <button type="button" key={index} aria-pressed={current === size}
+        onClick={() => setSelected(index)}>
+        {board ? `${mm(size)} mm` : `${mm(size.width)} × ${mm(size.height)} mm`}
+        {board && <span className="stock-scale" style={{ width: `${100 * size / max}%` }} />}
+      </button>)}</div>
+    </div>
+  </Modal>;
+};
 
 const AdminCatalogue = () => {
   const selection = useCatalogueChoice();
@@ -48,6 +70,7 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState(null);
   const [pendingReset, setPendingReset] = useState(null);
+  const [comparison, setComparison] = useState(null);
   const current = useRef(false);
   const requestRevision = useRef(0);
   const editorTrigger = useRef(null);
@@ -144,6 +167,8 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
 
   return (
     <div className="admin-catalogue">
+      {comparison && <ProductSizes product={comparison.product} name={itemName(comparison, catalogue, i18n.language)}
+        onClose={() => setComparison(null)} />}
       {error && <div className="alert-danger" role="alert" style={{ marginBottom: '16px' }}>{error}</div>}
       <div className="admin-section-head">
         <p className="admin-help">{t('adminUi.catalogueHelp', liteContext())}</p>
@@ -197,7 +222,11 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
                 <Fragment key={product.id}>
                   <tr>
                     <td className="admin-identity">
-                      {itemName(item, catalogue, i18n.language)}
+                      <div className="stock-cell">
+                        <StockSketch kind={product.kind} thickness={product.thickness}
+                          width={product.width || product.formats[0]?.width} height={product.formats[0]?.height} />
+                        <span>{itemName(item, catalogue, i18n.language)}</span>
+                      </div>
                       {item.origin === 'local' && shippedSizes.has(sizeKey(product)) && (
                         <span className="block" style={{ marginTop: '3px', fontWeight: 500, color: 'var(--accent)' }}>{t('catalogueAdmin.builtInNow')}</span>
                       )}
@@ -210,7 +239,13 @@ const CatalogueView = ({ choice, country, setChoice, query, setQuery, filter, se
                         )}
                       </span>
                     </td>
-                    <td data-label={t('catalogueAdmin.summary')}>{summarizeItem(product)}</td>
+                    <td data-label={t('catalogueAdmin.summary')}>{summarizeItem(product)}
+                      {(product.kind === 'board' ? product.lengths : product.formats).length > 0 &&
+                        <button className="btn-text compare-sizes" type="button" disabled={busy}
+                          onClick={modalTrigger(() => setComparison(item))}>
+                          {t('workspace.compare')}
+                        </button>}
+                    </td>
                     <td className="admin-row-actions">
                       <div className="admin-product-actions">
                         <button type="button" className="btn" disabled={busy} onClick={event => openPanel({ mode: 'edit', item }, event)}>{t('catalogueAdmin.edit')}</button>

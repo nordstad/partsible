@@ -141,12 +141,14 @@ export const buildHtml = ({ title, meta, paper, plans, shoppingListHtml }) => {
   .shopping-list { break-after: page; page-break-after: always; }
   .shopping-list:last-child { break-after: auto; page-break-after: auto; }
   .shopping-list h2 { font-size: 16pt; margin-bottom: 5mm; }
-  .shopping-table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+  .shopping-table { width: 100%; border-collapse: collapse; font-size: 10pt; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .shopping-table tr { break-inside: avoid; }
   .shopping-table th, .shopping-table td { text-align: left; padding: 2.5mm 3mm 2.5mm 0; }
-  .shopping-table th { font-size: 8pt; text-transform: uppercase; letter-spacing: 0.04em; color: #6b6a60; border-bottom: 0.3mm solid #c9c7ba; }
+  .shopping-table th { font-size: 9pt; color: #5c594c; border-bottom: 0.3mm solid #807965; }
+  .shopping-table :is(td, th):nth-child(5) { color: #71320c; font-weight: 700; background: #fdf0e4; padding-inline: 2mm; text-align: right; }
   .shopping-table td { border-bottom: 0.2mm solid #e3e1d6; }
   .shopping-table td:last-child, .shopping-table th:last-child { text-align: right; padding-right: 0; }
-  .shopping-total { margin-top: 4mm; font-weight: 700; }
+  .shopping-total { margin-top: 4mm; font-weight: 700; text-align: right; }
 </style>
 </head>
 <body>

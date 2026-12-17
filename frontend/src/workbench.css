@@ -1,4 +1,4 @@
-/* The five planners and their saved documents share the catalogue's gutters. */
+/* Planners, saved documents and account workspaces share the catalogue's gutters. */
 .workbench {
   --field: #eae7dc;
   --field-line: #807965;

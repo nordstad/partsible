@@ -16,7 +16,7 @@ const UserDashboard = () => {
   const inProject = Boolean(groupId);
 
   return (
-    <CatalogPage bodyClassName={inProject ? '' : 'dashboard-body'}>
+    <CatalogPage bodyClassName="workbench workspace projects-page">
       {!inProject && (
         <>
           <h1 className="step-h1">{t('common.myProjects')}</h1>
@@ -27,12 +27,7 @@ const UserDashboard = () => {
             </p>
           )}
           {!isStaticMode() && !singleUser && (
-            <dl className="job-block" style={{ marginBottom: '24px' }}>
-              <div className="job-cell" style={{ flex: '1 1 260px' }}>
-                 <dt>{t('ui.account')}</dt>
-                <dd>{user?.email}</dd>
-              </div>
-            </dl>
+            <p className="step-lede">{user?.email}</p>
           )}
         </>
       )}

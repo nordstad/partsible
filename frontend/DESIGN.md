@@ -443,8 +443,13 @@ Save forms retain a 620px measure. Diagrams use the shared content container.
 Settings uses the same full-width workspace. In Defaults, keep each material's
 stock and kerf together. Use individual stock-length and width × height rows,
 with add/remove actions, rather than asking users to type a list. Follow
-these groups with purchasing and regional preferences. The
-shared catalogue editor follows personal defaults for users who can edit it.
+these groups with purchasing and regional preferences as three underlined
+view controls. Keep one draft and one save action across views. Reveal the
+first invalid field before native validation. Show proportional length bars,
+the board kerf, the focused sheet size and a labelled six-board reserve example.
+The shared catalogue editor follows personal defaults for users who can edit
+it, with a shortcut beside Settings. Size comparisons use a dismissible dialog
+and preserve any open editor.
 
 Sheet entry uses the approved full-width, stacked material-and-sizes layout,
 not Board's one-dimensional workbench. One optional material identity and actual
@@ -1221,10 +1226,20 @@ with the selected amber wall in `RoomOverview`; either control may change the
 selection. It is not a substitute for view tabs: project views remain
 `.project-view-tab` controls.
 
-### Plan Cards
+### Projects and saved plans
 
-A plan card has one primary action, **Open plan**, then **Print**. Modify,
-download, move, and delete actions live under `⋯` so the card stays scannable.
+Use the shared 1032px content measure, open rows and fine rules. Each project
+shows up to two saved drawings from different planners in a 198px strip,
+its name, tools, plan count and date. A separate disclosure reveals direct
+links to the plans and shopping list. Keep unfiled plans directly accessible.
+On phones stack the preview and name, keeping the disclosure in reach.
+
+Project views use the same underlined controls as Settings. Preserve a direct
+URL for Shopping list and Cut diagrams. Show saved illustrations at reading
+size in Cut diagrams and reuse the planners' inspection dialog.
+
+A plan row has one primary action, **Open plan**, then **Print**. Modify,
+download, move, and delete actions live under `⋯` so the row stays scannable.
 Multi-select controls appear only when a project contains more than one plan.
 Keep the plan list directly reachable on phones. Group paper size and bulk
 actions under **Print / export**, and keep deletion in project management.
@@ -1233,11 +1248,12 @@ long names and keep the dimensions and quantities visible on paper.
 
 ### Project Shopping List
 
-The shopping list is a **workshop order sheet**, not a spreadsheet: one framed
-material sheet with a plate-paper heading band, strong stock names, and a
+Show the full shopping list below the plans on Overview and on its own view.
+Use one ruled material sheet with a paper heading band, strong stock names and a
 quietly tinted **To buy** column that makes the actionable purchase quantity
-the visual anchor. Its 12px, weight-800 column labels are intentionally more
-prominent than a standard table's micro-labels. It remains a semantic table so
+the visual anchor. Pair each stock sketch with a disclosure listing the source
+plans and their contributions before reserve. Link by plan ID, never by name.
+Stack labelled cells on phones. It remains a semantic table so
 stock, size, quantity, optional unit price, and cost stay easy to scan and
 export. **Needed** is secondary context in that cell, not another competing
 purchase column. The visible explanation states the configured board/sheet
@@ -1415,7 +1431,7 @@ mutations may finish in their original country; this is not network cancellation
 
 **Approved Administration refinement — 2026-11-29:** keep administration a small
 full-width task workspace, not an analytics dashboard. One Administration heading
-and short instance-scoped introduction precede Users / Catalogue navigation.
+and short instance-scoped introduction precede user management.
 Single-user instances retain catalogue management without account controls.
 Users has an unboxed, compact user/active/admin summary, not a metric-card grid.
 Keep one **Manage access** action per user; the inline panel owns role, activation,

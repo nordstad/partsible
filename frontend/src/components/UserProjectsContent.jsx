@@ -16,7 +16,7 @@
 */
 
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   getUserProjects, updateProject, deleteProject,
@@ -48,7 +48,7 @@ import TileCutListTable from './TileCutListTable';
 import ProjectShoppingList from './ProjectShoppingList';
 import MovePlanMenu from './MovePlanMenu';
 import PlanMoreMenu from './PlanMoreMenu';
-import { ArrowLeft, ArrowRight, Pencil } from './icons';
+import { ArrowLeft, ArrowRight, Chevron, Pencil } from './icons';
 
 // The plans nobody filed. A route segment, not a group id.
 export const LOOSE = 'none';
@@ -71,7 +71,9 @@ const hasPrintableDocument = (project) => Boolean(
   project.optimization_result || project.layout_result || project.plan_result || project.has_svg_image || project.cutlist_image,
 );
 
-// The three saved project shapes don't share a "parts" concept — a tile
+const planTypes = { board: 'common.boardCutting', sheet: 'common.sheetCutting', tile: 'common.tileLayout', wallpaper: 'common.wallpaperPlanner' };
+
+// The saved project shapes don't share a "parts" concept — a tile
 // layout has no parts list, just a chosen candidate — so this returns the
 // three facts renderPlan/handlePrint actually print (type, count, stock)
 // rather than forcing a tile project through totalParts/stockLine helpers
@@ -82,7 +84,7 @@ const planFacts = (project, t) => {
       ? project.parts_data.reduce((sum, p) => sum + (parseInt(p.quantity, 10) || 0), 0)
       : 0;
     return {
-      type: t('common.sheetCutting'),
+      type: t(planTypes.sheet),
       count: t('ui.partCount', { count }),
       stock: `${materialLabel(cleanMaterial(project.material_type) || 'sheet', t)} · ${project.sheet_thickness || '—'}mm`,
     };
@@ -90,7 +92,7 @@ const planFacts = (project, t) => {
   if (project.projectType === 'tile') {
     const toBuy = project.layout_result?.tiles_to_purchase_with_waste ?? project.layout_result?.tiles_to_purchase;
     return {
-      type: t('common.tileLayout'),
+      type: t(planTypes.tile),
       count: Number.isFinite(toBuy) ? `${toBuy} ${t('workflow.tilesToBuy')}` : '—',
       stock: `${materialLabel(project.tile_data?.material_type || 'tile', t)} · ${project.tile_data?.thickness || '—'}×${project.tile_data.width}×${project.tile_data.height}mm`,
     };
@@ -100,7 +102,7 @@ const planFacts = (project, t) => {
     const price = Number(project.wallpaper_data?.price_per_roll);
     const currency = project.wallpaper_data?.currency;
     return {
-      type: t('common.wallpaperPlanner'),
+      type: t(planTypes.wallpaper),
       count: Number.isFinite(rolls) ? `${t('wallpaperUi.rollsToBuy', { rolls })}${Number.isFinite(price) && price > 0 && currency ? ` · ${t('projectUi.estimatedCost', { cost: (rolls * price).toLocaleString(undefined, { maximumFractionDigits: 2 }), currency })}` : ''}` : '—',
       stock: project.wallpaper_data?.name || t('common.wallpaperPlanner'),
     };
@@ -109,7 +111,7 @@ const planFacts = (project, t) => {
   const count = parts.reduce((sum, part) => sum + (parseInt(part.quantity, 10) || 0), 0);
   const demand = parts.reduce((sum, part) => sum + (parseFloat(part.length) || 0) * (parseInt(part.quantity, 10) || 0), 0);
   return {
-    type: t('common.boardCutting'),
+    type: t(planTypes.board),
     count: t(count === 1 ? 'workflow.partsSummary_one' : 'workflow.partsSummary', {
       count,
       demand: demand > 0 ? formatMillimetres(demand) : '—',
@@ -142,6 +144,49 @@ const planStatus = (project, t) => {
   return { badges, missing: !priced || (!noProduct && !specified), missingPrices: !priced };
 };
 
+const planRoutes = { board: 'cutting', sheet: 'sheet-cutting', tile: 'tile-layout', wallpaper: 'wallpaper' };
+const planPath = ({ projectType, id }) => `/${planRoutes[projectType]}/plan/${encodeURIComponent(id)}`;
+
+const ProjectRow = ({ shelf, draggedPlan, onDrop }) => {
+  const { t, i18n } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
+  const { id, plans, name } = shelf;
+  const path = `/dashboard/project/${encodeURIComponent(id)}`;
+  const previews = plans.filter(p => p.has_svg_image || p.cutlist_image || p.optimization_result?.cut_list?.length || p.optimization_result?.sheets?.length);
+  const second = previews.find(p => p.projectType !== previews[0].projectType);
+  const types = [...new Set(plans.map(p => p.projectType))].map(type => t(planTypes[type]));
+  const date = plans[0]?.updated_at ?? shelf.created_at;
+  return <div className={`project-row${draggedPlan ? ' is-drop-target' : ''}`}
+    onDragOver={event => event.preventDefault()} onDrop={event => onDrop(event, shelf)}>
+    <div className="project-line">
+      <Link to={path} className="proj-card">
+        <span className="proj-card-cover" aria-hidden="true">
+          {plans.length > 0 && <PlanThumb project={previews[0] || plans[0]} />}
+          {second && <PlanThumb project={second} />}
+          {!plans.length && <svg width="40" height="32" viewBox="0 0 40 32" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <path d="M2 28V4h13l5 5h18v19H2ZM2 12h36" />
+          </svg>}
+        </span>
+        <span className="project-identity"><b>{name}</b><small>{types.join(' · ') || t('projects.noPlans')}</small></span>
+        <span>{t('projectUi.planCount', { count: plans.length })}</span>
+        <span>{date && new Date(date).toLocaleDateString(i18n.language, { dateStyle: 'medium' })}
+          <small>{t(plans.length ? 'workspace.lastSaved' : 'ui.created')}</small>
+        </span>
+      </Link>
+      {plans.length > 0 && <button type="button" className="project-toggle" aria-label={t('workspace.showPlans', { name })}
+        aria-expanded={expanded} aria-controls={`plans-${id}`} onClick={() => setExpanded(!expanded)}>
+        <Chevron size={18} open={expanded} />
+      </button>}
+    </div>
+    <div hidden={!expanded} id={`plans-${id}`} className="project-contents">
+      {expanded && plans.map(plan => <Link key={plan.id} to={planPath(plan)}>
+        <b>{plan.name}</b><span>{planFacts(plan, t).count}</span><ArrowRight />
+      </Link>)}
+      <Link className="btn" to={`${path}?view=shopping`}>{t('projectUi.shoppingList')}</Link>
+    </div>
+  </div>;
+};
+
 const UserProjectsContent = ({ groupId }) => {
   const { t, i18n } = useTranslation();
   const { user, logout } = useAuth();
@@ -169,7 +214,8 @@ const UserProjectsContent = ({ groupId }) => {
   const [exportOpen, setExportOpen] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [selectedPlanIds, setSelectedPlanIds] = useState(() => new Set());
-  const [projectView, setProjectView] = useState('overview');
+  const [params, setParams] = useSearchParams();
+  const projectView = groupId && ['shopping', 'diagrams'].includes(params.get('view')) ? params.get('view') : 'overview';
   const [userSpareMargin, setUserSpareMargin] = useState(10);
   const [draggedPlan, setDraggedPlan] = useState(null);
 
@@ -180,7 +226,6 @@ const UserProjectsContent = ({ groupId }) => {
 
   useEffect(() => {
     setSelectedPlanIds(new Set());
-    setProjectView('overview');
     setExportOpen(false);
     setEditingGroup(false);
   }, [groupId]);
@@ -552,8 +597,7 @@ const UserProjectsContent = ({ groupId }) => {
     const printTitle = groupId === LOOSE
       ? t('projectUi.notInAnyProject')
       : groups.find((g) => g.id === groupId)?.name || project.name;
-    const planRoutes = { board: 'cutting', sheet: 'sheet-cutting', tile: 'tile-layout', wallpaper: 'wallpaper' };
-    const openPlan = () => navigate(`/${planRoutes[project.projectType]}/plan/${encodeURIComponent(project.id)}`);
+    const openPlan = () => navigate(planPath(project));
     const hasMultiplePlans = collection.length > 1;
 
     return (
@@ -569,7 +613,7 @@ const UserProjectsContent = ({ groupId }) => {
               title={printableDocument ? undefined : t('projectUi.noPlanDiagram')}
             />
           </label>}
-          <button
+          {projectView !== 'diagrams' && <button
             type="button"
             className="plan-item-thumb"
             onClick={openPlan}
@@ -578,7 +622,7 @@ const UserProjectsContent = ({ groupId }) => {
             aria-label={t('projectUi.openPlan', { name: project.name })}
           >
             <PlanThumb project={project} />
-          </button>
+          </button>}
 
           <div className="plan-item-body">
             {editingId === project.id ? (
@@ -631,6 +675,7 @@ const UserProjectsContent = ({ groupId }) => {
             <PlanMoreMenu><button className="btn-text" onClick={() => handleModify(project)}>{t('projectUi.modify')}</button><button className="btn-text" onClick={() => handleDownload(project, 'svg')} disabled={busyId === project.id || !hasDiagram}>{t('projectUi.downloadSvg')}</button><button className="btn-text" onClick={() => handleDownload(project, 'png')} disabled={busyId === project.id || !hasDiagram}>{t('projectUi.downloadPng')}</button><MovePlanMenu groups={groups} currentGroupId={project.project_group_id} onMove={(group) => movePlan(project, group)} busy={busyId === project.id} /><button className="btn-text is-quiet" onClick={modalTrigger(() => handleDelete(project))} disabled={busyId === project.id}>{t('ui.delete')}</button></PlanMoreMenu>
           </div>
         </article>
+        {projectView === 'diagrams' && hasDiagram && <PlanThumb project={project} inspect alt={project.name} />}
         {projectView === 'diagrams' && project.projectType === 'tile' && project.layout_result && (
           <div style={{ marginTop: '22px', marginBottom: '28px' }}>
             <TileCutListTable candidate={project.layout_result} />
@@ -677,6 +722,12 @@ const UserProjectsContent = ({ groupId }) => {
     const printablePlans = plans.filter(hasPrintableDocument);
     const printableCount = printablePlans.length;
     const selectedPlans = plans.length === 1 ? printablePlans : printablePlans.filter((p) => selectedPlanIds.has(p.id));
+    const shoppingActions = <>
+      <button className="btn" onClick={() => handlePrint(selectedPlans, title, 'shopping', plans)} disabled={printing}>
+        {t('projectUi.printShopping')}
+      </button>
+      <button className="btn" onClick={() => handleCsv(plans, title)} disabled={printing}>{t('projectUi.exportCsv')}</button>
+    </>;
 
     return (
       <>
@@ -741,20 +792,7 @@ const UserProjectsContent = ({ groupId }) => {
               >
                 {t('projectUi.printSelected', { count: selectedPlans.length })}
               </button>}
-              <button
-                className="btn"
-                onClick={() => handlePrint(selectedPlans, title, 'shopping', plans)}
-                disabled={printing || plans.length === 0}
-              >
-                {t('projectUi.printShopping')}
-              </button>
-              <button
-                className="btn"
-                onClick={() => handleCsv(plans, title)}
-                disabled={printing || plans.length === 0}
-              >
-                {t('projectUi.exportCsv')}
-              </button>
+              {shoppingActions}
               <button
                 className="btn"
                 onClick={() => handlePrint(selectedPlans, title, 'project', plans)}
@@ -792,7 +830,7 @@ const UserProjectsContent = ({ groupId }) => {
               type="button"
               className={`project-view-tab${projectView === view ? ' is-active' : ''}`}
               aria-current={projectView === view ? 'page' : undefined}
-              onClick={() => setProjectView(view)}
+              onClick={() => setParams(view === 'overview' ? {} : { view }, { preventScrollReset: true })}
             >
               {t(label)}
             </button>
@@ -825,8 +863,11 @@ const UserProjectsContent = ({ groupId }) => {
         {projectView !== 'diagrams' && (
           <ProjectShoppingList
             projects={plans}
+            planPath={planPath}
             spareMargin={group?.spare_margin_percent ?? userSpareMargin}
-          />
+          >
+            {!exportOpen && shoppingActions}
+          </ProjectShoppingList>
         )}
         {projectView === 'diagrams' && plans.length > 0 && (
           <div className="project-diagram-note synthetic">
@@ -840,19 +881,14 @@ const UserProjectsContent = ({ groupId }) => {
 
   /* ── the index: every project, each showing its newest plan ─────────── */
 
-  const shelves = groups.map((group) => ({ id: group.id, name: group.name, plans: plansIn(group.id) }));
+  const shelves = groups.map(group => ({ ...group, plans: plansIn(group.id) }));
   const loose = plansIn(LOOSE);
 
   return (
     <>
-      <div className="section-rule" style={{ marginBottom: '18px' }}>
-        <h2 className="section-title">{t('projects.myProjects')}</h2>
-        <span className="section-rule-end">
-          {allProjects.length > 0 && (
-            <span className="folio">{t('projectUi.projectCount', { count: groups.length })} · {t('projectUi.planCount', { count: allProjects.length })}</span>
-          )}
+      <div className="project-summary">
+          <span>{t('projectUi.projectCount', { count: groups.length })} · {t('projectUi.planCount', { count: allProjects.length })}</span>
           <button type="button" className="btn btn-sm" onClick={loadProjects}>{t('projects.refresh')}</button>
-        </span>
       </div>
 
       {errorNotice}
@@ -868,26 +904,7 @@ const UserProjectsContent = ({ groupId }) => {
 
       {shelves.length > 0 && (
         <div className="proj-grid">
-          {shelves.map((shelf) => (
-            <Link key={shelf.id} to={`/dashboard/project/${shelf.id}`} className={`proj-card${draggedPlan ? ' is-drop-target' : ''}`} onDragOver={(event) => event.preventDefault()} onDrop={(event) => dropOnGroup(event, shelf)}>
-              <span className="proj-card-cover">
-                {shelf.plans.length > 0
-                  ? <PlanThumb project={shelf.plans[0]} />
-                  : <span className="thumb"><span className="thumb-none">{t('projects.noPlans')}</span></span>}
-              </span>
-              <span className="proj-card-foot">
-                <span className="proj-card-text">
-                  <b>{shelf.name}</b>
-                  <em>
-                    {shelf.plans.length > 0
-                      ? t(shelf.plans.length === 1 ? 'projectUi.lastSavedOne' : 'projectUi.lastSaved', { count: shelf.plans.length, date: formatDate(shelf.plans[0].updated_at) })
-                      : t('projectUi.noProjectEmpty')}
-                  </em>
-                </span>
-                <ArrowRight />
-              </span>
-            </Link>
-          ))}
+          {shelves.map(shelf => <ProjectRow key={shelf.id} shelf={shelf} draggedPlan={draggedPlan} onDrop={dropOnGroup} />)}
         </div>
       )}
 
@@ -897,10 +914,7 @@ const UserProjectsContent = ({ groupId }) => {
         </p>
       )}
 
-      {/* Plans nobody filed are not a project, so they are not drawn as one.
-          A project is a card with cover art that you open; these are just
-          plans, shown as plans, in the open. Giving them a matching card in
-          the same grid made the absence of a container look like a container. */}
+      {/* Keep unfiled plans directly accessible without inventing a project. */}
       {loose.length > 0 && (
         <section className="unfiled">
           <div className="section-rule" style={{ marginBottom: '10px' }}>

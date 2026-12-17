@@ -70,9 +70,9 @@ const Modal = ({ children, onClose, title, sheetStyle, ...props }) => {
   return createPortal(
     <div {...props} ref={ref} className="cat-overlay" role={props.role || 'dialog'} aria-modal="true" tabIndex={-1}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      {title ? <div className="cat-sheet" style={sheetStyle}>
+      {title ? <div className="cat-sheet workbench" style={sheetStyle}>
         <div className="masthead" style={{ marginTop: 0 }}>
-          <span className="masthead-brand" style={{ fontSize: '13px' }}>{title}</span>
+          <h2 className="masthead-brand">{title}</h2>
           <span className="masthead-section" />
           <button type="button" className="masthead-flash" onClick={onClose}>{t('common.close')}</button>
         </div>

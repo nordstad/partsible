@@ -1,19 +1,22 @@
-import { useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAccountContext } from '../contexts/useAccountContext';
 import CatalogPage from './CatalogPage';
 import { focusDestination } from '../utils/focusDestination';
+import { TimberPreview } from './MaterialPreviews';
+import StockSketch from './StockSketch';
+import { formatMillimetres as mm } from '../utils/measurements';
 
 const DOCS_URL = 'https://docs.partsible.com/';
 
 const sections = [
-  { id: 'getting-started', title: 'help.sectionGettingStarted', no: '01' },
-  { id: 'choose-tool', title: 'help.sectionChooseTool', no: '02' },
-  { id: 'tile-layout', title: 'help.sectionTileLayout', no: '03' },
-  { id: 'results', title: 'help.sectionResults', no: '04' },
-  { id: 'plans-projects', title: 'help.sectionPlansProjects', no: '05' },
-  { id: 'troubleshooting', title: 'help.sectionTroubleshooting', no: '06' },
+  { id: 'getting-started', title: 'help.sectionGettingStarted' },
+  { id: 'choose-tool', title: 'help.sectionChooseTool' },
+  { id: 'tile-layout', title: 'help.sectionTileLayout' },
+  { id: 'results', title: 'help.sectionResults' },
+  { id: 'plans-projects', title: 'help.sectionPlansProjects' },
+  { id: 'troubleshooting', title: 'help.sectionTroubleshooting' },
 ];
 
 const FullDocsLink = ({ t }) => (
@@ -22,25 +25,70 @@ const FullDocsLink = ({ t }) => (
   </a>
 );
 
+const CutExample = () => {
+  const { t } = useTranslation();
+  const [kerf, setKerf] = useState(3);
+  const parts = [1540, 1540, 390];
+  const remaining = 3600 - parts.reduce((sum, length) => sum + length + kerf, 0);
+  return <figure className="cut-example">
+    <div>
+      <b>{t('workspace.example')} · {mm(3600)} mm</b>
+      <label>{t('help.kerf')} · {kerf} mm
+        <input type="range" min="1" max="12" value={kerf} onChange={event => setKerf(+event.target.value)} />
+      </label>
+    </div>
+    <div className="example-board">
+      {parts.map((length, i) => <span key={i} style={{ width: `${100 * (length + kerf) / 3600}%` }}>
+        {mm(length)}<i style={{ width: `${100 * kerf / (length + kerf)}%` }} />
+      </span>)}
+    </div>
+    <figcaption aria-live="polite">{t('workspace.remaining', { length: remaining })}</figcaption>
+  </figure>;
+};
+
 const HelpPage = () => {
   const accountContext = useAccountContext();
   const { t } = useTranslation();
   const location = useLocation();
+  const navigate = useNavigate();
   const requestedSection = location.hash.slice(1);
-  const activeSection = sections.some(({ id }) => id === requestedSection)
+  const destination = sections.some(({ id }) => id === requestedSection)
     ? requestedSection
     : 'getting-started';
+  const [activeSection, setActiveSection] = useState(destination);
 
   useEffect(() => {
-    if (requestedSection !== activeSection) return;
-    const section = document.getElementById(activeSection);
+    setActiveSection(destination);
+    if (requestedSection !== destination) return;
+    const section = document.getElementById(destination);
     focusDestination(section?.querySelector('h1, h2') || section);
-  }, [activeSection, requestedSection]);
+  }, [destination, requestedSection]);
+
+  useEffect(() => {
+    const topics = sections.map(({ id }) => document.getElementById(id));
+    const header = document.querySelector('.app-nav');
+    const update = () => {
+      const top = (header?.offsetHeight || 0) + 60;
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+      const current = atEnd ? topics.at(-1) : topics.findLast(topic => topic.getBoundingClientRect().top <= top);
+      setActiveSection(current?.id || sections[0].id);
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
 
   return (
-    <CatalogPage>
-    <div className="grid gap-x-9 gap-y-6 lg:grid-cols-[210px_minmax(0,1fr)]" style={{ marginTop: '18px' }}>
-      <div>
+    <CatalogPage bodyClassName="workbench workspace help-page">
+    <div className="grid gap-x-9 gap-y-6 lg:grid-cols-[230px_minmax(0,1fr)]">
+      <select className="form-select lg:hidden" aria-label={t('help.contents')} value={activeSection}
+        onChange={event => {
+          const id = event.target.value;
+          if (id === requestedSection) focusDestination(document.getElementById(id).querySelector('h1,h2'));
+          else navigate(`/help#${id}`);
+        }}>
+        {sections.map(section => <option key={section.id} value={section.id}>{t(section.title)}</option>)}
+      </select>
+      <div className="hidden lg:block">
         <div className="lg:sticky lg:top-[calc(var(--app-nav-height,0px)+20px)]">
           <div className="section-rule">
             <h2 className="section-title">{t('help.contents')}</h2>
@@ -55,7 +103,6 @@ const HelpPage = () => {
                 aria-current={activeSection === section.id ? 'location' : undefined}
                 onClick={() => focusDestination(document.getElementById(section.id)?.querySelector('h1, h2'))}
               >
-                <span className="help-entry-no">{section.no}</span>
                 <span className="help-entry-title">{t(section.title)}</span>
               </Link>
             ))}
@@ -71,18 +118,20 @@ const HelpPage = () => {
 
       <div className="help-prose" style={{ minWidth: 0 }}>
         <section id="getting-started" className="help-section">
-          <p className="eyebrow">{t('help.eyebrow')}</p>
           <h1>{t('help.startTitle')}</h1>
           <p>
             {t('help.startIntro')}
           </p>
-          <div className="help-callout">
+          <div className="help-steps">
+            <div>
             <strong>{t('help.threeSteps')}</strong>
             <ol>
               <li>{t('help.startStepOne')}</li>
               <li>{t('help.startStepTwo')}</li>
               <li>{t('help.startStepThree')}</li>
             </ol>
+            </div>
+            <TimberPreview width={95} thickness={45} kerf={3} />
           </div>
           <p>
             {t('help.fullDocsIntro')}
@@ -99,27 +148,29 @@ const HelpPage = () => {
             </thead>
             <tbody>
               <tr>
-                <td style={{ textAlign: 'left' }}><Link to="/cutting">{t('common.boardCutting')}</Link></td>
+                <td><Link to="/cutting"><StockSketch kind="board" />{t('common.boardCutting')}</Link></td>
                 <td style={{ textAlign: 'left' }}>{t('help.boardUse')}</td>
                 <td>{t('help.boardInput')}</td>
               </tr>
               <tr>
-                <td style={{ textAlign: 'left' }}><Link to="/sheet-cutting">{t('common.sheetCutting')}</Link></td>
+                <td><Link to="/sheet-cutting"><StockSketch kind="sheet" />{t('common.sheetCutting')}</Link></td>
                 <td style={{ textAlign: 'left' }}>{t('help.sheetUse')}</td>
                 <td>{t('help.sheetInput')}</td>
               </tr>
               <tr>
-                <td style={{ textAlign: 'left' }}><Link to="/tile-layout">{t('common.tileLayout')}</Link></td>
+                <td><Link to="/tile-layout"><StockSketch kind="tile" />{t('common.tileLayout')}</Link></td>
                 <td style={{ textAlign: 'left' }}>{t('help.tileUse')}</td>
                 <td>{t('help.tileInput')}</td>
               </tr>
               <tr>
-                <td style={{ textAlign: 'left' }}><Link to="/wallpaper">{t('common.wallpaperPlanner')}</Link></td>
+                <td><Link to="/wallpaper"><StockSketch kind="wallpaper" />{t('common.wallpaperPlanner')}</Link></td>
                 <td style={{ textAlign: 'left' }}>{t('help.wallpaperUse')}</td>
                 <td>{t('help.wallpaperInput')}</td>
               </tr>
               <tr>
-                <td style={{ textAlign: 'left' }}><Link to="/model-cutlist">{t('common.modelCutlist')}</Link></td>
+                <td><Link to="/model-cutlist"><svg viewBox="0 0 96 64" className="stock-sketch" aria-hidden="true" fill="none" stroke="currentColor">
+                  <path d="M12 17 43 5l40 14-31 13Z" fill="#d4ab78" /><path d="M12 17v27l40 14V32m0 26 31-13V19M12 44l31-13 40 14M43 31V5" />
+                </svg>{t('common.modelCutlist')}</Link></td>
                 <td style={{ textAlign: 'left' }}>{t('help.modelUse')}</td>
                 <td>{t('help.modelInput')}</td>
               </tr>
@@ -172,6 +223,7 @@ const HelpPage = () => {
           <div className="section-rule">
             <h2 className="section-title">{t('help.resultsTitle')}</h2>
           </div>
+          <CutExample />
           <table className="cat-table">
             <tbody>
               <tr><td>{t('help.cutPlan')}</td><td style={{ textAlign: 'left' }}>{t('help.cutPlanText')}</td></tr>
