@@ -56,9 +56,9 @@ storage.
 <tr>
 <td width="16%"><a href="docs/assets/screenshots/board-cutting-result.png"><img src="docs/assets/screenshots/board-cutting-result.png" alt="Board cutting result"></a><br><sub>Board cutting</sub></td>
 <td width="16%"><a href="docs/assets/screenshots/sheet-cutting-result.png"><img src="docs/assets/screenshots/sheet-cutting-result.png" alt="Sheet cutting result"></a><br><sub>Sheet cutting</sub></td>
-<td width="16%"><a href="docs/assets/screenshots/tile-layout.png"><img src="docs/assets/screenshots/tile-layout.png" alt="Tile layout candidates"></a><br><sub>Tile layout</sub></td>
+<td width="16%"><a href="docs/assets/screenshots/tile-layout.png"><img src="docs/assets/screenshots/tile-layout.png" alt="Recommended tile layout and quantities"></a><br><sub>Tile layout</sub></td>
 <td width="16%"><a href="docs/assets/screenshots/wallpaper-plan.png"><img src="docs/assets/screenshots/wallpaper-plan.png" alt="Wallpaper plan"></a><br><sub>Wallpaper</sub></td>
-<td width="16%"><a href="docs/assets/screenshots/model-cutlist.png"><img src="docs/assets/screenshots/model-cutlist.png" alt="3D model upload"></a><br><sub>3D model → cutlist</sub></td>
+<td width="16%"><a href="docs/assets/screenshots/model-assembled.png"><img src="docs/assets/screenshots/model-assembled.png" alt="Bench model and its measured cutlists"></a><br><sub>3D model → cutlist</sub></td>
 <td width="16%"><a href="docs/assets/screenshots/dashboard.png"><img src="docs/assets/screenshots/dashboard.png" alt="Project dashboard"></a><br><sub>Saved projects</sub></td>
 </tr>
 </table>
@@ -219,7 +219,7 @@ template with every option is [`.env.example`](.env.example); see
 #### Upgrading
 
 Back up first, then pull and recreate in the same folder. To pin a version, set
-`PARTSIBLE_VERSION` in `.env` (for example `PARTSIBLE_VERSION=0.17.0`):
+`PARTSIBLE_VERSION` in `.env` (for example `PARTSIBLE_VERSION=0.18.0`):
 
 ```bash
 docker compose -f docker-compose.release.yml exec backend partsible backup

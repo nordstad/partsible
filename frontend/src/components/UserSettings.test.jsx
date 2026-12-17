@@ -59,6 +59,13 @@ describe('UserSettings', () => {
     expect(screen.getByLabelText(/VAT rate/i)).toHaveClass('dimension-input');
   });
 
+  it('focuses a new stock length on mount, before another field can take focus', async () => {
+    renderSettings();
+    await screen.findByLabelText('Board length in millimetres, row 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Add stock length' }));
+    expect(screen.getByLabelText('Board length in millimetres, row 3')).toHaveFocus();
+  });
+
   it('saves the edited defaults', async () => {
     renderSettings();
     fireEvent.change(await screen.findByLabelText('Board length in millimetres, row 1'), { target: { value: '3000' } });

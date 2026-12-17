@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import FormField, { FormLegend, SectionCard, SectionStatus } from './FormField';
 import { getUserSettings, updateUserSettings } from '../utils/api';
@@ -43,6 +43,7 @@ const SettingsForUser = ({ userId }) => {
   const [sheetSizes, setSheetSizes] = useState([]);
   const nextSizeId = useRef(0);
   const addSizeButton = useRef(null);
+  const focusNewStockInput = useRef(null);
   const [loading, setLoading] = useState(true);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -51,6 +52,13 @@ const SettingsForUser = ({ userId }) => {
   const active = useRef(false);
   const savePending = useRef(false);
   const noticeTimer = useRef(null);
+
+  useLayoutEffect(() => {
+    // Focus new fields with the row update so later input never goes to an old target.
+    const input = focusNewStockInput.current?.();
+    focusNewStockInput.current = null;
+    input?.focus();
+  }, [boardLengths, sheetSizes]);
 
   useEffect(() => {
     if (userId == null) return;
@@ -98,8 +106,8 @@ const SettingsForUser = ({ userId }) => {
 
   const addSheetSize = () => {
     const id = `preferred-${nextSizeId.current++}`;
+    focusNewStockInput.current = () => document.getElementById(`sheet-width-${id}`);
     setSheetSizes(rows => [...rows, { id, width: '', height: '' }]);
-    requestAnimationFrame(() => document.getElementById(`sheet-width-${id}`)?.focus());
   };
   const removeSheetSize = id => {
     setSheetSizes(rows => rows.filter(row => row.id !== id));
@@ -197,8 +205,8 @@ const SettingsForUser = ({ userId }) => {
                   }} />)}</tbody>
               </table>
               <button type="button" className="btn-primary" ref={addLengthButton} onClick={() => {
+                focusNewStockInput.current = () => boardTable.current?.querySelector('tr:last-child input');
                 setBoardLengths(rows => [...rows, '']);
-                requestAnimationFrame(() => boardTable.current?.querySelector('tr:last-child input')?.focus());
               }}><Plus /> {t('workflow.addStockLength')}</button>
             </fieldset>
 
