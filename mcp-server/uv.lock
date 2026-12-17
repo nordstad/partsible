@@ -485,7 +485,7 @@ wheels = [
 
 [[package]]
 name = "partsible-mcp-server"
-version = "0.18.0"
+version = "0.19.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
