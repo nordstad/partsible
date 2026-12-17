@@ -120,7 +120,7 @@ test.describe('Partsible Frontend E2E Tests', () => {
     });
 
     await page.goto(`/dashboard/project/${groupId}`);
-    await expect(page.getByText('E2E modify plan')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^E2E modify plan\b/ })).toBeVisible();
     await expect(page.locator('.plan-item-material')).toContainText('Oak · 45×45mm');
     await expect(page.getByRole('checkbox', { name: 'Select plan "E2E modify plan"' })).not.toBeAttached();
     await page.getByRole('button', { name: 'Print / export' }).click();
@@ -197,7 +197,7 @@ test.describe('Partsible Frontend E2E Tests', () => {
 
     await page.addInitScript((token) => localStorage.setItem('auth_token', token), accessToken);
     await page.goto('/dashboard/project/none');
-    const planName = page.getByText('E2E printable sheets');
+    const planName = page.getByRole('heading', { name: /^E2E printable sheets\b/ });
     await expect(planName).toBeVisible();
     await expect(page.getByRole('checkbox', { name: 'Select plan "E2E printable sheets"' })).not.toBeAttached();
     await page.getByRole('button', { name: 'Open plan', exact: true }).last().click();
@@ -273,7 +273,9 @@ test.describe('Partsible Frontend E2E Tests', () => {
     await expect(page.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByTestId('project-shopping-list')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Shopping list' }).click();
+    const shoppingView = page.getByRole('button', { name: 'Shopping list', exact: true });
+    await shoppingView.click();
+    await expect(shoppingView).toHaveAttribute('aria-current', 'page');
     await expect(page.getByTestId('project-shopping-list')).toBeVisible();
     await expect(page.getByRole('checkbox', { name: 'Select plan "E2E workspace plan"' })).not.toBeAttached();
 
