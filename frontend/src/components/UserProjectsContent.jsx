@@ -31,6 +31,8 @@ import { buildMaterialListHtml, buildMaterialCsv, isPlanPriced } from '../utils/
 import { formatMillimetres } from '../utils/measurements';
 import { materialLabel, cleanMaterial } from '../utils/materialLabel';
 import { restoreBoardParts } from '../utils/boardParts';
+import { boardStockLabel } from '../utils/boardStockLabel';
+import { sizeLabel } from '../utils/catalogue';
 import { rememberProjectChoice } from '../hooks/useProjectChoice';
 import { useLocalDataRevision } from '../hooks/useLocalDataRevision';
 import { buildCutListHtml } from '../utils/tileCutList';
@@ -108,6 +110,8 @@ const planFacts = (project, t) => {
     };
   }
   const parts = restoreBoardParts(project.parts_data);
+  const finished = project.optimization_result?.finished_profile;
+  const material = materialLabel(cleanMaterial(project.material_type) || 'board', t);
   const count = parts.reduce((sum, part) => sum + (parseInt(part.quantity, 10) || 0), 0);
   const demand = parts.reduce((sum, part) => sum + (parseFloat(part.length) || 0) * (parseInt(part.quantity, 10) || 0), 0);
   return {
@@ -117,7 +121,9 @@ const planFacts = (project, t) => {
       demand: demand > 0 ? formatMillimetres(demand) : '—',
       kerf: project.saw_blade_width,
     }),
-    stock: `${materialLabel(cleanMaterial(project.material_type) || 'board', t)} · ${project.board_thickness || '—'}×${project.board_width || '—'}mm`,
+    stock: finished
+      ? `${boardStockLabel(material, project.board_thickness, project.board_width)} → ${sizeLabel(finished)}`
+      : `${material} · ${project.board_thickness || '—'}×${project.board_width || '—'}mm`,
   };
 };
 

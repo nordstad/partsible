@@ -535,6 +535,13 @@ Below 981px the columns stack in DOM/focus order: material, parts, stock,
 pricing, submit. The introduction explains that each plan has one board type,
 thickness and width, while lengths can vary. Keep those measurements and kerf
 visible. Align product search with the catalogue selector when present.
+**Start from a larger board** is off by default. When checked, label the
+original dimensions as finished and show separate stock inputs. Product
+choices fill only stock. Suggest the smallest fitting rectangular timber by
+area, respecting the chosen type, and keep manual entry available. Show a
+proportional end view with the removed area hatched and total reductions
+by dimension. Keep both sizes in the plan and print, use stock for prices
+and purchases, and identify waste and efficiency as length-based.
 At 640px and below, each part's optional name has its own labelled row.
 Start with one blank editable part and retain the example shortcut.
 All board prices and the optimisation strategy share one disclosure; stock

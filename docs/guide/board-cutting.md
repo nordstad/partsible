@@ -36,6 +36,25 @@ language. You can also change the catalogue in **Settings**. See
 [Configuration](../reference/configuration.md#product-catalogue) for defaults.
 Saved plans keep a copy of the product, even if the catalogue changes.
 
+## Starting from a larger board
+
+If you buy stock that already fits, enter its thickness and width as usual.
+If you plan to reduce either dimension, enter the finished size and select
+**Start from a larger board**. Then enter the stock size, pick a product,
+or apply a suggested size. With a product type selected, suggestions stay
+within that type. You can always enter the size your supplier offers.
+
+For example, to make **41 × 38 mm** parts from Swedish **45 × 45 mm**
+framing timber (*Träreglar*), enter 41 and 38 as the finished thickness
+and width, then 45 for both stock measurements. The hatched area shows
+the total reduction: 4 mm in thickness and 7 mm in width. You decide
+how to distribute that across the faces.
+
+Each board yields one full-length strip. Waste and efficiency measure length
+only. Prices and shopping lists use the purchased size. Changing the stock
+size during preparation clears its prices. Saved and printed plans show both
+sizes.
+
 ## Running the plan
 
 The planning action stays available. If required inputs are missing or invalid,

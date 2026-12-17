@@ -181,6 +181,14 @@
 .workbench .board-product-field, .workbench .sheet-material-search > :first-child { grid-column: span 2; }
 .workbench .board-catalogue-field, .workbench .sheet-material-search > :nth-child(2) { grid-column: span 2; }
 .workbench .board-dimensions { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--column-gap); }
+.board-material-fields:has(#stock-width) .board-dimensions .form-field-head { min-height: 38px; }
+.board-preparation { grid-column: 1 / -1; margin-top: -8px; }
+.board-preparation .info-tip { position: static; }
+.board-preparation .board-dimensions { margin-block: 8px; }
+.board-stock-suggestion { grid-column: span 2; align-self: end; min-height: 44px; text-align: left; }
+.board-section-preview { margin: 0; text-align: center; }
+.board-section-preview .finished-size { fill: #392410; paint-order: stroke; stroke: #eac18a; stroke-width: 4px; }
+.board-section-preview figcaption { margin-inline: auto; }
 .workbench :is(.board-dimensions, .tile-dimensions, .tile-specification, .wallpaper-measurements, .sheet-stock-row, .sheet-cut-settings) :is(.field-unit-wrap, .dimension-input) { width: 100%; max-width: none; text-align: left; }
 .workbench .board-workspace { gap: 24px; grid-template-columns: minmax(0, 1.8fr) minmax(290px, 1fr); }
 .workbench .board-workspace .sec-card + .sec-card { margin: 0; border: 0; padding: 0; }

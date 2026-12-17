@@ -30,6 +30,42 @@ export const TimberPreview = ({ width, thickness, kerf }) => {
   </svg>;
 };
 
+export const BoardSectionPreview = ({ stock, finished }) => {
+  const { t } = useTranslation();
+  const id = useId();
+  const scale = Math.min(256 / stock.width, 166 / stock.thickness);
+  const w = stock.width * scale, h = stock.thickness * scale;
+  const fw = finished.width * scale, fh = finished.thickness * scale;
+  const thickness = stock.thickness - finished.thickness, width = stock.width - finished.width;
+  return <figure className="board-section-preview">
+    <svg className="material-art" viewBox="0 0 350 236" aria-hidden="true">
+      <defs>
+        <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+          <rect width="6" height="6" fill="#f3dfbe" />
+          <path d="M0 0V6" stroke="#88562e" strokeWidth="2.4" />
+        </pattern>
+      </defs>
+      <g transform="translate(185 132)">
+        <rect x={-w/2} y={-h/2} width={w} height={h} fill={`url(#${id})`} stroke="#705234" />
+        <rect x={-fw/2} y={-fh/2} width={fw} height={fh} fill="#eac18a" stroke="#633f23" strokeWidth="1.5" />
+        <svg x={-fw/2} y={-fh/2} width={fw} height={fh} fill="none" stroke="#976437" strokeOpacity=".44">
+          {Array.from({ length: 20 }, (_, i) => <ellipse key={i} cx="14%" cy="124%"
+            rx={fw * (.12 + i * .084)} ry={fh * (.16 + i * .068)} />)}
+        </svg>
+        <path d={`M${-w/2} ${-h/2-9}h${w}m0 -5v10m${-w} -10v10M${-w/2-9} ${-h/2}v${h}m-5 0h10m-10 ${-h}h10`}
+          fill="none" stroke="currentColor" />
+        <text y={-h/2-18}>{length(stock.width)}</text>
+        <text transform={`translate(${-w/2-18} 0) rotate(-90)`}>{length(stock.thickness)}</text>
+        {fw > 115 && fh > 30 && <text className="finished-size" y="5">{mm(finished.thickness)} × {mm(finished.width)} mm</text>}
+      </g>
+    </svg>
+    <figcaption className="synthetic" role="status">
+      {thickness > 0 && t('boardPrep.removeThickness', { thickness: mm(thickness) })}{' '}
+      {width > 0 && t('boardPrep.removeWidth', { width: mm(width) })}
+    </figcaption>
+  </figure>;
+};
+
 export const SheetPreview = ({ format, rotation }) => {
   const { width, height } = format;
   const ratio = width > 0 && height > 0 ? Math.min(3, Math.max(.3, width / height)) : .5;

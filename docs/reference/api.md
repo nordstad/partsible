@@ -203,6 +203,12 @@ generic, with no entries, when that is unset. Saved board and sheet plans accept
 an optional `product` snapshot on create and update; it is stored and returned
 as given, and `material_type` stays a readable label for older clients.
 
+For saved board plans, `board_thickness` and `board_width` describe purchased
+stock in millimetres. When preparing one smaller strip per board, the Board
+planner also saves `optimization_result.finished_profile` (for example,
+`{"thickness": 41, "width": 38}`). Its absence means the parts use the stock
+profile. The length solver takes the same inputs in either case.
+
 `GET /catalogue/products?q=&kind=&id=&limit=&lang=&country=` searches the same
 catalogue
 by name, alias, grade or size (`regel c24`, `45x95`, `plywood 15`) and returns

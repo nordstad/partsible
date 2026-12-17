@@ -5,6 +5,14 @@ const t = (key, values) => values?.number ? `${key} ${values.number}` : key;
 const project = { material_type: 'Pine', board_thickness: 45, board_width: 95, parts_data: [{ name: 'Short rail', length: 600, quantity: 1 }], updated_at: '2026-11-13T00:00:00Z', optimization_result: { visualization: 'diagram', cut_list: [[600]], board_lengths_used: [2400] } };
 
 describe('buildBoardPlanHtml', () => {
+  it('distinguishes purchased and finished profiles on the printed cutlist', () => {
+    const html = buildBoardPlanHtml({
+      ...project, optimization_result: { ...project.optimization_result, finished_profile: { thickness: 41, width: 38 } },
+    }, t, 'en-GB');
+    expect(html).toContain('boardPrep.stock</dt><dd>45 × 95 mm');
+    expect(html).toContain('boardPrep.finished</dt><dd>41 × 38 mm');
+  });
+
   it.each(['named rows', 'legacy map'])('preserves fractional profile, stock, and cuts from %s in Print', (format) => {
     const fractionalProject = {
       ...project, board_thickness: 44.8, board_width: 95.2,

@@ -29,10 +29,11 @@ import { materialLabel } from '../utils/materialLabel';
 import { boardPartCount, restoreBoardParts } from '../utils/boardParts';
 import { boardStockLabel } from '../utils/boardStockLabel';
 import { localizeBoardDiagram } from '../utils/boardDiagram';
-import ProductPicker, { CatalogueChoice } from './ProductPicker';
+import ProductPicker, { CatalogueChoice, useCatalogue } from './ProductPicker';
 import PlanningReadiness from './PlanningReadiness';
 import {
   emptySelection, selectionName, buildSnapshot, selectionFromSnapshot, selectionFromLegacyMaterial,
+  findType, largerBoard, sizeLabel, typeSelection,
 } from '../utils/catalogue';
 import {
   SAW_KERF_MAX,
@@ -44,7 +45,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import BoardLengthRow from './BoardLengthRow';
 import CatalogPage from './CatalogPage';
-import { TimberPreview } from './MaterialPreviews';
+import { TimberPreview, BoardSectionPreview } from './MaterialPreviews';
 import ConfirmDialog from './ConfirmDialog';
 import CostAnalysisPanel from './CostAnalysisPanel';
 import Disclosure from './Disclosure';
@@ -76,6 +77,13 @@ const EXAMPLE_PARTS = [
   { length: "1800", quantity: "4", name: "Uprights" },
 ];
 
+const profileFields = profile => ({
+  thickness: String(profile?.thickness ?? ''),
+  width: String(profile?.width ?? ''),
+});
+
+const sameProfile = (a, b) => a.thickness === Number(b.thickness) && a.width === Number(b.width);
+
 const CuttingOptimizer = () => {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
@@ -89,6 +97,8 @@ const CuttingOptimizer = () => {
   const [productSel, setProductSel] = useState(emptySelection);
   const [boardThickness, setBoardThickness] = useState('');
   const [boardWidth, setBoardWidth] = useState('');
+  const [stock, setStock] = useState(null);
+  const { catalogue } = useCatalogue();
   const [currency, setCurrency] = useState(DEFAULT_CURRENCY);
   const [vatRate, setVatRate] = useState(25);
   const [pricesIncludeVat, setPricesIncludeVat] = useState(true);
@@ -207,6 +217,7 @@ const CuttingOptimizer = () => {
       if (!importData) throw new Error('Missing cutlist');
       const data = JSON.parse(importData);
       if (data.parts && data.source === 'model-cutlist') {
+        setStock(null);
         setParts(restoreBoardParts(data.parts));
         setProjectName(data.projectName || '');
         if (data.product?.type) setProductSel(data.product);
@@ -338,8 +349,12 @@ const CuttingOptimizer = () => {
     setProductSel(project.product
       ? selectionFromSnapshot(project.product)
       : selectionFromLegacyMaterial('board', materialLabel(project.material_type || '', t)));
-    setBoardThickness(project.board_thickness ? String(project.board_thickness) : '');
-    setBoardWidth(project.board_width ? String(project.board_width) : '');
+    const finished = project.optimization_result?.finished_profile;
+    const purchased = profileFields({ thickness: project.board_thickness, width: project.board_width });
+    const profile = finished ? profileFields(finished) : purchased;
+    setStock(finished ? purchased : null);
+    setBoardThickness(profile.thickness);
+    setBoardWidth(profile.width);
     setGroupId(project.project_group_id || '');
     setProjectName(project.name);
     setEditingProject(project);
@@ -379,8 +394,34 @@ const CuttingOptimizer = () => {
   const partCount = parts.reduce((n, p) => n + (isValidBoardQuantity(p.quantity) ? Number(p.quantity) : 0), 0);
   const demand = parts.reduce(
     (sum, p) => sum + (parseFloat(p.length) || 0) * (isValidBoardQuantity(p.quantity) ? Number(p.quantity) : 0), 0);
-  const sectionDims = { thickness: parseFloat(boardThickness), width: parseFloat(boardWidth) };
+  const finished = { thickness: Number(boardThickness), width: Number(boardWidth) };
+  const purchased = stock || { thickness: boardThickness, width: boardWidth };
+  const sectionDims = { thickness: parseFloat(purchased.thickness), width: parseFloat(purchased.width) };
   const material = selectionName(productSel, i18n.language, sectionDims);
+  const purchaseLabel = boardStockLabel(material, purchased.thickness, purchased.width);
+  const replaceStock = next => {
+    if (!sameProfile(sectionDims, next || finished)) {
+      setBoardCosts({});
+      setUniformPrice('');
+    }
+    setStock(next);
+  };
+  const useSize = entry => {
+    retirePlan();
+    const profile = profileFields(entry);
+    if (stock) replaceStock(profile);
+    else {
+      setBoardThickness(profile.thickness);
+      setBoardWidth(profile.width);
+    }
+  };
+  const changeStock = next => {
+    replaceStock(next);
+    // Keep the material details, but don't label a manually resized board with a catalogue size.
+    if (productSel.product && !sameProfile(productSel.product, next || finished)) {
+      setProductSel({ ...productSel, product: null, suggested: false });
+    }
+  };
   const currentBoardErrors = validateBoards(boards, t);
   const currentKerfError = millimetresError(sawKerf, SAW_KERF_MIN, SAW_KERF_MAX, t);
   const inputErrors = {
@@ -397,14 +438,36 @@ const CuttingOptimizer = () => {
 
   /* ── section status and actionable planning requirements ──────────────── */
   const unitless = (key) => splitUnit(t(key)).text;
-  const materialMissing = [
-    boardThickness === '' && unitless('workflow.thicknessMm'),
-    boardWidth === '' && unitless('workflow.widthMm'),
-    !sawKerf && unitless('workflow.sawBlade'),
-  ].filter(Boolean);
-  const currentProfileErrors = [boardThickness, boardWidth].map((value) => !isWholeMillimetres(value) || Number(value) < 1
+  const profileLabels = stock
+    ? ['boardPrep.finishedThickness', 'boardPrep.finishedWidth', 'boardPrep.stockThickness', 'boardPrep.stockWidth']
+    : ['workflow.thicknessMm', 'workflow.widthMm'];
+  const profileValues = [boardThickness, boardWidth];
+  if (stock) profileValues.push(stock.thickness, stock.width);
+  const materialMissing = profileLabels.filter((_, index) => profileValues[index] === '').map(unitless);
+  if (!sawKerf) materialMissing.push(unitless('workflow.sawBlade'));
+  const currentProfileErrors = profileValues.map((value) => !isWholeMillimetres(value) || Number(value) < 1
     ? t('measurementUi.whole', { min: 1 }) : '');
-  const profileErrors = currentProfileErrors.map((error, index) => planAttempted || [boardThickness, boardWidth][index] !== '' ? error : '');
+  if (stock) {
+    for (const [index, field] of ['thickness', 'width'].entries()) {
+      if (!currentProfileErrors[index] && !currentProfileErrors[index + 2] && sectionDims[field] < finished[field]) {
+        currentProfileErrors[index + 2] = t('boardPrep.tooSmall', { min: finished[field] });
+      }
+    }
+    if (!currentProfileErrors.some(Boolean) && sameProfile(sectionDims, finished)) {
+      currentProfileErrors[2] = t('boardPrep.sameSize');
+    }
+  }
+  const profileInput = (index, id, update) => (
+    <FormField label={t(profileLabels[index])} required error={planAttempted || profileValues[index] !== '' ? currentProfileErrors[index] : ''}>
+      <input id={id} type="number" min="1" value={profileValues[index]} className="form-input dimension-input"
+        onChange={event => { retirePlan(); update(event.target.value); }} />
+    </FormField>
+  );
+  const suggestion = stock && !currentProfileErrors[0] && !currentProfileErrors[1]
+    ? largerBoard(catalogue, finished, productSel) : null;
+  const previewStock = stock && !currentProfileErrors.some(Boolean);
+  const suggestedStock = suggestion && (!previewStock || suggestion.width * suggestion.thickness < sectionDims.width * sectionDims.thickness)
+    && typeSelection(findType(catalogue, suggestion.type), suggestion);
   const partRowsWrong = parts.some((part, index) => visiblePartError(part, index));
   const stockWrong = inputErrors.boards.some(Boolean);
   const materialIncomplete = !!currentKerfError || currentProfileErrors.some(Boolean);
@@ -539,10 +602,11 @@ const CuttingOptimizer = () => {
       const costData = withPrices
         ? { enabled: true, currency, boardCosts, optimizeFor }
         : null;
-      const response = await optimizeCutting(parts, boards, sawKerf, costData);
+      const solved = await optimizeCutting(parts, boards, sawKerf, costData);
       if (requestRevision !== inputRevision.current) return;
+      const response = stock ? { ...solved, finished_profile: finished } : solved;
       calculatedInputs.current = {
-        parts, boards, sawKerf, boardThickness, boardWidth, materialType: material, result: response,
+        parts, boards, sawKerf, boardThickness: purchased.thickness, boardWidth: purchased.width, materialType: material, result: response,
         product: buildSnapshot(productSel, i18n.language, sectionDims),
         boardCosts: withPrices ? { same_price_for_all: samePriceForAll,
           uniform_price: samePriceForAll ? parseFloat(uniformPrice) || null : null,
@@ -710,22 +774,14 @@ const CuttingOptimizer = () => {
                   label={t('productUi.product')}
                   showCatalogue={false}
                   hideEmptySummary
-                  onUseDimensions={(entry) => {
-                    retirePlan();
-                    setBoardThickness(String(entry.thickness));
-                    setBoardWidth(String(entry.width));
-                  }}
+                  onUseDimensions={useSize}
                   onUseLengths={(lengths) => { retirePlan(); setBoards(lengths.map(String)); }}
                 />
               </div>
               <CatalogueChoice board />
               <div className="board-dimensions">
-                <FormField label={t('workflow.thicknessMm')} required error={profileErrors[0]}>
-                  <input id="board-thickness" type="number" min="1" step="1" value={boardThickness} onChange={(e) => { retirePlan(); setBoardThickness(e.target.value); }} className="form-input dimension-input" />
-                </FormField>
-                <FormField label={t('workflow.widthMm')} required error={profileErrors[1]}>
-                  <input id="board-width" type="number" min="1" step="1" value={boardWidth} onChange={(e) => { retirePlan(); setBoardWidth(e.target.value); }} className="form-input dimension-input" />
-                </FormField>
+                {profileInput(0, 'board-thickness', setBoardThickness)}
+                {profileInput(1, 'board-width', setBoardWidth)}
                 <FormField label={t('workflow.sawBlade')} unit="mm" required tip={t('workflow.kerfHint')} error={inputErrors.sawKerf}>
                   <input
                     id="saw-kerf"
@@ -739,8 +795,36 @@ const CuttingOptimizer = () => {
                   />
                 </FormField>
               </div>
+              <div className="board-preparation">
+                <div className="relative flex items-center min-h-8">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked={!!stock} onChange={() => {
+                      retirePlan();
+                      changeStock(stock ? null : profileFields(productSel.product));
+                    }} />
+                    {t('boardPrep.start')}
+                  </label>
+                  <InfoTip label={t('boardPrep.start')}>{t('boardPrep.hint')}</InfoTip>
+                </div>
+                {stock && <div>
+                  <div className="board-dimensions">
+                    {profileInput(2, 'stock-thickness', thickness => changeStock({ ...stock, thickness }))}
+                    {profileInput(3, 'stock-width', width => changeStock({ ...stock, width }))}
+                    {suggestedStock && <button className="btn-text board-stock-suggestion" type="button"
+                      onClick={() => {
+                        setProductSel({ ...suggestedStock, details: productSel.details });
+                        useSize(suggestion);
+                        document.getElementById('stock-thickness').focus();
+                      }}>
+                      {t('productUi.useSize', { size: selectionName(suggestedStock, i18n.language) })}
+                    </button>}
+                  </div>
+                  <p className="synthetic">{t('boardPrep.yield')}</p>
+                </div>}
+              </div>
             </div>
-            <TimberPreview width={boardWidth} thickness={boardThickness} kerf={sawKerf} />
+            {previewStock ? <BoardSectionPreview stock={sectionDims} finished={finished} />
+              : <TimberPreview width={boardWidth} thickness={boardThickness} kerf={sawKerf} />}
             </div>
           </SectionCard>
 
@@ -861,6 +945,7 @@ const CuttingOptimizer = () => {
             open={pricingOpen}
             onToggle={() => setPricingOpen((open) => !open)}
           >
+            {previewStock && <p>{t('boardPrep.priceStock', { size: sizeLabel(sectionDims) })}</p>}
             <p className="synthetic">{t(optimizeFor === 'cost' ? 'boardUi.costPricesIntro' : 'ui.stockPricingOptional')}</p>
             <label className="flex items-center gap-2" style={{ cursor: 'pointer', fontSize: '13.5px', fontWeight: 600 }}>
               <input
@@ -984,8 +1069,9 @@ const CuttingOptimizer = () => {
             <div>
               <h1 className="step-h1">{t('workflow.yourCuttingPlan')}</h1>
               <p className="plan-material-summary" data-testid="plan-material-summary">
-                {boardStockLabel(material, boardThickness, boardWidth)}
+                {purchaseLabel}{stock && <> → {t('boardPrep.finished')}: {sizeLabel(finished)}</>}
               </p>
+              {stock && <p className="synthetic">{t('boardPrep.lengthOnly')}</p>}
             </div>
           </div>
 
@@ -1015,7 +1101,7 @@ const CuttingOptimizer = () => {
               </dl>
             </div>
 
-            <ResultDisplay result={displayedResult} projectName={projectName} parts={parts} materialLabel={boardStockLabel(material, boardThickness, boardWidth)} appliedCost={appliedCost} onAddStockPrices={addStockPrices}>
+            <ResultDisplay result={displayedResult} projectName={projectName} parts={parts} materialLabel={purchaseLabel} appliedCost={appliedCost} onAddStockPrices={addStockPrices}>
               {appliedCost && <div className="board-cost-details">
                 <Disclosure
                   title={t('boardResultUi.costDetails')}
