@@ -10,7 +10,7 @@ Route: `/model-cutlist`.
 | Format | What you get |
 | --- | --- |
 | **STL** | Every solid in the file, split out and measured. |
-| **STEP / STP** | The same, plus real component names, materials, and assembly hierarchy — because STEP carries that metadata and STL doesn't. |
+| **STEP / STP** | Measured solids with names, materials and assembly data. |
 
 Files up to 50 MB. Partsible works in millimetres; the file's own declared unit
 is used if it has one.
@@ -27,7 +27,8 @@ is used if it has one.
       gives the same 23 parts and 3 cutlists, and keeps the real component names
       from the CAD model, such as *Top Studs*, *Front Left Leg* and *Top Ply*.
 
-    Drop one on the page and press **Read the model**.
+    Choose **Try an example** to load the bench STL in the app, or drop
+    either file on the page. Then press **Read the model**.
 
 ## Workflow
 
@@ -115,13 +116,19 @@ model has been read, both formats get the parts lineup below.
 
 ### Parts lineup
 
-After the model has been read, the cutlists step shows a schematic 3D lineup of
-the measured parts. Each cutlist has its own colour, shown as a dot beside its
-row. Within a cutlist, every distinct length gets its own shade of that colour,
-longest darkest, so identical parts match and different lengths are easy to
-tell apart.
+After reading a supported STL, Partsible can keep the assembly in view and
+highlight the parts in a selected cutlist. Use **Separate parts** to see how
+the pieces fit together and **Assemble** to return them to their original
+positions.
 
-![Parts lineup of the measured parts, with the cutlists found and the parts that could not be measured](../assets/screenshots/model-parts-lineup.png)
+![The demo bench alongside the three cutlists](../assets/screenshots/model-assembled.png)
+
+For STEP files and STLs whose solids cannot be matched reliably, Partsible
+draws a schematic lineup of the measured parts. Each cutlist has its own
+colour, shown as a dot beside its row. Within a cutlist, each distinct length
+gets its own shade, longest darkest.
+
+![Measured parts from a STEP file alongside their cutlists](../assets/screenshots/model-parts-lineup.png)
 
 - Point at, or tab to, a cutlist row to highlight its parts. The others fade.
 - Open **Show lengths** on a cutlist to see a swatch beside each length. Point

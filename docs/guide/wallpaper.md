@@ -65,7 +65,7 @@ you cut lengthwise, how many rolls you buy and whether you are left with a
 sliver that is hard to hang. Set it with **Start each wall with** in the
 **Pattern & hanging** section on the Wallpaper step.
 
-![The Hanging card with the Start each wall with setting](../assets/screenshots/wallpaper-hanging.png)
+![Pattern and hanging settings with a half-drop preview](../assets/screenshots/wallpaper-hanging.png)
 
 ### Recommended
 
@@ -229,7 +229,7 @@ elevation, strip table and special-piece drawings. Choose a wall from the
 picker or directly in the room overview. Each piece is named on the wall
 drawing and says where it hangs, so the table and drawing are easy to match.
 
-![A piece drawing with a window, a heat pump, trim, the up direction and measurements](../assets/screenshots/wallpaper-piece-drawing.png)
+![A piece drawing showing a heat pump cut, trim, and hanging direction](../assets/screenshots/wallpaper-piece-drawing.png)
 
 Each drawing shows:
 
