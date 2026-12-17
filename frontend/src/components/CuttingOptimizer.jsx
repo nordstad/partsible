@@ -44,6 +44,7 @@ import {
 } from '../utils/validators';
 import { useAuth } from '../contexts/AuthContext';
 import BoardLengthRow from './BoardLengthRow';
+import BoardPreparation from './BoardPreparation';
 import CatalogPage from './CatalogPage';
 import { TimberPreview, BoardSectionPreview } from './MaterialPreviews';
 import ConfirmDialog from './ConfirmDialog';
@@ -83,6 +84,8 @@ const profileFields = profile => ({
 });
 
 const sameProfile = (a, b) => a.thickness === Number(b.thickness) && a.width === Number(b.width);
+
+const motionAllowed = () => window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches;
 
 const CuttingOptimizer = () => {
   const { t, i18n } = useTranslation();
@@ -163,6 +166,24 @@ const CuttingOptimizer = () => {
   // reads as the page scolding the user for its own toggle.
   const stockSectionRef = useRef(null);
   const partsHeadingRef = useRef(null);
+  const rowChange = useRef(null);
+
+  // Only direct add/remove actions move focus. Loading, pasting and typing keep it.
+  useLayoutEffect(() => {
+    if (!rowChange.current) return;
+    const { section, index, added } = rowChange.current;
+    rowChange.current = null;
+    const field = section === 'board-parts'
+      ? document.getElementById(`length-${Math.min(index, parts.length - 1)}`)
+      : stockSectionRef.current?.querySelectorAll('tbody input')[Math.min(index, boards.length - 1)];
+    field?.focus();
+    if (field && motionAllowed()) {
+      field.closest('tr').animate?.([
+        { opacity: .5, transform: `translateY(${added ? -4 : 5}px)` },
+        { opacity: 1, transform: 'none' },
+      ], { duration: added ? 180 : 130, easing: 'ease-out' });
+    }
+  }, [parts, boards]);
 
   // This page requires sign-in, so project groups and saved plans are always available.
   // Loaded defaults are also applied once so the user settings act as the real starting state.
@@ -316,17 +337,27 @@ const CuttingOptimizer = () => {
     ));
   };
 
-  const addPart = () => { retirePlan(); setParts([...parts, { length: "", quantity: "", name: "" }]); };
+  const addPart = () => {
+    retirePlan();
+    rowChange.current = { section: 'board-parts', index: parts.length, added: true };
+    setParts([...parts, { length: "", quantity: "", name: "" }]);
+  };
   const loadExample = () => { retirePlan(); setParts(EXAMPLE_PARTS.map((part) => ({ ...part }))); };
   const removePart = (index) => {
     if (parts.length <= 1) return;
     retirePlan();
+    rowChange.current = { section: 'board-parts', index };
     setParts(parts.filter((_, i) => i !== index));
   };
-  const addBoard = () => { retirePlan(); setBoards([...boards, ""]); };
+  const addBoard = () => {
+    retirePlan();
+    rowChange.current = { section: 'board-stock', index: boards.length, added: true };
+    setBoards([...boards, ""]);
+  };
   const removeBoard = (index) => {
     if (boards.length <= 1) return;
     retirePlan();
+    rowChange.current = { section: 'board-stock', index };
     const removedLength = parseFloat(boards[index]);
     const remainingBoards = boards.filter((_, i) => i !== index);
     setBoards(remainingBoards);
@@ -409,6 +440,12 @@ const CuttingOptimizer = () => {
   const useSize = entry => {
     retirePlan();
     const profile = profileFields(entry);
+    if (motionAllowed()) {
+      for (const axis of ['thickness', 'width']) {
+        const field = document.getElementById(`${stock ? 'stock' : 'board'}-${axis}`);
+        field.animate?.([{ backgroundColor: 'var(--accent-bg)' }, { backgroundColor: 'var(--field)' }], 360);
+      }
+    }
     if (stock) replaceStock(profile);
     else {
       setBoardThickness(profile.thickness);
@@ -762,7 +799,7 @@ const CuttingOptimizer = () => {
               ? <SectionStatus todo={materialMissing.length ? t('boardUi.materialNeeded', { fields: materialMissing.map(field => field.toLocaleLowerCase(i18n.language)).join(', ') }) : t('boardUi.checkMaterial')} />
               : <SectionStatus done={t('boardUi.profileDone')} />}
           >
-            <div className="material-pair">
+            <div className="material-pair" data-species={productSel.details?.species}>
             <div className="board-material-fields">
               <div className="board-product-field">
                 <span className="form-label">{t('productUi.product')}{' '}<span className="opt-mark">{t('formUi.optionalMark')}</span></span>
@@ -806,7 +843,7 @@ const CuttingOptimizer = () => {
                   </label>
                   <InfoTip label={t('boardPrep.start')}>{t('boardPrep.hint')}</InfoTip>
                 </div>
-                {stock && <div>
+                {stock && <div className="stock-fields">
                   <div className="board-dimensions">
                     {profileInput(2, 'stock-thickness', thickness => changeStock({ ...stock, thickness }))}
                     {profileInput(3, 'stock-width', width => changeStock({ ...stock, width }))}
@@ -823,8 +860,10 @@ const CuttingOptimizer = () => {
                 </div>}
               </div>
             </div>
-            {previewStock ? <BoardSectionPreview stock={sectionDims} finished={finished} />
-              : <TimberPreview width={boardWidth} thickness={boardThickness} kerf={sawKerf} />}
+            <div className="board-art">
+              <TimberPreview width={boardWidth} thickness={boardThickness} kerf={sawKerf} />
+              {previewStock && <BoardSectionPreview stock={sectionDims} finished={finished} />}
+            </div>
             </div>
           </SectionCard>
 
@@ -1101,6 +1140,7 @@ const CuttingOptimizer = () => {
               </dl>
             </div>
 
+            <BoardPreparation stock={sectionDims} result={displayedResult} t={t} />
             <ResultDisplay result={displayedResult} projectName={projectName} parts={parts} materialLabel={purchaseLabel} appliedCost={appliedCost} onAddStockPrices={addStockPrices}>
               {appliedCost && <div className="board-cost-details">
                 <Disclosure

@@ -9,6 +9,21 @@ const project = {
 };
 
 describe('BoardPlanDocument', () => {
+  it.each([
+    [34, 45, 'Plane to 34 mm thick', '11 mm total across both faces'],
+    [45, 24, 'Rip or mill to 24 mm wide', '21 mm total across both edges'],
+  ])('shows only the required operation for a %s × %s mm finished board', (thickness, width, target, total) => {
+    render(<BoardPlanDocument project={{
+      ...project, board_width: 45,
+      optimization_result: { cut_list: [[600, 600]], finished_profile: { thickness, width } },
+    }} />);
+    const section = screen.getByRole('heading', { name: 'Prepare 1 board' }).closest('section');
+    expect(section.querySelectorAll('dt')).toHaveLength(1);
+    expect(section).toHaveTextContent(target);
+    expect(section).toHaveTextContent(total);
+    expect(section.querySelector('svg.material-art')).toBeInTheDocument();
+  });
+
   it.each(['named rows', 'legacy map'])('preserves fractional profile, stock, and cuts from %s', (format) => {
     const fractionalProject = {
       ...project, board_thickness: 44.8, board_width: 95.2,

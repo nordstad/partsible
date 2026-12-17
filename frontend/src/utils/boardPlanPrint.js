@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { boardCutHeading, boardSummaryRows } from '../components/BoardPlanDocument';
+import BoardPreparation from '../components/BoardPreparation';
 import { restoreBoardParts } from './boardParts';
 import { printProjectPlans } from './printProject';
 import { formatMillimetres } from './measurements';
@@ -15,6 +16,14 @@ const BoardPlanPrint = ({ project, t, language }) => {
   return h('div', { className: 'board-plan-print' }, [
     h('style', { key: 'style' }, `.board-plan-print section { margin: 0 0 9mm; } .board-plan-print h2 { margin: 0 0 4mm; font-size: 14pt; } .board-plan-print .plan-summary { display:grid; grid-template-columns:repeat(3,1fr); gap:3mm 6mm; margin:0; } .board-plan-print dt { color:#6b6a60; font-size:8pt; } .board-plan-print dd { margin:1mm 0 0; font-size:10pt; font-weight:700; } .board-plan-print img { display:block; max-width:100%; max-height:180mm; margin:0 auto; } .board-plan-print table { width:100%; border-collapse:collapse; margin-top:4mm; } .board-plan-print th,.board-plan-print td { padding:2mm; border-bottom:.2mm solid #e3e1d6; text-align:left; }`),
     h('section', { key: 'summary' }, [h('h2', { key: 'title' }, t('wallpaperUi.summaryTitle')), h('dl', { key: 'rows', className: 'plan-summary' }, boardSummaryRows(project, t, language).map(([term, value]) => h('div', { key: term }, [h('dt', { key: 'term' }, term), h('dd', { key: 'value' }, value)])))]),
+    result.finished_profile && h('style', { key: 'prep-style' }, `
+      .board-prep-plan { display:flex; align-items:center; justify-content:space-between; break-inside:avoid; }
+      .board-prep-plan dt { color:inherit; font-size:11pt; font-weight:bold; margin-top:3mm; }
+      .board-prep-plan dd { font-weight:normal; }
+      .board-prep-plan .material-art { width:68mm; text-anchor:middle; font-size:14px; }
+      .board-prep-plan .finished-size { paint-order:stroke; stroke:#eac18a; stroke-width:4px; }
+    `),
+    h(BoardPreparation, { key: 'prep', stock: { thickness: project.board_thickness, width: project.board_width }, result, t }),
     parts.length > 0 && h('section', { key: 'parts' }, [
       h('h2', { key: 'title' }, t('workflow.partsToCut')),
       h('table', { key: 'table', className: 'board-plan-parts' }, [
@@ -47,5 +56,8 @@ const BoardPlanPrint = ({ project, t, language }) => {
   ]);
 };
 
-export const buildBoardPlanHtml = (project, t, language) => renderToStaticMarkup(h(BoardPlanPrint, { project, t, language }));
+export const buildBoardPlanHtml = (project, t, language) => renderToStaticMarkup(
+  h(BoardPlanPrint, { project, t, language }),
+  { identifierPrefix: project.id ? `board-${project.id}-` : '' },
+);
 export const printBoardPlan = (project, t, language) => printProjectPlans({ title: project.name, meta: '', paper: 'a4', plans: [{ name: project.name, facts: [], bodyHtml: buildBoardPlanHtml(project, t, language) }] });

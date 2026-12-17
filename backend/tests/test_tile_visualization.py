@@ -233,10 +233,15 @@ def _waste_rects(svg):
     return re.findall(r'<rect[^>]*fill="url\(#waste\)"', svg)
 
 
+def _dimensions(svg):
+    labels = ET.fromstring(svg).iter("{http://www.w3.org/2000/svg}text")
+    return [label.get("aria-label") for label in labels]
+
+
 def test_straight_cut_template_marks_the_saw_line_and_the_strip_to_remove():
     svg = _piece_svg(_rect_tile(287, 600))
 
-    texts = _texts(svg)
+    texts = _dimensions(svg)
     assert "287 mm" in texts
     assert "600 mm" in texts
     assert texts.count("CUT 13 mm") == 1
@@ -248,7 +253,7 @@ def test_straight_cut_template_marks_the_saw_line_and_the_strip_to_remove():
 def test_corner_cut_template_marks_both_saw_lines():
     svg = _piece_svg(_rect_tile(287, 500))
 
-    texts = _texts(svg)
+    texts = _dimensions(svg)
     assert "CUT 13 mm" in texts
     assert "CUT 100 mm" in texts
     assert "287 mm" in texts
@@ -259,7 +264,7 @@ def test_corner_cut_template_marks_both_saw_lines():
 def test_cut_template_of_a_rotated_tile_measures_from_its_rotated_shape():
     svg = _piece_svg(_rect_tile(287, 300, nominal_width=600, nominal_height=300))
 
-    texts = _texts(svg)
+    texts = _dimensions(svg)
     assert "CUT 313 mm" in texts
     assert not any(t.startswith("CUT") and t != "CUT 313 mm" for t in texts)
 
@@ -268,7 +273,7 @@ def test_cut_template_lengths_always_add_up_to_the_whole_tile():
     # 286.6 and 13.4 both round to whole mm that must still sum to 300.
     svg = _piece_svg(_rect_tile(286.6, 600))
 
-    texts = _texts(svg)
+    texts = _dimensions(svg)
     assert "287 mm" in texts
     assert "CUT 13 mm" in texts
 
@@ -285,7 +290,7 @@ def test_notched_template_draws_the_opening_and_measures_its_position():
         )
     )
 
-    texts = _texts(svg)
+    texts = _dimensions(svg)
     assert texts.count("NOTCH 100 mm") == 2  # its width and its height
     assert "50 mm" in texts  # from the left edge to the opening
     assert "150 mm" in texts  # from the opening to the right edge
@@ -304,10 +309,11 @@ def test_notch_in_the_middle_of_a_tile_is_measured_from_every_side():
         )
     )
 
-    texts = _texts(svg)
+    texts = _dimensions(svg)
     assert "NOTCH 80 mm" in texts
     assert "NOTCH 60 mm" in texts
     assert {"100 mm", "120 mm", "200 mm", "340 mm"} <= set(texts)
+    assert len(_saw_lines(svg)) == 4
 
 
 def test_trimmed_and_notched_template_shows_both_kinds_of_waste():
@@ -320,10 +326,45 @@ def test_trimmed_and_notched_template_shows_both_kinds_of_waste():
         )
     )
 
-    texts = _texts(svg)
+    texts = _dimensions(svg)
     assert "CUT 13 mm" in texts
     assert "NOTCH 100 mm" in texts
-    assert len(_saw_lines(svg)) == 1
+    assert len(_saw_lines(svg)) == 3  # trim plus the two internal notch edges
+
+
+@pytest.mark.parametrize("notched", [True, False])
+def test_template_reserves_orange_for_actual_cuts(notched):
+    svg = _piece_svg(
+        _rect_tile(
+            1200,
+            600 if notched else 300,
+            1200,
+            600,
+            kind=TileKind.NOTCHED if notched else TileKind.CUT,
+            notches=((200, 300, 200, 300),) if notched else (),
+        )
+    )
+    root = ET.fromstring(svg)
+    assert sorted(_texts(svg)) == sorted(
+        ["1200 mm", "600 mm", "200 mm", "200 mm", "800 mm", "300 mm", "300 mm"]
+        if notched
+        else ["1200 mm", "300 mm", "300 mm"]
+    )
+    tile = root.find('.//{*}rect[@fill="url(#waste)"]')
+    x, y = float(tile.get("x")), float(tile.get("y"))
+    scale = float(tile.get("width")) / 1200
+    cuts = [
+        tuple(
+            round((float(line.get(attr)) - origin) / scale)
+            for attr, origin in zip(("x1", "y1", "x2", "y2"), (x, y, x, y))
+        )
+        for line in root.findall('.//*[@stroke="#d94801"]')
+    ]
+    assert cuts == (
+        [(200, 300, 200, 600), (400, 300, 400, 600), (200, 300, 400, 300)]
+        if notched
+        else [(0, 300, 1200, 300)]
+    )
 
 
 def test_every_dimension_label_stays_inside_the_canvas():
@@ -454,7 +495,7 @@ def test_notch_is_drawn_where_the_layout_puts_it_measured_from_the_top():
     from_top = (float(notch_rect.get("y")) - float(tile_rect.get("y"))) / scale
     assert from_top == pytest.approx(100, abs=0.5)
     assert float(notch_rect.get("height")) / scale == pytest.approx(60, abs=0.5)
-    texts = _texts(svg)
+    texts = _dimensions(svg)
     assert "NOTCH 60 mm" in texts
     assert "100 mm" in texts  # from the top edge down to the opening
     assert "440 mm" in texts  # from the opening down to the bottom edge
@@ -884,20 +925,13 @@ def test_diagonal_piece_template_measures_boundary_offsets_outside_piece():
 
     # The two 87mm corner offsets locate the cut intersections on the
     # original 600mm tile; 426mm is the kept boundary and 301mm are the cuts.
-    assert svg.count("87 mm") == 2
-    assert "426 mm" in svg
-    assert svg.count("301 mm") == 2
-    assert svg.count("CUT 301 mm") == 2
-    assert (
-        svg.count('stroke="#d94801"') >= 15
-    )  # five dimensions, each with extension marks
-
+    assert sorted(_texts(svg)) == ["301 mm", "301 mm", "426 mm", "87 mm", "87 mm"]
+    assert _dimensions(svg).count("CUT 301 mm") == 2
+    assert len(_saw_lines(svg)) == 2
+    assert svg.count('stroke="#827e70"') == 15  # five dimensions with extensions
     labels = [
-        (float(x), float(y), text)
-        for x, y, text in re.findall(
-            r'<text x="([\d.-]+)" y="([\d.-]+)"[^>]*fill="#d94801">([^<]+)</text>',
-            svg,
-        )
+        (float(label.get("x")), float(label.get("y")), label.text)
+        for label in ET.fromstring(svg).iter("{http://www.w3.org/2000/svg}text")
     ]
     boxes = [
         (x - len(text) * 7.2 / 2, y - 14, x + len(text) * 7.2 / 2, y + 3)

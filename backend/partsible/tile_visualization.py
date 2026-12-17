@@ -647,10 +647,37 @@ def generate_piece_diagram(tile, fill: str) -> str:
 
 
 _SAW_COLOR = "#d94801"
+_GUIDE = "#827e70"
+_TEMPLATE_PAPER = "#ffffff"
+_WASTE_PATTERN = (
+    '<defs><pattern id="waste" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+    '<rect width="7" height="7" fill="#f2f1ed"/>'
+    '<path d="M3.5 0v7" stroke="#969386" stroke-width="1"/>'
+    "</pattern></defs>"
+)
 _LABEL_CHAR_WIDTH = 7.2  # px per character at the 12px bold label size
-_LABEL_ROW_HEIGHT = 15
+_LABEL_ROW_HEIGHT = 18
 _MIN_PAD = 44
 _END = -1  # label placement: beyond the end of its chain
+
+
+def _measurement(label):
+    # Keep the cut type in the accessible name, outside the printed dimensions.
+    return label.removeprefix("NOTCH ").removeprefix("CUT ")
+
+
+def _label_width(label):
+    return len(_measurement(label)) * _LABEL_CHAR_WIDTH
+
+
+def _dimension_text(x, y, label, anchor="middle", rotate=""):
+    return (
+        f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}"{rotate} '
+        f'font-family="Arial,sans-serif" font-size="12" font-weight="600" '
+        f'fill="{_INK}" stroke="{_TEMPLATE_PAPER}" stroke-width="4" '
+        f'stroke-linejoin="round" paint-order="stroke" aria-label="{label}">'
+        f"{_measurement(label)}</text>"
+    )
 
 
 def _label_rows(
@@ -662,7 +689,7 @@ def _label_rows(
     so labels never collide."""
     rows, next_row = [], 1
     for index, (length, label) in enumerate(zip(lengths_px, labels)):
-        if length >= len(label) * _LABEL_CHAR_WIDTH + 8:
+        if length >= _label_width(label) + 8:
             rows.append(0)
         elif allow_end and index == len(labels) - 1:
             rows.append(_END)
@@ -673,17 +700,13 @@ def _label_rows(
 
 
 def _lane_gap(rows: list[int]) -> float:
-    return 24 + _LABEL_ROW_HEIGHT * max(max(rows, default=0), 0)
+    return 32 + _LABEL_ROW_HEIGHT * max(max(rows, default=0), 0)
 
 
 def _end_overflow(rows: list[int], labels: list[str]) -> float:
     """How far a label placed beyond the chain's end reaches past the tile."""
     return max(
-        (
-            len(label) * _LABEL_CHAR_WIDTH + 24
-            for row, label in zip(rows, labels)
-            if row == _END
-        ),
+        (_label_width(label) + 24 for row, label in zip(rows, labels) if row == _END),
         default=0,
     )
 
@@ -691,12 +714,11 @@ def _end_overflow(rows: list[int], labels: list[str]) -> float:
 def _dimension_chain(
     elements, side, positions, labels, ext_px, lane_px, offset, rows
 ) -> None:
-    """Draw one dimension chain: extension lines from `ext_px` out to a
-    baseline `offset` beyond `lane_px`, one dimension line per segment, and a
-    label per segment. `positions` are screen coordinates along the chain."""
+    """Draw ticks and a baseline just outside the previous lane, with labels
+    on the far side. `positions` are screen coordinates along the chain."""
     horizontal = side in ("top", "bottom")
     sign = -1 if side in ("top", "left") else 1
-    base = lane_px + sign * offset
+    base = lane_px + sign * (offset + 13)
 
     def at(along, across):
         return (along, across) if horizontal else (across, along)
@@ -705,44 +727,38 @@ def _dimension_chain(
         (x1, y1), (x2, y2) = a, b
         elements.append(
             f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" '
-            f'stroke="{_SAW_COLOR}" stroke-width="{width}"/>'
+            f'stroke="{_GUIDE}" stroke-width="{width}"/>'
         )
 
     for position in positions:
-        line(at(position, ext_px), at(position, base), 1.5)
+        line(at(position, ext_px + sign * 3), at(position, base + sign * 3), 0.7)
+        line(at(position - 2.5, base + 2.5), at(position + 2.5, base - 2.5), 1.2)
+    line(at(positions[0], base), at(positions[-1], base), 0.8)
     for start, end, label, row in zip(positions, positions[1:], labels, rows):
-        line(at(start, base), at(end, base), 2)
         mid = (start + end) / 2
         along, anchor = mid, "middle"
         if row == _END:
             # Beyond the chain's end, in the direction the chain runs (right
             # for a horizontal chain, down for a vertical one — whose text
             # reads upward, so it starts a label's length past the end).
-            length = len(label) * _LABEL_CHAR_WIDTH
+            length = _label_width(label)
+            line(at(mid, base), at(end + 5, base + sign * 10), 0.7)
             along = end + 8 if horizontal else end + 8 + length
             anchor = "start"
             row = 0
         elif row:
             # A raised label stays within the span it measures, so it never
             # runs into another chain's labels past the tile's edge.
-            half = len(label) * _LABEL_CHAR_WIDTH / 2
+            half = _label_width(label) / 2
             low, high = min(positions) + half, max(positions) - half
             along = min(max(mid, low), high) if low <= high else low
-        if side in ("top", "left"):
-            text_across = base + 17 + _LABEL_ROW_HEIGHT * row
-        else:
-            text_across = base - 5 - _LABEL_ROW_HEIGHT * row
+        text_across = base + sign * (12 + _LABEL_ROW_HEIGHT * row) + 4
         if row:
-            reach = 3 + _LABEL_ROW_HEIGHT * row
-            line(at(mid, base), at(mid, base - sign * reach), 1)
+            reach = 4 + _LABEL_ROW_HEIGHT * row
+            line(at(mid, base), at(mid, base + sign * reach), 0.7)
         x, y = at(along, text_across)
         rotate = "" if horizontal else f' transform="rotate(-90 {x:.1f} {y:.1f})"'
-        elements.append(
-            f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}"{rotate} '
-            f'font-family="Arial,sans-serif" font-size="12" font-weight="bold" '
-            f'fill="{_SAW_COLOR}" stroke="{_BACKGROUND}" stroke-width="4" '
-            f'stroke-linejoin="round" paint-order="stroke">{label}</text>'
-        )
+        elements.append(_dimension_text(x, y, label, anchor, rotate))
 
 
 def _chain_spans(total: int, notch: tuple[int, int]):
@@ -810,8 +826,6 @@ def generate_rectangular_piece_diagram(tile, fill: str) -> str:
         v_labels, v_lengths = chain_specs(v_spans)
         h_rows = _label_rows(h_lengths, h_labels)
         v_rows = _label_rows(v_lengths, v_labels, allow_end=False)
-        bottom_offset += _lane_gap(h_rows)
-        right_offset += _lane_gap(v_rows)
         overflow_right = max(overflow_right, _end_overflow(h_rows, h_labels))
         notch_lanes.append(
             (
@@ -825,6 +839,8 @@ def generate_rectangular_piece_diagram(tile, fill: str) -> str:
                 right_offset,
             )
         )
+        bottom_offset += _lane_gap(h_rows)
+        right_offset += _lane_gap(v_rows)
 
     pad_top = max(top_gap + 12, _MIN_PAD)
     pad_left = max(left_gap + 12, _MIN_PAD)
@@ -842,24 +858,34 @@ def generate_rectangular_piece_diagram(tile, fill: str) -> str:
 
     elements = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_width:.0f}" height="{svg_height:.0f}" viewBox="0 0 {svg_width:.0f} {svg_height:.0f}">',
-        '<defs><pattern id="waste" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#aaa79b" stroke-width="2"/></pattern></defs>',
-        f'<rect width="100%" height="100%" fill="{_BACKGROUND}"/>',
-        f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{tile_w:.1f}" height="{tile_h:.1f}" fill="url(#waste)" stroke="{_INK}" stroke-width="2"/>',
-        f'<rect x="{sx(0):.1f}" y="{sy(0):.1f}" width="{kept_w * scale:.1f}" height="{kept_h * scale:.1f}" fill="{fill}" stroke="{_INK}" stroke-width="1.5"/>',
+        _WASTE_PATTERN,
+        f'<rect width="100%" height="100%" fill="{_TEMPLATE_PAPER}"/>',
+        f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{tile_w:.1f}" height="{tile_h:.1f}" fill="url(#waste)"/>',
+        f'<rect x="{sx(0):.1f}" y="{sy(0):.1f}" width="{kept_w * scale:.1f}" height="{kept_h * scale:.1f}" fill="{fill}"/>',
     ]
+    saw = []
     for left, right, top, bottom in notches:
         elements.append(
-            f'<rect x="{sx(left):.1f}" y="{sy(top):.1f}" width="{(right - left) * scale:.1f}" height="{(bottom - top) * scale:.1f}" fill="url(#waste)" stroke="{_INK}" stroke-width="1.5"/>'
+            f'<rect x="{sx(left):.1f}" y="{sy(top):.1f}" width="{(right - left) * scale:.1f}" height="{(bottom - top) * scale:.1f}" fill="url(#waste)"/>'
         )
+        # An opening against an existing tile edge needs no cut along that edge.
+        for x in (left, right):
+            if 0 < x < kept_w:
+                saw.append((sx(x), sy(top), sx(x), sy(bottom)))
+        for y in (top, bottom):
+            if 0 < y < kept_h:
+                saw.append((sx(left), sy(y), sx(right), sy(y)))
 
-    saw = []
+    elements.append(
+        f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{tile_w:.1f}" height="{tile_h:.1f}" fill="none" stroke="{_INK}" stroke-width="1.2"/>'
+    )
     if kept_w < nominal_w:
         saw.append((sx(kept_w), sy(0), sx(kept_w), sy(nominal_h)))
     if kept_h < nominal_h:
         saw.append((sx(0), sy(kept_h), sx(nominal_w), sy(kept_h)))
     for x1, y1, x2, y2 in saw:
         elements.append(
-            f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{_SAW_COLOR}" stroke-width="3"/>'
+            f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{_SAW_COLOR}" stroke-width="3" stroke-linecap="square"/>'
         )
 
     _dimension_chain(
@@ -869,7 +895,7 @@ def generate_rectangular_piece_diagram(tile, fill: str) -> str:
         top_labels,
         y0,
         y0,
-        top_gap,
+        0,
         top_rows,
     )
     _dimension_chain(
@@ -879,7 +905,7 @@ def generate_rectangular_piece_diagram(tile, fill: str) -> str:
         left_labels,
         x0,
         x0,
-        left_gap,
+        0,
         left_rows,
     )
     for (
@@ -963,14 +989,14 @@ def generate_diagonal_piece_diagram(tile, fill: str) -> str:
 
     elements = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_width:.0f}" height="{svg_height:.0f}" viewBox="0 0 {svg_width:.0f} {svg_height:.0f}">',
-        '<defs><pattern id="waste" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#aaa79b" stroke-width="2"/></pattern></defs>',
-        f'<rect width="100%" height="100%" fill="{_BACKGROUND}"/>',
+        _WASTE_PATTERN,
+        f'<rect width="100%" height="100%" fill="{_TEMPLATE_PAPER}"/>',
     ]
 
     elements.extend(
         [
-            f'<polygon points="{full_points}" fill="url(#waste)" stroke="{_INK}" stroke-width="2"/>',
-            f'<polygon points="{polygon}" fill="{fill}" stroke="{_INK}" stroke-width="1.5"/>',
+            f'<polygon points="{full_points}" fill="url(#waste)" stroke="{_INK}" stroke-width="1.2"/>',
+            f'<polygon points="{polygon}" fill="{fill}" stroke="{_INK}" stroke-width="1.2"/>',
         ]
     )
 
@@ -1004,12 +1030,13 @@ def generate_diagonal_piece_diagram(tile, fill: str) -> str:
         return candidate
 
     label_boxes = []
+    dimension_labels = []
 
     def add_dimension(start, end, normal, label):
         sx, sy = point(start)
         ex, ey = point(end)
         screen_normal = (normal[0], -normal[1])
-        text_width = max(12, len(label) * 7.2)
+        text_width = _label_width(label)
         text_height = 14
         _midpoint_x, _midpoint_y = (sx + ex) / 2, (sy + ey) / 2
 
@@ -1022,7 +1049,10 @@ def generate_diagonal_piece_diagram(tile, fill: str) -> str:
                 for other in label_boxes
             )
 
-        offset = 22
+        # A horizontal label on a sloped or vertical edge must clear the cut
+        # with its nearest corner, not just its centre.
+        nx, ny = screen_normal
+        offset = max(22, abs(nx) * text_width / 2 + abs(ny) * 9 + 10 * ny + 5)
         max_attempts = max(1, int(max(svg_width, svg_height) / 22) + 1)
         for _ in range(max_attempts):
             ox1, oy1 = sx + screen_normal[0] * offset, sy + screen_normal[1] * offset
@@ -1050,18 +1080,15 @@ def generate_diagonal_piece_diagram(tile, fill: str) -> str:
             text_x, text_y = (ox1 + ox2) / 2, (oy1 + oy2) / 2 - 5
 
         elements.append(
-            f'<line x1="{ox1:.1f}" y1="{oy1:.1f}" x2="{ox2:.1f}" y2="{oy2:.1f}" stroke="#d94801" stroke-width="2"/>'
+            f'<line x1="{ox1:.1f}" y1="{oy1:.1f}" x2="{ox2:.1f}" y2="{oy2:.1f}" stroke="{_GUIDE}" stroke-width="0.8"/>'
         )
         elements.append(
-            f'<line x1="{sx:.1f}" y1="{sy:.1f}" x2="{ox1:.1f}" y2="{oy1:.1f}" stroke="#d94801" stroke-width="2"/>'
+            f'<line x1="{sx:.1f}" y1="{sy:.1f}" x2="{ox1:.1f}" y2="{oy1:.1f}" stroke="{_GUIDE}" stroke-width="0.7"/>'
         )
         elements.append(
-            f'<line x1="{ex:.1f}" y1="{ey:.1f}" x2="{ox2:.1f}" y2="{oy2:.1f}" stroke="#d94801" stroke-width="2"/>'
+            f'<line x1="{ex:.1f}" y1="{ey:.1f}" x2="{ox2:.1f}" y2="{oy2:.1f}" stroke="{_GUIDE}" stroke-width="0.7"/>'
         )
-        elements.append(
-            f'<text x="{text_x:.1f}" y="{text_y:.1f}" text-anchor="middle" '
-            f'font-family="Arial,sans-serif" font-size="12" font-weight="bold" fill="#d94801">{label}</text>'
-        )
+        dimension_labels.append(_dimension_text(text_x, text_y, label))
 
     def is_on_side(vertex, side):
         half_width, half_height = width / 2, height / 2
@@ -1135,10 +1162,12 @@ def generate_diagonal_piece_diagram(tile, fill: str) -> str:
             # This is a cut edge - draw the actual saw line, then annotate it
             # with a second dimension line outside the kept polygon.
             elements.append(
-                f'<line x1="{sx:.1f}" y1="{sy:.1f}" x2="{ex:.1f}" y2="{ey:.1f}" stroke="#d94801" stroke-width="3"/>'
+                f'<line x1="{sx:.1f}" y1="{sy:.1f}" x2="{ex:.1f}" y2="{ey:.1f}" stroke="{_SAW_COLOR}" stroke-width="3"/>'
             )
             add_dimension(start, end, normal, f"CUT {length:.0f} mm")
 
+    # Later extension lines can cross earlier dimensions on a diagonal piece.
+    elements.extend(dimension_labels)
     elements.append("</svg>")
     visualizer = TileSVGVisualizer()
     return visualizer.svg_to_base64("".join(elements))

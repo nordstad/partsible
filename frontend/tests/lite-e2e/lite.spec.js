@@ -249,6 +249,10 @@ test("a larger board keeps its purchased and finished sizes through save, reload
   await page.getByText("Try an example").click();
   await page.getByRole("button", { name: /Plan the cuts/ }).click();
   await expect(page.locator(".board-result-purchase")).toContainText("45 × 45 mm");
+  const preparation = page.locator(".board-prep-plan");
+  await expect(preparation).toContainText("Plane to 41 mm thick");
+  await expect(preparation).toContainText("Rip or mill to 38 mm wide");
+  await expect(preparation.locator("svg.material-art")).toBeVisible();
   await page.getByRole("button", { name: /Name and save/ }).click();
   await page.getByLabel("Plan name").fill("Rails");
   await page.getByRole("button", { name: "Save plan", exact: true }).click();
@@ -256,6 +260,8 @@ test("a larger board keeps its purchased and finished sizes through save, reload
   await expect(page.locator(".board-plan-document")).toBeVisible();
   await page.reload();
   await expect(page.locator(".plan-summary")).toContainText("41 × 38 mm");
+  await expect(preparation).toContainText("4 mm total across both faces");
+  await expect(preparation).toContainText("7 mm total across both edges");
   await page.getByRole("button", { name: "Modify" }).click();
   await expect(page.getByLabel("Finished thickness (mm)")).toHaveValue("41");
   await expect(page.getByLabel("Finished width (mm)")).toHaveValue("38");

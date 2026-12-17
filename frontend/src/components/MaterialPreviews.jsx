@@ -5,60 +5,119 @@ import BondSwatch from './BondSwatch';
 
 const length = value => value > 0 && Number.isFinite(+value) ? `${mm(+value)} mm` : '—';
 
-// Keep the end grain and saw cut legible even for very thin stock.
+// The same growth rings on the end of the board and in the preparation view.
+const EndGrain = () => (
+  <svg width="100" height="100" fill="none" stroke="#88522a" strokeOpacity=".44">
+    {[22, 29, 39, 43, 52, 60, 68, 73, 82, 93, 98, 106, 118, 125, 136, 142, 152].map(r =>
+      <path key={r} transform={`translate(14 116) scale(${r / 100})`}
+        d="M-100 0C-103-64-60-99-9-100S98-63 100 0" vectorEffect="non-scaling-stroke" strokeWidth=".8" />
+    )}
+  </svg>
+);
+
+// Project the three faces separately so the grain follows the changing profile.
 export const TimberPreview = ({ width, thickness, kerf }) => {
   const { t } = useTranslation();
-  const depth = width > 0 && thickness > 0 ? Math.max(7, Math.min(64, 86 * thickness / width)) : 32;
-  return <svg className="material-art" viewBox="0 0 350 190" aria-hidden="true">
-    <g transform={`translate(68 ${110 - depth / 2})`} stroke="#705234" strokeWidth=".9">
-      <path d={`M0 0l100 34v${depth}L0 ${depth}Z`} fill="#d4ab78" />
-      <path d={`M100 34l143 -56v${depth}l-143 56Z`} fill="#c6935a" />
-      <path d="M0 0l143 -56 100 34 -143 56Z" fill="#eed0a2" />
-      <g fill="none" strokeOpacity=".44" strokeWidth=".65">
-        {Array.from({ length: 10 }, (_, i) => <path key={i} transform={`translate(${5+i*10} ${1.7+i*3.4})`} d="M0 0Q35 -17 74 -29T143 -56" />)}
-        {Array.from({ length: 6 }, (_, i) => <path key={i} transform={`translate(0 ${depth*(i+1)/7})`} d="M0 0 Q38 7 70 23L100 34L243 -22" />)}
+  const ratio = width > 0 && thickness > 0 ? thickness / width : .36;
+  const w = Math.max(48, 108 / Math.hypot(1, ratio));
+  const h = Math.max(8, Math.min(76, w * ratio));
+  const cut = Math.min(8, Math.max(1.8, w * kerf / (Number(width) || 95)));
+  return <svg className="material-art timber-view" viewBox="0 0 350 226" aria-hidden="true">
+    <g style={{ transform: `translate(${116-w/2}px, ${123-h/2}px)` }} stroke="#705234" strokeWidth=".9">
+      <g transform="matrix(1 .34 1.43 -.56 0 0)">
+        <g style={{ transform: `scaleX(${w/100})` }}>
+          <rect width="100" height="100" fill="var(--wood, #eed0a2)" />
+          <g fill="none" strokeOpacity=".38" strokeWidth=".7">
+            {[5, 14, 20, 33, 39, 56, 68, 77, 84, 95].map((x, i) => (
+              <path key={x} d={`M${x} 0q${i%3-4} 27 0 54T${x} 100`} />
+            ))}
+            <path d="M44 0C53 17 34 36 45 68Q50 84 47 100M50 0C59 15 43 32 48 52S57 77 51 100M23 0Q35 65 26 100" />
+          </g>
+          <path d="M0 1H100V100" stroke="#fff4d8" fill="none" />
+          {kerf > 0 && <path className="saw-cut" d="M0 70H100" stroke="#a43a12" strokeWidth={cut} />}
+        </g>
       </g>
-      {kerf > 0 && <path d={`M101 -40l100 34v${depth}`} stroke="#a43a12" strokeWidth={Math.min(8, Math.max(1.8, 86 * kerf / (Number(width) || 95)))} fill="none" />}
-      <path d={`M-8 0h-12m6 0v${depth}m-6 0h12M0 -16l100 34m-100 -40v12m100 16v18`} fill="none" stroke="currentColor" />
-      {kerf != null && <path d="M152 -23l45 -51h31" fill="none" stroke="currentColor" />}
-      <g fill="currentColor" stroke="none">
-        <text transform={`translate(-23 ${depth/2}) rotate(-90)`}>{length(thickness)}</text>
-        <text transform="translate(52 -7) rotate(19)">{length(width)}</text>
-        {kerf != null && <text x="238" y="-80">{t('workflow.sawBlade')} · {length(kerf)}</text>}
+      <g style={{ transform: `translate(${w}px, ${w*.34}px)` }}>
+        <g transform="matrix(1.43 -.56 0 1 0 0)">
+          <g style={{ transform: `scaleY(${h/100})` }}>
+            <rect width="100" height="100" fill="var(--wood, #eed0a2)" />
+            <rect width="100" height="100" fill="#672e00" fillOpacity=".29" vectorEffect="non-scaling-stroke" />
+            <path d="M0 9Q50 18 100 8M0 27Q60 34 100 24M0 35Q40 44 100 32M0 57Q45 50 100 55M0 70Q70 62 100 76M0 88Q46 79 100 90" fill="none" strokeOpacity=".45" />
+            {kerf > 0 && <path className="saw-cut" d="M70 0V100" stroke="#a43a12" strokeWidth={cut} />}
+          </g>
+        </g>
+      </g>
+      <g transform="skewY(18.78)">
+        <g style={{ transform: `scale(${w/100}, ${h/100})` }}>
+          <rect width="100" height="100" fill="var(--wood, #eed0a2)" />
+          <rect width="100" height="100" fill="#733000" fillOpacity=".17" vectorEffect="non-scaling-stroke" />
+          <EndGrain />
+        </g>
+      </g>
+      <g className="measure-thickness" stroke="currentColor">
+        <path d={`M-8 0h-12m6 0v${h}m-6 0h12`} fill="none" />
+        <text transform={`translate(-23 ${h/2}) rotate(-90)`} stroke="none">{length(thickness)}</text>
+      </g>
+      <g className="measure-width" stroke="currentColor" style={{ transform: `translateY(${h+13}px)` }}>
+        <path d={`M0 0l${w} ${w*.34}M0 -6v12M${w} ${w*.34-6}v12`} fill="none" />
+        <text transform={`translate(${w/2-3} ${w*.17+18}) rotate(18.78)`} stroke="none">{length(width)}</text>
       </g>
     </g>
+    {kerf != null && <g className="measure-kerf">
+      <path d={`M216 ${84-h/2+w*.17}L249 30h32`} fill="none" stroke="currentColor" />
+      <text x="340" y="21">{t('workflow.sawBlade')} · {length(kerf)}</text>
+    </g>}
   </svg>;
 };
 
-export const BoardSectionPreview = ({ stock, finished }) => {
-  const { t } = useTranslation();
+export const BoardSectionDrawing = ({ stock, finished }) => {
   const id = useId();
   const scale = Math.min(256 / stock.width, 166 / stock.thickness);
   const w = stock.width * scale, h = stock.thickness * scale;
   const fw = finished.width * scale, fh = finished.thickness * scale;
-  const thickness = stock.thickness - finished.thickness, width = stock.width - finished.width;
-  return <figure className="board-section-preview">
+  return (
     <svg className="material-art" viewBox="0 0 350 236" aria-hidden="true">
       <defs>
-        <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+        <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform={`scale(${100/w} ${100/h}) rotate(40)`}>
           <rect width="6" height="6" fill="#f3dfbe" />
           <path d="M0 0V6" stroke="#88562e" strokeWidth="2.4" />
         </pattern>
       </defs>
       <g transform="translate(185 132)">
-        <rect x={-w/2} y={-h/2} width={w} height={h} fill={`url(#${id})`} stroke="#705234" />
-        <rect x={-fw/2} y={-fh/2} width={fw} height={fh} fill="#eac18a" stroke="#633f23" strokeWidth="1.5" />
-        <svg x={-fw/2} y={-fh/2} width={fw} height={fh} fill="none" stroke="#976437" strokeOpacity=".44">
-          {Array.from({ length: 20 }, (_, i) => <ellipse key={i} cx="14%" cy="124%"
-            rx={fw * (.12 + i * .084)} ry={fh * (.16 + i * .068)} />)}
-        </svg>
-        <path d={`M${-w/2} ${-h/2-9}h${w}m0 -5v10m${-w} -10v10M${-w/2-9} ${-h/2}v${h}m-5 0h10m-10 ${-h}h10`}
-          fill="none" stroke="currentColor" />
-        <text y={-h/2-18}>{length(stock.width)}</text>
-        <text transform={`translate(${-w/2-18} 0) rotate(-90)`}>{length(stock.thickness)}</text>
-        {fw > 115 && fh > 30 && <text className="finished-size" y="5">{mm(finished.thickness)} × {mm(finished.width)} mm</text>}
+        <g style={{ transform: `scale(${w/100}, ${h/100})` }}>
+          <rect x="-50" y="-50" width="100" height="100" fill={`url(#${id})`} stroke="#705234" vectorEffect="non-scaling-stroke" />
+        </g>
+        <g style={{ transform: `scale(${fw/100}, ${fh/100})` }}>
+          <g transform="translate(-50 -50)">
+            <rect width="100" height="100" fill="var(--wood, #eac18a)" stroke="#633f23" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+            <EndGrain />
+            <path className="finished-width" d="M0 0H100M0 100H100" stroke="none" vectorEffect="non-scaling-stroke" />
+            <path className="finished-thickness" d="M0 0V100M100 0V100" stroke="none" vectorEffect="non-scaling-stroke" />
+          </g>
+        </g>
+        <g className="stock-width">
+          <path d={`M${-w/2} ${-h/2-9}h${w}m0 -5v10m${-w} -10v10`} fill="none" stroke="currentColor" />
+          <text y={-h/2-18}>{length(stock.width)}</text>
+        </g>
+        <g className="stock-thickness">
+          <path d={`M${-w/2-9} ${-h/2}v${h}m-5 0h10m-10 ${-h}h10`} fill="none" stroke="currentColor" />
+          <text transform={`translate(${-w/2-18} 0) rotate(-90)`}>{length(stock.thickness)}</text>
+        </g>
+        {Math.max(fw, fh) > 115 && Math.min(fw, fh) > 30 && (
+          <text className="finished-size" y="5" transform={fw > 115 ? undefined : 'rotate(-90)'}>
+            {mm(finished.thickness)} × {mm(finished.width)} mm
+          </text>
+        )}
       </g>
     </svg>
+  );
+};
+
+export const BoardSectionPreview = ({ stock, finished }) => {
+  const { t } = useTranslation();
+  const thickness = stock.thickness - finished.thickness, width = stock.width - finished.width;
+  return <figure className="board-section-preview">
+    <BoardSectionDrawing stock={stock} finished={finished} />
     <figcaption className="synthetic" role="status">
       {thickness > 0 && t('boardPrep.removeThickness', { thickness: mm(thickness) })}{' '}
       {width > 0 && t('boardPrep.removeWidth', { width: mm(width) })}

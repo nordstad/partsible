@@ -173,6 +173,7 @@
 .material-pair > * { min-width: 0; }
 .material-art { display: block; width: 100%; max-width: 360px; margin-inline: auto; overflow: visible; }
 .material-art text { font: 600 13px Archivo, sans-serif; text-anchor: middle; fill: currentColor; }
+.timber-view .measure-kerf text { text-anchor: end; }
 .workbench .board-material-fields, .workbench .sheet-material-search, .workbench .wallpaper-measurements {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -187,8 +188,43 @@
 .board-preparation .board-dimensions { margin-block: 8px; }
 .board-stock-suggestion { grid-column: span 2; align-self: end; min-height: 44px; text-align: left; }
 .board-section-preview { margin: 0; text-align: center; }
-.board-section-preview .finished-size { fill: #392410; paint-order: stroke; stroke: #eac18a; stroke-width: 4px; }
-.board-section-preview figcaption { margin-inline: auto; }
+.material-art .finished-size { fill: #392410; paint-order: stroke; stroke: #eac18a; stroke-width: 4px; }
+.board-section-preview figcaption { margin-inline: auto; text-wrap: balance; }
+.board-art { display: grid; align-items: center; }
+.board-art > * { grid-area: 1 / 1; min-width: 0; }
+.board-art .material-art text { font-size: 15px; }
+.board-dimensions .form-field:has(input:focus) .form-label { color: var(--accent); }
+.board-dimensions .form-field:has(input:focus[aria-invalid=true]) .form-label { color: var(--revision); }
+.material-pair[data-species="pine"] { --wood: #f0c690; }
+.material-pair[data-species="heartwood-pine"] { --wood: #dfa179; }
+.material-pair[data-species="spruce"] { --wood: #f3dcb4; }
+.material-pair[data-species="birch"] { --wood: #edd9bf; }
+.material-pair:has(#saw-kerf:focus) .board-section-preview,
+.material-pair:not(:has(#saw-kerf:focus)) .timber-view:has(+ .board-section-preview) { visibility: hidden; opacity: 0; }
+.material-pair:has(#board-thickness:focus) .measure-thickness,
+.material-pair:has(#board-width:focus) .measure-width,
+.material-pair:has(#saw-kerf:focus) .measure-kerf,
+.material-pair:has(#stock-thickness:focus) .stock-thickness,
+.material-pair:has(#stock-width:focus) .stock-width { color: var(--accent); stroke-width: 2.4; }
+.material-pair:has(#saw-kerf:focus) .saw-cut { stroke: #b73008; }
+.material-pair:has(#board-thickness:focus) .finished-thickness,
+.material-pair:has(#board-width:focus) .finished-width { stroke: #953509; stroke-width: 3; }
+.board-prep-plan { display: grid; grid-template-columns: 1fr minmax(240px, 30%); align-items: center; gap: var(--column-gap); }
+.board-result .board-prep-plan { margin-bottom: var(--section-gap); padding-bottom: var(--section-gap); border-bottom: 1px solid var(--rule-hair); }
+.board-result .board-prep-plan .section-title { font-size: 20px; }
+.board-prep-plan dl { margin: 14px 0 0; display: grid; gap: 12px; }
+.board-prep-plan dl > div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; align-items: baseline; }
+.board-prep-plan dt { font-weight: 650; font-size: 16px; }
+.board-prep-plan dd { margin: 0; font-size: 14px; color: var(--ink-2); }
+.board-prep-plan .material-art { max-width: 270px; }
+.board-prep-plan .material-art text { font-size: 16px; }
+@media (max-width: 880px) {
+  .board-prep-plan dl > div { grid-template-columns: 1fr; }
+}
+@media (max-width: 580px) {
+  .board-prep-plan { grid-template-columns: 1fr; }
+  .board-result .board-prep-plan .section-title { font-size: 17px; }
+}
 .workbench :is(.board-dimensions, .tile-dimensions, .tile-specification, .wallpaper-measurements, .sheet-stock-row, .sheet-cut-settings) :is(.field-unit-wrap, .dimension-input) { width: 100%; max-width: none; text-align: left; }
 .workbench .board-workspace { gap: 24px; grid-template-columns: minmax(0, 1.8fr) minmax(290px, 1fr); }
 .workbench .board-workspace .sec-card + .sec-card { margin: 0; border: 0; padding: 0; }
@@ -262,12 +298,23 @@
 .workbench .bond-card-main:is(:hover, [aria-checked=true]) .bond-card-name { color: var(--accent); }
 
 @media (prefers-reduced-motion: no-preference) {
+  .board-dimensions .form-label { transition: color 120ms; }
+  .board-art rect { transition: fill 180ms ease-out; }
+  .board-art .saw-cut { transition: stroke-width 120ms ease-out; }
+  .board-art g { transition: transform 220ms cubic-bezier(.16,1,.3,1), color 120ms, stroke-width 120ms; }
+  .board-art > * { transition: opacity 160ms ease-out, visibility 160ms; }
+  .board-workbench .info-tip-content, .board-workbench .stock-fields,
+  .board-workbench .board-section-preview { animation: board-reveal 180ms ease-out; }
+  .board-workbench input[type=checkbox]:checked::after,
+  .board-workbench .sec-card-status.is-done::before { animation: board-tick 160ms ease-out; }
   .sheet-layout svg g[opacity] { transition: opacity .16s ease-out; }
   .stock-scale, .part-copies span, .surface-preview > div { transition: width .24s ease-out, height .24s ease-out, transform .3s ease-out, aspect-ratio .24s ease-out; }
   .sheet-grain { transition: transform .42s ease-in-out; }
   .workbench .bond-card-main:hover .bond-swatch-svg { transform: scale(1.05); }
   .workbench .bond-swatch-svg { transition: transform .28s ease-out; }
 }
+@keyframes board-reveal { from { opacity: 0; transform: translateY(-3px); } }
+@keyframes board-tick { from { opacity: 0; scale: .65; } }
 @media (max-width: 980px) {
   .workbench { --column-gap: 16px; }
   .workbench .board-workspace { grid-template-columns: minmax(0,1fr); gap: var(--section-gap); }

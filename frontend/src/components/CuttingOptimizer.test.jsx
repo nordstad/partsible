@@ -198,6 +198,22 @@ describe('CuttingOptimizer', () => {
     expect(screen.getByLabelText('Width (mm)')).toHaveAttribute('step', '1');
   });
 
+  it('focuses newly added lengths and the nearest remaining length after removal', async () => {
+    renderOptimizer({ loadExample: false });
+    await screen.findByLabelText('Board length in millimetres, row 4');
+    fireEvent.click(screen.getByRole('button', { name: 'Add part' }));
+    expect(screen.getByLabelText('Part length in millimetres, item 2')).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove part, item 2' }));
+    expect(screen.getByLabelText('Part length in millimetres, item 1')).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add stock length' }));
+    expect(screen.getByLabelText('Board length in millimetres, row 5')).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove board length, row 2' }));
+    const next = screen.getByLabelText('Board length in millimetres, row 2');
+    expect(next).toHaveFocus();
+    expect(next).toHaveValue(4200);
+  });
+
   it('keeps new part rows stable and attaches errors to the correct field', async () => {
     renderOptimizer({ loadExample: false });
     await screen.findByRole('heading', { name: /Required parts/i });
@@ -454,6 +470,11 @@ describe('CuttingOptimizer', () => {
     fireEvent.click(screen.getByRole('button', { name: /Plan the cuts/i }));
     expect(await screen.findByTestId('plan-material-summary')).toHaveTextContent('45 × 95 mm → Finished size: 41 × 38 mm');
     expect(screen.getByText(/based on length only/)).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Prepare 2 boards' })).toBeVisible();
+    expect(screen.getByText('Plane to 41 mm thick')).toBeVisible();
+    expect(screen.getByText('4 mm total across both faces')).toBeVisible();
+    expect(screen.getByText('Rip or mill to 38 mm wide')).toBeVisible();
+    expect(screen.getByText('57 mm total across both edges')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Name and save/i }));
     fireEvent.change(screen.getByLabelText('Plan name'), { target: { value: 'Rails' } });
     fireEvent.click(screen.getByRole('button', { name: /^Save plan/i }));
@@ -496,6 +517,7 @@ describe('CuttingOptimizer', () => {
     expect(screen.getByLabelText('Width (mm)')).toHaveValue(45);
     fireEvent.click(submit);
     expect(await screen.findByTestId('plan-material-summary')).toHaveTextContent(/^45 × 45 mm$/);
+    expect(screen.queryByRole('heading', { name: /Prepare/ })).not.toBeInTheDocument();
   });
 
   it('saves the plan with a snapshot of the chosen product and its details', async () => {
@@ -506,6 +528,7 @@ describe('CuttingOptimizer', () => {
     fireEvent.click(screen.getByRole('button', { name: /Details/ }));
     fireEvent.change(screen.getByLabelText(/^Grade/), { target: { value: 'C24' } });
     fireEvent.change(screen.getByLabelText(/^Species/), { target: { value: 'spruce' } });
+    expect(document.querySelector('.material-pair')).toHaveAttribute('data-species', 'spruce');
 
     fireEvent.click(screen.getByRole('button', { name: /Plan the cuts/i }));
     await screen.findByRole('heading', { name: /Your cutting plan/i });

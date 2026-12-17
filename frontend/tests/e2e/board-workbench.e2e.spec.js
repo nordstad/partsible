@@ -28,6 +28,44 @@ const setup = async (page, language, dark) => {
   await expect(page.locator('.board-workbench')).toBeVisible();
 };
 
+test.describe('Board measurement feedback', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 900 } });
+
+  test('tracks touch and keyboard focus with reduced motion', async ({ page }) => {
+    await setup(page, 'en-GB', false);
+    const art = page.locator('.board-art');
+    const idle = await page.locator('label[for="board-thickness"]').evaluate(el => getComputedStyle(el).color);
+    const highlighted = async (id, guide) => {
+      await expect(page.locator(`#${id}`)).toBeFocused();
+      const label = page.locator(`label[for="${id}"]`);
+      const color = await label.evaluate(el => getComputedStyle(el).color);
+      expect(color).not.toBe(idle);
+      await expect(art.locator(guide)).toBeVisible();
+      await expect(art.locator(guide)).toHaveCSS('color', color);
+    };
+    await page.locator('#board-thickness').fill('34');
+    await highlighted('board-thickness', '.measure-thickness');
+    await page.keyboard.press('Tab');
+    await highlighted('board-width', '.measure-width');
+    await page.locator('#board-width').fill('24');
+    await expect(art.locator('.measure-width')).toHaveText('24 mm');
+    await page.getByLabel('Start from a larger board', { exact: true }).tap();
+    await page.locator('#stock-thickness').fill('45');
+    await page.locator('#stock-width').fill('45');
+    await highlighted('stock-width', '.stock-width');
+    await page.locator('#board-thickness').tap();
+    await expect(art.locator('.finished-thickness')).not.toHaveCSS('stroke', 'none');
+    await expect(art.locator('.finished-width')).toHaveCSS('stroke', 'none');
+    await page.locator('#saw-kerf').tap();
+    await highlighted('saw-kerf', '.measure-kerf');
+    await expect(art.locator('.board-section-preview')).toBeHidden();
+    await expect(art.locator('.timber-view > g').first()).toHaveCSS('transition-duration', '0s');
+    await page.locator('#stock-thickness').tap();
+    await highlighted('stock-thickness', '.stock-thickness');
+    await expect(art.locator('.timber-view')).toBeHidden();
+  });
+});
+
 for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) {
   for (const dark of [false, true]) {
     test(`Workbench layout: ${language}, dark=${dark}`, async ({ page }, testInfo) => {

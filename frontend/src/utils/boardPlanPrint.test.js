@@ -1,10 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { buildBoardPlanHtml } from './boardPlanPrint';
+import i18n from '../i18n';
 
 const t = (key, values) => values?.number ? `${key} ${values.number}` : key;
 const project = { material_type: 'Pine', board_thickness: 45, board_width: 95, parts_data: [{ name: 'Short rail', length: 600, quantity: 1 }], updated_at: '2026-11-13T00:00:00Z', optimization_result: { visualization: 'diagram', cut_list: [[600]], board_lengths_used: [2400] } };
 
 describe('buildBoardPlanHtml', () => {
+  it('prints the preparation targets once per plan, with distinct hatch patterns for project printing', () => {
+    const print = id => buildBoardPlanHtml({
+      ...project, id, board_width: 45,
+      optimization_result: {
+        ...project.optimization_result, cut_list: [[600], [600], [600], [600]],
+        finished_profile: { thickness: 34, width: 24 },
+      },
+    }, i18n.getFixedT('en-GB'), 'en-GB');
+    const doc = new DOMParser().parseFromString(print('first') + print('second'), 'text/html');
+    const sections = doc.querySelectorAll('.board-prep-plan');
+    expect(sections).toHaveLength(2);
+    expect(sections[0].textContent).toContain('Prepare 4 boards');
+    expect(sections[0].textContent).toContain('Plane to 34 mm thick');
+    expect(sections[0].textContent).toContain('11 mm total across both faces');
+    expect(sections[0].textContent).toContain('Rip or mill to 24 mm wide');
+    expect(sections[0].textContent).toContain('21 mm total across both edges');
+    expect(sections[0].querySelector('pattern').id).not.toEqual(sections[1].querySelector('pattern').id);
+  });
+
   it('distinguishes purchased and finished profiles on the printed cutlist', () => {
     const html = buildBoardPlanHtml({
       ...project, optimization_result: { ...project.optimization_result, finished_profile: { thickness: 41, width: 38 } },
@@ -41,6 +61,7 @@ describe('buildBoardPlanHtml', () => {
 
   it('prints the summary, diagram, and every board', () => {
     const html = buildBoardPlanHtml(project, t, 'en-GB');
+    expect(html).not.toContain('board-prep-plan');
     expect(html).toContain('diagram');
     expect(html).toContain('workflow.boardNumber 1');
     expect(html).toContain('Short rail');

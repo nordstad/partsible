@@ -1575,6 +1575,23 @@
   .tile-legend-notched { background: repeating-linear-gradient(135deg, #ecebe4 0 3px, #8f8d80 3px 4px); }
   .tile-legend-sliver { background: var(--card); border: 2px solid var(--revision) !important; }
   .tile-legend-perimeter { background: repeating-linear-gradient(45deg, #ecebe4 0 5px, #b4b1a3 5px 6px); }
+  .tile-template { margin: 0; padding: 16px 20px 20px; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .tile-template figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-bottom: 16px; }
+  .tile-template strong { display: block; color: var(--ink); font-size: 15px; }
+  .tile-template img {
+    display: block; width: 100%; max-height: 60vh; object-fit: contain;
+    background: #fff; border: 1px solid var(--rule-hair); border-radius: 12px;
+  }
+  .tile-template .tile-diagram-legend { gap: 8px 20px; font-weight: 500; }
+  .tile-template .tile-diagram-legend i { border-radius: 4px; }
+  .tile-template i.tile-template-saw { width: 22px; height: 3px; border: 0; background: #d94801; }
+  @media (min-width: 700px) and (min-height: 700px) {
+    .tile-template .tile-diagram-legend .btn-text { display: none; }
+  }
+  @media (max-width: 480px) {
+    .tile-template { padding: 12px; }
+    .tile-template .tile-diagram-legend { gap: 8px 12px; }
+  }
   .tile-layout-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
   .tile-layout-visual, .tile-cut-panel { min-width: 0; }
   .tile-cut-scroll { margin-top: 14px; }

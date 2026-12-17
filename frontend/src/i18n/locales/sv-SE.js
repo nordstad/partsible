@@ -111,6 +111,7 @@ const locale = {
     narrowestStrip: 'Smalaste våd', lengthwiseCuts: 'Längsgående snitt', start: 'Start',
   },
   tileResultUi: {
+    cutLine: 'Kaplinje',
     title: 'Din plattlayout', chooseLayout: 'Välj och jämför layouter',
     selectedLayout: 'Vald layout', layoutPosition: 'Layout {{number}} av {{count}}', layoutNumber: 'Layout {{number}}',
     previous: 'Föregående layout', next: 'Nästa layout', recommended: 'Rekommenderad', selected: 'Vald',
@@ -1065,6 +1066,12 @@ Object.assign(locale, {
     fillRequired: "Fyll i {{fields}} för att fortsätta.",
   },
   boardPrep: {
+    prepare_one: 'Förbered 1 bräda',
+    prepare_other: 'Förbered {{count}} brädor',
+    plane: 'Hyvla till {{size}} mm tjocklek',
+    faces: 'Totalt {{amount}} mm från båda flatsidorna',
+    rip: 'Klyv eller fräs till {{size}} mm bredd',
+    edges: 'Totalt {{amount}} mm från båda kanterna',
     start: 'Utgå från grövre virke',
     hint: 'Exempel: Du köper en tjock bräda och hyvlar den tunnare. Inköpsmåtten är brädans mått i butiken. Färdigmåtten är de mått du vill ha efter hyvling.',
     finished: 'Färdigmått',

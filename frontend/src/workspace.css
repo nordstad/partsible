@@ -44,7 +44,6 @@
 .settings-form .settings-group { padding-bottom: 28px; }
 .settings-form .material-art { max-width: 288px; margin-top: 12px; }
 .workspace .material-art text, .product-sizes .material-art text { font-size: 17px; }
-.workspace .material-art text[y="-80"] { text-anchor: end; transform: translateX(36px); }
 .settings-form .synthetic { margin-top: 8px; max-width: 52ch; }
 .settings-form .btn-primary { background: none; box-shadow: none; padding-inline: 0; color: var(--ink); border: 0; min-height: 44px; }
 .settings-form .btn-primary:hover { color: var(--accent); }

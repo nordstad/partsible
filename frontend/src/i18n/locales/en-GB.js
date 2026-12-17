@@ -111,6 +111,7 @@ const locale = {
     narrowestStrip: 'Narrowest strip', lengthwiseCuts: 'Lengthwise cuts', start: 'Start',
   },
   tileResultUi: {
+    cutLine: 'Cut line',
     title: 'Your tile layout', chooseLayout: 'Choose and compare layouts',
     selectedLayout: 'Selected layout', layoutPosition: 'Layout {{number}} of {{count}}', layoutNumber: 'Layout {{number}}',
     previous: 'Previous layout', next: 'Next layout', recommended: 'Recommended', selected: 'Selected',
@@ -977,6 +978,12 @@ Object.assign(locale, {
     fillRequired: "Fill in {{fields}} to continue.",
   },
   boardPrep: {
+    prepare_one: 'Prepare 1 board',
+    prepare_other: 'Prepare {{count}} boards',
+    plane: 'Plane to {{size}} mm thick',
+    faces: '{{amount}} mm total across both faces',
+    rip: 'Rip or mill to {{size}} mm wide',
+    edges: '{{amount}} mm total across both edges',
     start: 'Start from a larger board',
     hint: 'Example: You buy a thick board and plane it thinner. Stock size is what you buy. Finished size is what you need after planing.',
     finished: 'Finished size',

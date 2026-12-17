@@ -111,6 +111,7 @@ const locale = {
     narrowestStrip: 'Smaleste lengde', lengthwiseCuts: 'Langsgående snitt', start: 'Start',
   },
   tileResultUi: {
+    cutLine: 'Kuttlinje',
     title: 'Flisoppsettet ditt', chooseLayout: 'Velg og sammenlign oppsett',
     selectedLayout: 'Valgt oppsett', layoutPosition: 'Oppsett {{number}} av {{count}}', layoutNumber: 'Oppsett {{number}}',
     previous: 'Forrige oppsett', next: 'Neste oppsett', recommended: 'Anbefalt', selected: 'Valgt',
@@ -1063,6 +1064,12 @@ Object.assign(locale, {
     fillRequired: "Fyll ut {{fields}} for å fortsette.",
   },
   boardPrep: {
+    prepare_one: 'Klargjør 1 bord',
+    prepare_other: 'Klargjør {{count}} bord',
+    plane: 'Høvle til {{size}} mm tykkelse',
+    faces: 'Totalt {{amount}} mm fra begge bredsidene',
+    rip: 'Kløyv eller fres til {{size}} mm bredde',
+    edges: 'Totalt {{amount}} mm fra begge kantene',
     start: 'Start med grovere trelast',
     hint: 'Eksempel: Du kjøper et tykt bord og høvler det tynnere. Innkjøpsmålene er målene i butikken. Ferdigmålene er målene du trenger etter høvling.',
     finished: 'Ferdigmål',

@@ -50,10 +50,15 @@ and width, then 45 for both stock measurements. The hatched area shows
 the total reduction: 4 mm in thickness and 7 mm in width. You decide
 how to distribute that across the faces.
 
+The plan shows how many boards to prepare, the finished thickness to plane
+to and the finished width to rip or mill to. A dimension that already fits
+needs no work and has no instruction. Check the actual board measurements
+before starting. Reductions are totals per board, not amounts per face or
+per pass. The same guidance and drawing appear in saved and printed plans.
+
 Each board yields one full-length strip. Waste and efficiency measure length
 only. Prices and shopping lists use the purchased size. Changing the stock
-size during preparation clears its prices. Saved and printed plans show both
-sizes.
+size during preparation clears its prices.
 
 ## Running the plan
 
