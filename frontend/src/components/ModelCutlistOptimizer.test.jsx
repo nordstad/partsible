@@ -172,7 +172,7 @@ it.each(['zero_thickness', 'too_few_points', 'other'])('explains skipped geometr
   expect(screen.queryByText(/Flat face:/)).not.toBeInTheDocument();
 });
 
-it('retains automatic editable names, natural source order and one catalogue selector', async () => {
+it('retains automatic editable names and natural source order without a catalogue', async () => {
   await readBench();
   const name = screen.getByLabelText('Name for Board 45 × 95 mm');
   expect(name).toHaveValue('Board 45 × 95 mm');
@@ -181,7 +181,7 @@ it('retains automatic editable names, natural source order and one catalogue sel
   fireEvent.change(name, { target: { value: '' } });
   fireEvent.blur(name);
   expect(name).toHaveValue('Board 45 × 95 mm');
-  expect(screen.getAllByTestId('catalogue-choice')).toHaveLength(1);
+  expect(screen.queryByTestId('catalogue-choice')).not.toBeInTheDocument();
   fireEvent.click(screen.getAllByRole('button', { name: 'Show lengths' })[0]);
   const source = section('Board 45 × 95 mm');
   expect(source.getByText('board_10')).toBeInTheDocument();
@@ -193,6 +193,7 @@ it('retains automatic editable names, natural source order and one catalogue sel
 it('preselects catalogue suggestions, confirms them and offers optional standard stock', async () => {
   getCatalogue.mockResolvedValue({ data: catalogue, etag: '"x"' });
   await readBench();
+  expect(await screen.findAllByTestId('catalogue-choice')).toHaveLength(1);
   const board = section('Framing timber / studs 45 × 95 mm');
   expect(board.getByTestId('product-summary')).toHaveTextContent('Suggested');
   fireEvent.click(board.getByRole('button', { name: 'Looks right' }));

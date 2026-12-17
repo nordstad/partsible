@@ -87,6 +87,9 @@ describe('TileCutListTable', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View cut A' }));
 
     expect(screen.getByAltText('Cut template for piece A')).toBeInTheDocument();
+    expect(screen.getByText('Keep').querySelector('i')).toHaveStyle({ backgroundColor: '#eadb9c' });
+    expect(screen.getByText('Waste')).toBeInTheDocument();
+    expect(screen.getByText('Cut line')).toBeInTheDocument();
   });
 
   it('opens and closes a cut selected from the diagram', () => {

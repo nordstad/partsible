@@ -15,6 +15,7 @@ import { Download } from './icons';
 import { translateWithFallback } from '../i18n/translate';
 import { svgBlobToPngBlob } from '../utils/svgToPng';
 import { withModelSourceKey } from '../utils/partSource';
+import { sizeLabel } from '../utils/catalogue';
 
 const mm = (n) => (Number.isFinite(n)
   ? n.toLocaleString('sv-SE', { maximumFractionDigits: 20 })
@@ -79,6 +80,7 @@ const ResultDisplay = ({ result, projectName, parts = [], materialLabel, applied
         {downloadError && <p className="alert-danger" role="alert">{downloadError}</p>}
         <details className="board-text-cuts">
           <summary>{t('boardResultUi.textCuts')}</summary>
+          {result.finished_profile && <p>{t('boardPrep.finished')}: {sizeLabel(result.finished_profile)}</p>}
           {namedParts && <>
             <h3 className="section-title">{t('workflow.partsToCut')}</h3>
             <table className="cat-table board-named-parts">
@@ -102,6 +104,7 @@ const ResultDisplay = ({ result, projectName, parts = [], materialLabel, applied
           <h2 className="section-title" id="board-purchase-title">{text('workflow.whatToBuy')}</h2>
           <button type="button" className="btn-text" onClick={onAddStockPrices}>{t(appliedCost ? 'boardResultUi.changePrices' : 'ui.addStockPrices')}</button>
         </div>
+        {result.finished_profile && <p>{materialLabel}</p>}
         <div className="board-purchase-scroll" role="region" aria-label={text('workflow.whatToBuy')} tabIndex={0}>
           <table className={`cat-table board-purchase-table${appliedCost ? ' is-priced' : ''}`}>
             <caption className="sr-only">{text('workflow.whatToBuy')}{materialLabel ? ` · ${materialLabel}` : ''}</caption>

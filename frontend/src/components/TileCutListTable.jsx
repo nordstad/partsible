@@ -9,6 +9,7 @@
 import { buildCutList } from '../utils/tileCutList';
 import { useState } from 'react';
 import Modal, { modalTrigger } from './Modal';
+import DiagramInspection from './DiagramInspection';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { translateWithFallback } from '../i18n/translate';
@@ -17,7 +18,7 @@ const mm = (n) => (Number.isFinite(n) ? Math.round(n).toLocaleString('sv-SE') : 
 
 const pieceMeta = (piece, text) => (
   <>
-    <strong style={{ display: 'block', color: 'var(--ink)', fontSize: '16px' }}>
+    <strong>
        {text('ui.pieceMeta', { label: piece.label, width: mm(piece.nominalWidth), height: mm(piece.nominalHeight) })}
     </strong>
     <span>
@@ -144,14 +145,22 @@ const TileCutListTable = ({ candidate, selectedLabel, onCloseSelection, highligh
       </p>
       {activeTemplate && (
          <Modal aria-label={text('ui.cutTemplateAria', { label: activeTemplate.label })} title={text('ui.cutTemplate', { label: activeTemplate.label })} sheetStyle={{ maxWidth: '720px', maxHeight: '90vh', overflow: 'auto' }} onClose={closeTemplate}>
-            <div style={{ padding: '16px 16px 0', color: 'var(--ink-2)', fontSize: '13px', lineHeight: '1.5' }}>
-               {pieceMeta(activeTemplate, text)}
-               {onShowInList && <div><button type="button" className="btn-text" onClick={() => { const label = activeTemplate.label; flushSync(closeTemplate); onShowInList(label); }}>{text('ui.showInCutList')}</button></div>}
-            </div>
-            <img src={activeTemplate.image} alt={text('ui.cutTemplateAria', { label: activeTemplate.label })} style={{ display: 'block', width: '100%', maxHeight: '65vh', objectFit: 'contain', padding: '16px' }} />
-             <div style={{ padding: '0 16px 16px', color: 'var(--ink-2)', fontSize: '13px', lineHeight: '1.5' }}>
-               <strong style={{ color: 'var(--ink)' }}>{text('ui.howToCut')}</strong> {text('ui.cutInstructions')}
-            </div>
+            <figure className="tile-template">
+              <figcaption>
+                <div>{pieceMeta(activeTemplate, text)}</div>
+                {onShowInList && <button type="button" className="btn-text" onClick={() => { const label = activeTemplate.label; flushSync(closeTemplate); onShowInList(label); }}>{text('ui.showInCutList')}</button>}
+              </figcaption>
+              <img src={activeTemplate.image} alt={text('ui.cutTemplateAria', { label: activeTemplate.label })} />
+              <div className="tile-diagram-legend">
+                <span><i style={{ backgroundColor: activeTemplate.color }} />{text('workflow.keep')}</span>
+                <span><i className="tile-legend-notched" />{text('ui.waste')}</span>
+                <span><i className="tile-template-saw" />{text('tileResultUi.cutLine')}</span>
+                <DiagramInspection src={activeTemplate.image} alt={text('ui.cutTemplateAria', { label: activeTemplate.label })} triggerClassName="btn-text">
+                  {text('workflow.viewFullDiagram')}
+                </DiagramInspection>
+              </div>
+              <p className="sr-only">{text('ui.howToCut')} {text('ui.cutInstructions')}</p>
+            </figure>
         </Modal>
       )}
     </section>

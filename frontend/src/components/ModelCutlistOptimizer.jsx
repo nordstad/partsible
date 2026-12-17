@@ -490,7 +490,7 @@ const ModelCutlistOptimizer = () => {
       </div>
       <FormLegend /><p className="synthetic">{t('measurementUi.modelRounding')}</p>
       {skippedNote}
-      <div className="model-catalogue"><CatalogueChoice kind={groups.some(group => group.kind === 'board') ? 'board' : 'sheet'} /></div>
+      <CatalogueChoice />
       <div className="model-settings-grid">{groups.map(group => {
         const config = configs[group.id], label = labelOf(group), included = selectedIds.has(group.id);
         const expanded = expandedIds.has(group.id);

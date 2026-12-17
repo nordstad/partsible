@@ -167,6 +167,13 @@ for (const [language, locale] of [['en-GB', en], ['sv-SE', sv], ['nb-NO', nb]]) 
       await expect(page.locator('.tile-diagram-targets .is-list-highlighted').first()).toBeVisible();
       await cutButton.click();
       await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(page.locator('.tile-template .tile-diagram-legend')).toContainText(locale.tileResultUi.cutLine);
+      const template = await page.locator('.tile-template img').getAttribute('src');
+      const inspect = page.getByRole('button', { name: locale.workflow.viewFullDiagram });
+      await inspect.click();
+      await expect(page.locator('.diagram-inspection-scroll img')).toHaveAttribute('src', template);
+      await page.keyboard.press('Escape');
+      await expect(inspect).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(cutButton).toBeFocused();
       const cutShape = page.locator('.tile-diagram-targets [role=button]').first();

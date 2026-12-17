@@ -198,6 +198,22 @@ describe('CuttingOptimizer', () => {
     expect(screen.getByLabelText('Width (mm)')).toHaveAttribute('step', '1');
   });
 
+  it('focuses newly added lengths and the nearest remaining length after removal', async () => {
+    renderOptimizer({ loadExample: false });
+    await screen.findByLabelText('Board length in millimetres, row 4');
+    fireEvent.click(screen.getByRole('button', { name: 'Add part' }));
+    expect(screen.getByLabelText('Part length in millimetres, item 2')).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove part, item 2' }));
+    expect(screen.getByLabelText('Part length in millimetres, item 1')).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add stock length' }));
+    expect(screen.getByLabelText('Board length in millimetres, row 5')).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove board length, row 2' }));
+    const next = screen.getByLabelText('Board length in millimetres, row 2');
+    expect(next).toHaveFocus();
+    expect(next).toHaveValue(4200);
+  });
+
   it('keeps new part rows stable and attaches errors to the correct field', async () => {
     renderOptimizer({ loadExample: false });
     await screen.findByRole('heading', { name: /Required parts/i });
@@ -426,6 +442,84 @@ describe('CuttingOptimizer', () => {
     expect(screen.getByTestId('plan-material-summary')).not.toHaveTextContent('mm · 45');
   });
 
+  it('explains the two sizes without enabling board preparation', () => {
+    renderOptimizer();
+    const help = screen.getByRole('button', { name: 'More information about Start from a larger board' });
+    fireEvent.mouseEnter(help);
+    expect(help).toHaveAccessibleDescription(/Example:.*Stock size.*Finished size/);
+    expect(screen.getByRole('tooltip')).not.toHaveTextContent(/\d/);
+    fireEvent.click(help);
+    expect(screen.getByLabelText('Start from a larger board')).not.toBeChecked();
+    fireEvent.keyDown(help, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('keeps the finished size when buying a larger catalogue board and saves both sizes', async () => {
+    getCatalogue.mockResolvedValue({ data: catalogue, etag: '"x"' });
+    renderOptimizer();
+    fireEvent.change(screen.getByLabelText('Thickness (mm)'), { target: { value: '41' } });
+    fireEvent.change(screen.getByLabelText('Width (mm)'), { target: { value: '38' } });
+    fireEvent.click(screen.getByLabelText('Start from a larger board'));
+    const useStock = await screen.findByRole('button', { name: /Use Framing timber.*45 × 95/ });
+    expect(screen.getByLabelText('Stock thickness (mm)')).toHaveValue(null);
+    fireEvent.click(useStock);
+    expect(screen.getByLabelText('Finished thickness (mm)')).toHaveValue(41);
+    expect(screen.getByLabelText('Finished width (mm)')).toHaveValue(38);
+    expect(screen.getByLabelText('Stock width (mm)')).toHaveValue(95);
+    expect(screen.getByText('Reduce thickness by 4 mm. Reduce width by 57 mm.')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /Plan the cuts/i }));
+    expect(await screen.findByTestId('plan-material-summary')).toHaveTextContent('45 × 95 mm → Finished size: 41 × 38 mm');
+    expect(screen.getByText(/based on length only/)).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Prepare 2 boards' })).toBeVisible();
+    expect(screen.getByText('Plane to 41 mm thick')).toBeVisible();
+    expect(screen.getByText('4 mm total across both faces')).toBeVisible();
+    expect(screen.getByText('Rip or mill to 38 mm wide')).toBeVisible();
+    expect(screen.getByText('57 mm total across both edges')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /Name and save/i }));
+    fireEvent.change(screen.getByLabelText('Plan name'), { target: { value: 'Rails' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Save plan/i }));
+    await waitFor(() => expect(saveProject).toHaveBeenCalled());
+    expect(saveProject.mock.calls.at(-1)[0]).toMatchObject({
+      boardThickness: '45', boardWidth: '95', product: { catalogue_id: 'se:regel:45x95' },
+      result: { finished_profile: { thickness: 41, width: 38 } },
+    });
+  });
+
+  it('validates manual stock and returns to a single profile without a catalogue', async () => {
+    renderOptimizer();
+    fillMaterial();
+    const toggle = screen.getByLabelText('Start from a larger board');
+    fireEvent.click(toggle);
+    const thickness = screen.getByLabelText('Stock thickness (mm)');
+    const width = screen.getByLabelText('Stock width (mm)');
+    const submit = screen.getByRole('button', { name: /Plan the cuts/i });
+    fireEvent.click(submit);
+    await waitFor(() => expect(thickness).toHaveFocus());
+    fireEvent.change(thickness, { target: { value: '44' } });
+    fireEvent.change(width, { target: { value: '45.5' } });
+    expect(thickness).toHaveAccessibleDescription('Use at least 45 mm.');
+    expect(width).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.change(thickness, { target: { value: '45' } });
+    fireEvent.change(width, { target: { value: '45' } });
+    fireEvent.click(submit);
+    expect(thickness).toHaveAccessibleDescription('Enter a smaller finished size or larger stock.');
+    expect(optimizeCutting).not.toHaveBeenCalled();
+    fireEvent.change(width, { target: { value: '55' } });
+    expect(screen.getByText('Reduce width by 10 mm.')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /Prices & cost optimisation/ }));
+    fireEvent.click(screen.getByLabelText('One price for all lengths'));
+    const price = screen.getByLabelText('One price for all stock (SEK / m)');
+    fireEvent.change(price, { target: { value: '20' } });
+    fireEvent.change(width, { target: { value: '60' } });
+    expect(price).toHaveValue(null);
+    fireEvent.click(toggle);
+    expect(width).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Width (mm)')).toHaveValue(45);
+    fireEvent.click(submit);
+    expect(await screen.findByTestId('plan-material-summary')).toHaveTextContent(/^45 × 45 mm$/);
+    expect(screen.queryByRole('heading', { name: /Prepare/ })).not.toBeInTheDocument();
+  });
+
   it('saves the plan with a snapshot of the chosen product and its details', async () => {
     getCatalogue.mockResolvedValue({ data: catalogue, etag: '"x"' });
     renderOptimizer();
@@ -434,6 +528,7 @@ describe('CuttingOptimizer', () => {
     fireEvent.click(screen.getByRole('button', { name: /Details/ }));
     fireEvent.change(screen.getByLabelText(/^Grade/), { target: { value: 'C24' } });
     fireEvent.change(screen.getByLabelText(/^Species/), { target: { value: 'spruce' } });
+    expect(document.querySelector('.material-pair')).toHaveAttribute('data-species', 'spruce');
 
     fireEvent.click(screen.getByRole('button', { name: /Plan the cuts/i }));
     await screen.findByRole('heading', { name: /Your cutting plan/i });
@@ -601,7 +696,7 @@ describe('CuttingOptimizer', () => {
     expect(saveProject).not.toHaveBeenCalled();
   });
 
-  it('ignores a late plan response after the parts change', async () => {
+  it.each(['part', 'stock', 'finished'])('ignores a late plan response after a %s change', async (field) => {
     let resolvePlan;
     optimizeCutting.mockImplementationOnce(() => new Promise((resolve) => {
       resolvePlan = resolve;
@@ -610,10 +705,17 @@ describe('CuttingOptimizer', () => {
     renderOptimizer();
     await screen.findByRole('heading', { name: /Required parts/i });
     fillMaterial();
+    if (field !== 'part') {
+      fireEvent.click(screen.getByLabelText('Start from a larger board'));
+      fireEvent.change(screen.getByLabelText('Stock thickness (mm)'), { target: { value: '50' } });
+      fireEvent.change(screen.getByLabelText('Stock width (mm)'), { target: { value: '60' } });
+    }
     fireEvent.click(screen.getByRole('button', { name: /Plan the cuts/i }));
     await waitFor(() => expect(optimizeCutting).toHaveBeenCalled());
 
-    fireEvent.change(screen.getByDisplayValue('600'), { target: { value: '601' } });
+    const input = field === 'part' ? screen.getByDisplayValue('600')
+      : screen.getByLabelText(field === 'stock' ? 'Stock width (mm)' : 'Finished width (mm)');
+    fireEvent.change(input, { target: { value: String(Number(input.value) + 1) } });
     resolvePlan({
       board_lengths_used: [2500],
       cut_list: [[2000]],

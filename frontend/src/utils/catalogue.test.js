@@ -3,7 +3,7 @@ import {
   suggestSelection, initialSelection, rememberChoice, recallChoice, crossSectionKey,
   buildSnapshot, selectionFromSnapshot, selectionName, selectionSummary, typeSelection,
   freeTextSelection, emptySelection, isEmptySelection, labelIn, localeOf, detailLabel,
-  selectionFromLegacyMaterial, sizeLabel, findType, MATCH_TOLERANCE_MM,
+  selectionFromLegacyMaterial, sizeLabel, findType, largerBoard, MATCH_TOLERANCE_MM,
 } from './catalogue';
 import { getCatalogue } from './api';
 
@@ -57,6 +57,22 @@ beforeEach(() => {
   localStorage.clear();
   resetCatalogueCache();
   vi.clearAllMocks();
+});
+
+describe('largerBoard', () => {
+  it('finds the smallest rectangular stock by area and respects the selected type', () => {
+    const finished = { thickness: 41, width: 38 };
+    const stock = { ...catalogue, products: [
+      board('trim', 'list', 43, 43), board('equal', 'regel', 41, 38),
+      board('too thin', 'regel', 40, 45), board('too narrow', 'regel', 45, 37),
+      board('wider', 'regel', 42, 50), board('square', 'regel', 45, 45),
+      ...catalogue.products,
+    ] };
+    expect(largerBoard(stock, finished, emptySelection()).id).toBe('square');
+    expect(largerBoard(stock, finished, typeSelection(findType(stock, 'planhyvlat'))).width).toBe(95);
+    expect(largerBoard(stock, finished, freeTextSelection('board', 'Oak'))).toBeNull();
+    expect(largerBoard(stock, { thickness: 46, width: 38 }, typeSelection(findType(stock, 'regel')))).toBeNull();
+  });
 });
 
 describe('loading', () => {

@@ -79,6 +79,30 @@ it('starts with the preferred sizes in order and the sheet-specific kerf', async
   expect(document.getElementById('sheet-kerf')).toHaveValue(5);
 });
 
+it('previews the last focused sheet size as it changes and falls back when removed', async () => {
+  getUserSettings.mockResolvedValue(sheetPreferences);
+  renderSheetOptimizer({ loadExample: false });
+  const width = await screen.findByLabelText('Sheet width in millimetres, size 2');
+  const expectPreview = (width, height) => {
+    const labels = document.querySelectorAll('#sheet-stock .material-art text');
+    expect(labels[0]).toHaveTextContent(`${width} mm`);
+    expect(labels[1]).toHaveTextContent(`${height} mm`);
+  };
+  expectPreview('1 220', '2 440');
+
+  fireEvent.focus(width);
+  expectPreview('900', '1 800');
+  fireEvent.change(width, { target: { value: '950' } });
+  expectPreview('950', '1 800');
+  fireEvent.focus(screen.getByLabelText('Sheet height in millimetres, size 1'));
+  expectPreview('1 220', '2 440');
+  fireEvent.focus(screen.getByLabelText('Sheet height in millimetres, size 2'));
+  fireEvent.focus(document.getElementById('sheet-kerf'));
+  expectPreview('950', '1 800');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove sheet size 2' }));
+  expectPreview('1 220', '2 440');
+});
+
 it('keeps edited stock when account preferences arrive late', async () => {
   let resolve;
   getUserSettings.mockReturnValue(new Promise(done => { resolve = done; }));

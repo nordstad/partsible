@@ -101,9 +101,9 @@ describe('searching and picking', () => {
   });
 
   it.each([
-    ['en-GB', 'Search by name or size, e.g. “stud 45x95”'],
-    ['sv-SE', 'Sök på namn eller mått, t.ex. ”regel 45x95”'],
-    ['nb-NO', 'Søk på navn eller mål, f.eks. «reisverk 45x45»'],
+    ['en-GB', 'Search by name or size'],
+    ['sv-SE', 'Sök på namn eller mått'],
+    ['nb-NO', 'Søk på navn eller mål'],
   ])('localizes the search placeholder in %s', async (language, placeholder) => {
     await act(() => i18n.changeLanguage(language));
     try {
@@ -120,7 +120,7 @@ describe('searching and picking', () => {
   });
 
   it.each([
-    ['board', 'Type your product, e.g. “Pine 45x95”'],
+    ['board', 'Search or enter a product name'],
     ['sheet', 'Type your sheet material, e.g. “Birch plywood”'],
   ])('asks for the user\'s own %s words when the catalogue has no products', async (kind, placeholder) => {
     getCatalogue.mockResolvedValue({ data: { ...catalogue, country: null, products: [] }, etag: '"generic"' });
@@ -498,60 +498,64 @@ describe('ProductPicker: choosing the catalogue country', () => {
     expect(screen.getByLabelText('Catalogue')).toHaveValue('NO');
   });
 
-  it('prompts for a country while the generic catalogue is showing, and reloads on a choice', async () => {
-    getCatalogue.mockResolvedValue({ data: generic, etag: '"g"' });
+  it('names the server default even when the browser has no supported region', async () => {
     await show(<Harness />);
-    expect(screen.getByText(/No country is selected, so no standard timber sizes are shown/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Catalogue')).toHaveDisplayValue('Automatic (Sweden)');
+    fireEvent.focus(box());
+    expect(screen.queryByRole('group', { name: 'Standard sizes' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['board', {}],
+    ['sheet', { kind: 'sheet', presentation: 'sheet' }],
+    ['model', { showCatalogue: false }],
+  ])('only offers regional sizes inside the open %s search without a country', async (_, props) => {
+    getCatalogue.mockResolvedValue({ data: generic, etag: '"g"' });
+    await show(<Harness {...props} />);
+    expect(screen.queryByLabelText('Catalogue')).not.toBeInTheDocument();
+    expect(screen.queryByText(/No country is selected|Sweden|Norway|Ask for it/)).not.toBeInTheDocument();
+    fireEvent.focus(box());
+    const sizes = screen.getByRole('group', { name: 'Standard sizes' });
+    expect(within(sizes).getByRole('button', { name: 'Sweden' })).toBeVisible();
+    const norway = within(sizes).getByRole('button', { name: 'Norway' });
+    act(() => norway.focus());
+    fireEvent.keyDown(norway, { key: 'Escape' });
+    expect(box()).toHaveFocus();
+    expect(box()).toHaveAttribute('aria-expanded', 'false');
+    expect(sizes).not.toBeInTheDocument();
+  });
+
+  it('keeps the query and manual measurements while switching to regional results', async () => {
+    getCatalogue.mockResolvedValue({ data: generic, etag: '"g"' });
+    const onUseDimensions = vi.fn();
+    await show(<Harness onUseDimensions={onUseDimensions} />);
+    fireEvent.change(box(), { target: { value: '45x95' } });
 
     getCatalogue.mockResolvedValue({ data: catalogue, etag: '"se"' });
     await act(async () => {
-      fireEvent.change(screen.getByLabelText('Catalogue'), { target: { value: 'SE' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Sweden' }));
     });
 
     expect(getCatalogue).toHaveBeenLastCalledWith(undefined, 'SE');
     expect(localStorage.getItem('partsible-catalogue-country-v1')).toBe('SE');
-    expect(screen.queryByText(/No country is selected/)).not.toBeInTheDocument();
     expect(updateUserSettings).not.toHaveBeenCalled();
-  });
-
-  it('offers Norway and Sweden as buttons while no country is selected, and one click picks it', async () => {
-    getCatalogue.mockResolvedValue({ data: generic, etag: '"g"' });
-    await show(<Harness />);
-    const prompt = screen.getByTestId('generic-catalogue-prompt');
-    expect(within(prompt).getByRole('button', { name: 'Norway' })).toBeInTheDocument();
-
-    getCatalogue.mockResolvedValue({ data: catalogue, etag: '"se"' });
-    await act(async () => {
-      fireEvent.click(within(prompt).getByRole('button', { name: 'Sweden' }));
-    });
-
-    expect(getCatalogue).toHaveBeenLastCalledWith(undefined, 'SE');
-    expect(localStorage.getItem('partsible-catalogue-country-v1')).toBe('SE');
-    expect(screen.queryByTestId('generic-catalogue-prompt')).not.toBeInTheDocument();
-  });
-
-  it('tells people in other countries how to ask for theirs', async () => {
-    getCatalogue.mockResolvedValue({ data: generic, etag: '"g"' });
-    await show(<Harness />);
-    const link = within(screen.getByTestId('generic-catalogue-prompt')).getByRole('link', { name: 'Ask for it' });
-    expect(link).toHaveAttribute('href', 'https://github.com/nordstad/partsible/issues/new/choose');
-    expect(link).toHaveAttribute('target', '_blank');
-  });
-
-  it('says sheet sizes in the sheet picker', async () => {
-    getCatalogue.mockResolvedValue({ data: generic, etag: '"g"' });
-    await show(<Harness kind="sheet" />);
-    expect(screen.getByTestId('generic-catalogue-prompt')).toHaveTextContent(/standard sheet sizes/);
+    expect(box()).toHaveFocus();
+    expect(box()).toHaveValue('45x95');
+    expect(screen.getByRole('option', { name: /Framing timber 45 × 95/ })).toBeVisible();
+    expect(screen.getByLabelText('Catalogue')).toHaveValue('SE');
+    expect(onUseDimensions).not.toHaveBeenCalled();
   });
 
   it('keeps the choice in the account when signed in', async () => {
     getAuthToken.mockReturnValue('token');
     updateUserSettings.mockResolvedValue({});
+    getCatalogue.mockResolvedValueOnce({ data: generic, etag: '"g"' });
     await show(<Harness />);
+    fireEvent.focus(box());
     await act(async () => {
-      fireEvent.change(screen.getByLabelText('Catalogue'), { target: { value: 'generic' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Sweden' }));
     });
-    expect(updateUserSettings).toHaveBeenCalledWith({ catalogue_country: 'generic' });
+    expect(updateUserSettings).toHaveBeenCalledWith({ catalogue_country: 'SE' });
 
     await act(async () => {
       fireEvent.change(screen.getByLabelText('Catalogue'), { target: { value: 'auto' } });

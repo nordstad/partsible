@@ -204,6 +204,18 @@ export const matchCrossSection = (catalogue, kind, dims, tolerance = MATCH_TOLER
 
 /* ── selections ──────────────────────────────────────────────────────── */
 
+// Thickness and width have distinct roles here. Never rotate or round a board to make it fit.
+export const largerBoard = (catalogue, finished, selection) => {
+  if (!catalogue || selection.text) return null;
+  // A moulding or dowel can have the right bounding box without containing the rectangle.
+  const candidates = catalogue.products.filter(p =>
+    ['regel', 'sagat', 'planhyvlat', 'lakt', 'tryckimpregnerat'].includes(p.type) && (!selection.type || p.type === selection.type)
+    && p.thickness >= finished.thickness && p.width >= finished.width
+    && (p.thickness > finished.thickness || p.width > finished.width));
+  const rank = product => findType(catalogue, product.type).rank;
+  return candidates.sort((a, b) => a.thickness * a.width - b.thickness * b.width || rank(a) - rank(b))[0] || null;
+};
+
 export const emptySelection = () => ({
   type: null, labels: {}, product: null, text: '',
   details: { species: '', treatment: '', grade: '', profile: '', text: '' }, suggested: false, fromModel: false,

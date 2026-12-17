@@ -19,21 +19,46 @@ length and quantity per line).
 
 ## Choosing a product
 
-Planning never needs a product, only the board's thickness and width. If you
-want the plan to say what you are buying, use the **Product** search:
+Use one board type, thickness and width per plan. Lengths can vary. You can
+enter measurements directly or use the optional **Product** search:
 
 - Type a name (*regel*, *trall*, *glulam*), a size (*45x95*, *45 × 95*), or both.
   Names work in English, Swedish and Norwegian.
 - Pick a result, or **Use “…” as my own product** to keep your own words.
-- A product offers its own thickness and width, and its standard stock lengths,
-  as buttons. Nothing is filled in until you press one.
+- Picking a specific size fills in thickness and width. Apply suggested stock
+  lengths separately if they match what your supplier sells.
 - **Details** (species, treatment, grade, surface, a note) are optional and stay
   folded away until you want them.
 
-The catalogue is set per instance — see
-[Configuration](../reference/configuration.md#product-catalogue). When a plan is
-saved, the product is copied into it, so a later catalogue update never changes
-an old plan.
+If you see no **Product catalogue** selector, open **Product** and choose
+Sweden or Norway under **Standard sizes** to use that country's sizes in any
+language. You can also change the catalogue in **Settings**. See
+[Configuration](../reference/configuration.md#product-catalogue) for defaults.
+Saved plans keep a copy of the product, even if the catalogue changes.
+
+## Starting from a larger board
+
+If you buy stock that already fits, enter its thickness and width as usual.
+If you plan to reduce either dimension, enter the finished size and select
+**Start from a larger board**. Then enter the stock size, pick a product,
+or apply a suggested size. With a product type selected, suggestions stay
+within that type. You can always enter the size your supplier offers.
+
+For example, to make **41 × 38 mm** parts from Swedish **45 × 45 mm**
+framing timber (*Träreglar*), enter 41 and 38 as the finished thickness
+and width, then 45 for both stock measurements. The hatched area shows
+the total reduction: 4 mm in thickness and 7 mm in width. You decide
+how to distribute that across the faces.
+
+The plan shows how many boards to prepare, the finished thickness to plane
+to and the finished width to rip or mill to. A dimension that already fits
+needs no work and has no instruction. Check the actual board measurements
+before starting. Reductions are totals per board, not amounts per face or
+per pass. The same guidance and drawing appear in saved and printed plans.
+
+Each board yields one full-length strip. Waste and efficiency measure length
+only. Prices and shopping lists use the purchased size. Changing the stock
+size during preparation clears its prices.
 
 ## Running the plan
 

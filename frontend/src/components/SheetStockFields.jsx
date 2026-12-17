@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import FormField from './FormField';
 import ProductPicker from './ProductPicker';
@@ -12,6 +13,8 @@ const SheetStockFields = ({
   thickness, onThickness, kerf, onKerf, rotation, onRotation, settingsErrors, message,
 }) => {
   const { t } = useTranslation();
+  const [activeSize, setActiveSize] = useState(null);
+  const previewSize = formats.find(format => format.id === activeSize) || formats[0];
   const standards = product.product?.formats || [];
   const present = size => formats.some(format => Number(format.width) === size.width && Number(format.height) === size.height);
   const standardAvailable = standards.some(size => !present(size));
@@ -23,6 +26,7 @@ const SheetStockFields = ({
     <div className="sheet-stock-sizes">
       <h3>{t('sheetStock.sizes')}</h3>
       {formats.map((format, index) => <SheetSizeRow key={format.id} format={format} number={index + 1}
+        onFocus={() => setActiveSize(format.id)}
         errors={errors[index]} onFormat={onFormat} onRemove={formats.length > 1 ? onRemove : undefined} />)}
       <div className="sheet-stock-actions">
         <button type="button" className="btn-primary" onClick={() => onAdd()} disabled={formats.length >= MAX_SHEET_FORMATS}><Plus /> {t('sheetStock.addSize')}</button>
@@ -56,7 +60,7 @@ const SheetStockFields = ({
       </div>
     </div>
   </div>
-    {formats.length > 0 && <SheetPreview format={formats[0]} rotation={rotation} />}
+    {previewSize && <SheetPreview format={previewSize} rotation={rotation} />}
   </div>;
 };
 

@@ -2,13 +2,13 @@ import { useTranslation } from 'react-i18next';
 import FormField from './FormField';
 import { Strike } from './icons';
 
-const SheetSizeRow = ({ format, number, onFormat, onRemove, errors, required = false }) => {
+const SheetSizeRow = ({ format, number, onFormat, onFocus, onRemove, errors, required = false }) => {
   const { t } = useTranslation();
   const dimension = field => (
     <FormField label={t(`workflow.${field}`)} unit="mm" required error={errors?.[field]}>
       <input id={`sheet-${field}-${format.id}`} className="form-input dimension-input"
         type="number" min="100" max="10000" step="1" required={required}
-        aria-label={t(`sheetStock.${field}Aria`, { number })}
+        aria-label={t(`sheetStock.${field}Aria`, { number })} onFocus={onFocus}
         value={format[field]} onChange={event => onFormat(format.id, field, event.target.value)} />
     </FormField>
   );

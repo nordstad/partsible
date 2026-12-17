@@ -279,6 +279,15 @@ it('builds shopping rows for board, sheet, and tile plans', () => {
   ]);
 });
 
+it('charges for the purchased boards even when the finished profile is smaller', () => {
+  const rows = buildMaterialRows([{
+    name: 'Rails', projectType: 'board', material_type: 'Pine', board_thickness: 45, board_width: 45,
+    board_costs: { currency: 'SEK', board_costs: { 3000: { price_per_board: 100 } } },
+    optimization_result: { board_lengths_used: [3000, 3000], finished_profile: { thickness: 41, width: 38 } },
+  }]);
+  expect(rows).toMatchObject([{ size: '45 × 45 × 3\u00a0000 mm', quantity: 2, pricePerUnit: 100 }]);
+});
+
 it('renders a printable shopping list', () => {
   const html = buildMaterialListHtml([{
     name: 'Boards',

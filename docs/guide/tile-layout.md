@@ -121,11 +121,10 @@ Below the diagram, the cut list groups every cut piece by size, with a colour
 and letter that match the diagram. Each cut piece has a **View cut** button
 that opens a cut template:
 
-- The piece to keep is drawn with the waste hatched around it, and an orange
-  line marks each saw cut with the amount to remove (`CUT 13 mm`).
-- Every opening that cuts into the piece is drawn as waste too, with its size
-  (`NOTCH 100 mm`) and its distance from each edge, so it can be marked out
-  directly on the tile.
+- Keep the coloured part. Grey hatching marks waste and orange lines mark
+  the cuts. The thin dimension lines show lengths in millimetres.
+- Openings in rectangular pieces are hatched too. Use the measurements below
+  and to the right of the tile to mark the opening's size and position.
 - Diagonal layouts, including diagonal herringbone, show the cut polygon with
   the length of every edge instead.
 
@@ -137,6 +136,8 @@ there is room. Their hatch is decorative: hover and click still target the piece
 
 Templates are drawn the way the layout is, from the piece's top-left corner,
 and all lengths are whole millimetres that add up to the tile's size.
+On small screens, **View the full diagram** opens the template at its original
+size so you can read closely spaced measurements.
 
 Diagram and cut-list highlights work in both directions. **Show in cut list**
 returns from a template to its matching row. The complete diagram fits the screen,

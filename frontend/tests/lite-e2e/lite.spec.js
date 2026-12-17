@@ -231,17 +231,65 @@ test("Browse files and Import backup open the file picker", async ({ page }) => 
   await importChooser;
 });
 
+test("a larger board keeps its purchased and finished sizes through save, reload and edit", async ({ page }) => {
+  await page.goto(`${APP}#/cutting`);
+  await page.getByRole("combobox", { name: "Product", exact: true }).click();
+  await page.getByRole("button", { name: "Sweden" }).click({ timeout: 120000 });
+  await expect(page.getByLabel("Product catalogue")).toHaveValue("SE");
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Thickness (mm)", { exact: true }).fill("41");
+  await page.getByLabel("Width (mm)", { exact: true }).fill("38");
+  const prepare = page.getByRole("checkbox", { name: "Start from a larger board" });
+  await page.getByRole("button", { name: "More information about Start from a larger board" }).hover();
+  await expect(page.getByRole("tooltip")).toHaveText(en.boardPrep.hint);
+  await expect(prepare).not.toBeChecked();
+  await prepare.check();
+  await page.getByRole("button", { name: /Use Framing timber.*45 × 45 mm/ }).click();
+  await expect(page.getByText("Reduce thickness by 4 mm. Reduce width by 7 mm.")).toBeVisible();
+  await page.getByText("Try an example").click();
+  await page.getByRole("button", { name: /Plan the cuts/ }).click();
+  await expect(page.locator(".board-result-purchase")).toContainText("45 × 45 mm");
+  const preparation = page.locator(".board-prep-plan");
+  await expect(preparation).toContainText("Plane to 41 mm thick");
+  await expect(preparation).toContainText("Rip or mill to 38 mm wide");
+  await expect(preparation.locator("svg.material-art")).toBeVisible();
+  await page.getByRole("button", { name: /Name and save/ }).click();
+  await page.getByLabel("Plan name").fill("Rails");
+  await page.getByRole("button", { name: "Save plan", exact: true }).click();
+  await page.getByRole("link", { name: /Open plan/ }).click();
+  await expect(page.locator(".board-plan-document")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".plan-summary")).toContainText("41 × 38 mm");
+  await expect(preparation).toContainText("4 mm total across both faces");
+  await expect(preparation).toContainText("7 mm total across both edges");
+  await page.getByRole("button", { name: "Modify" }).click();
+  await expect(page.getByLabel("Finished thickness (mm)")).toHaveValue("41");
+  await expect(page.getByLabel("Finished width (mm)")).toHaveValue("38");
+  await expect(page.getByLabel("Stock thickness (mm)")).toHaveValue("45");
+  await expect(page.getByLabel("Stock width (mm)")).toHaveValue("45");
+});
+
 test("a visitor with no country picks one, then browses to a product size, and the numbers fill in", async ({ page }) => {
   await page.goto(`${APP}#/cutting`);
-  await page.getByLabel("Catalogue").selectOption("generic");
-
-  const prompt = page.getByTestId("generic-catalogue-prompt");
-  await expect(prompt).toContainText(/no country is selected/i, { timeout: 120000 });
-  await expect(prompt.getByRole("link", { name: "Ask for it" })).toBeVisible();
-  await prompt.getByRole("button", { name: "Sweden" }).click();
-  await expect(prompt).toBeHidden();
-
-  await page.getByRole("combobox", { name: "Product", exact: true }).click();
+  const product = page.getByRole("combobox", { name: "Product", exact: true });
+  const sizes = page.getByRole("group", { name: "Standard sizes" });
+  await expect(product).toBeVisible();
+  await expect(sizes).toBeHidden();
+  await product.click();
+  await expect(sizes).toBeVisible({ timeout: 120000 });
+  await expect(page.getByLabel("Product catalogue")).toBeHidden();
+  if (test.info().project.name === "chromium") {
+    await page.keyboard.press("Tab");
+    await expect(sizes.getByRole("button", { name: "Sweden" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(product).toBeFocused();
+    await expect(sizes).toBeHidden();
+    await product.click();
+  }
+  await sizes.getByRole("button", { name: "Sweden" }).click();
+  await expect(page.getByLabel("Product catalogue")).toHaveValue("SE");
+  await expect(product).toBeFocused();
+  await expect(sizes).toBeHidden();
   await page.getByRole("option", { name: /^Decking/ }).first().click();
   await page.getByRole("option", { name: /^Decking 28 × 120 mm/ }).click();
 

@@ -21,63 +21,39 @@ import { useCatalogueChoice } from '../hooks/useCatalogueChoice';
 import { useLocalDataRevision } from '../hooks/useLocalDataRevision';
 import FormField from './FormField';
 import { sheetSelectionDescription } from '../utils/sheetMaterial';
-import { CATALOGUE_COUNTRIES, REQUEST_COUNTRY_URL, countryName } from '../utils/catalogueChoice';
+import { CATALOGUE_COUNTRIES, countryName } from '../utils/catalogueChoice';
 import {
   DETAIL_FIELDS, browseTypes, detailLabel, detailOptions, emptySelection, findType,
   freeTextSelection, isEmptySelection, labelIn, loadCatalogue, rememberChoice, resetCatalogueCache, searchProducts,
   selectionSummary, sizeLabel, typeSelection,
 } from '../utils/catalogue';
 
-/* Which catalogue the suggestions come from, with a prompt while it is the generic one. */
-const CatalogueLine = ({ catalogue, idBase, kind, topLabel = false }) => {
+const CatalogueLine = ({ country, idBase, presentation }) => {
   const { t } = useTranslation();
   const { choice, setChoice } = useCatalogueChoice();
-  if (topLabel) return <FormField label={t('catalogueCountry.label')}>
-    <CatalogueCountrySelect id={`${idBase}-catalogue`} value={choice || 'auto'}
-      onChange={next => setChoice(next === 'auto' ? null : next)} />
-  </FormField>;
+  if (!country) return null;
+  const control = <CatalogueCountrySelect id={`${idBase}-catalogue`} value={choice || 'auto'} resolvedCountry={country}
+    style={presentation ? undefined : { width: 'auto', minWidth: '160px' }}
+    onChange={next => setChoice(next === 'auto' ? null : next)} />;
+  if (presentation === 'board') return <FormField className="board-catalogue-field" label={t('boardUi.productCatalogue')}>{control}</FormField>;
+  if (presentation === 'sheet') return <FormField label={t('catalogueCountry.label')}>{control}</FormField>;
   return (
     <p className="synthetic" style={{ marginTop: '6px', whiteSpace: 'normal', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
       <label htmlFor={`${idBase}-catalogue`}>{t('catalogueCountry.label')}</label>
-      <CatalogueCountrySelect
-        id={`${idBase}-catalogue`}
-        value={choice || 'auto'}
-        style={{ width: 'auto', minWidth: '160px', padding: '4px 28px 4px 8px' }}
-        onChange={(next) => setChoice(next === 'auto' ? null : next)}
-      />
+      {control}
     </p>
   );
 };
 
-/* With no country there are no standard sizes, which looks like an empty
-   catalogue. Say so, offer the countries there is data for, and say how to ask
-   for another. */
-const GenericPrompt = ({ kind }) => {
-  const { t, i18n } = useTranslation();
-  const { setChoice } = useCatalogueChoice();
-  return (
-    <p className="synthetic" style={{ marginTop: '6px', whiteSpace: 'normal' }} data-testid="generic-catalogue-prompt">
-      {t(kind === 'sheet' ? 'catalogueCountry.genericSheetPrompt' : 'catalogueCountry.genericPrompt')}{' '}
-      {CATALOGUE_COUNTRIES.map((code) => (
-        <button key={code} type="button" className="btn btn-sm" style={{ marginRight: '6px' }} onClick={() => setChoice(code)}>
-          {countryName(code, i18n.language)}
-        </button>
-      ))}
-      {t('catalogueCountry.otherCountry')}{' '}
-      <a href={REQUEST_COUNTRY_URL} target="_blank" rel="noopener noreferrer">{t('catalogueCountry.requestCountry')}</a>
-    </p>
-  );
-};
-
-/* The catalogue choice is one setting for the whole page. A page with several
-   pickers shows it once, here, and passes showCatalogue={false} to each picker. */
-export const CatalogueChoice = ({ kind = 'board' }) => {
-  const { catalogue } = useCatalogue();
+/* Board places the selector beside the picker. Model shares one across cutlists. */
+export const CatalogueChoice = ({ board = false }) => {
+  const { regionalCountry } = useCatalogue();
   const idBase = useId().replace(/:/g, '');
+  if (!regionalCountry) return null;
+  if (board) return <CatalogueLine country={regionalCountry} idBase="board" presentation="board" />;
   return (
-    <div data-testid="catalogue-choice">
-      <CatalogueLine catalogue={catalogue} idBase={idBase} kind={kind} />
-      {catalogue && !catalogue.country && <GenericPrompt kind={kind} />}
+    <div className="model-catalogue" data-testid="catalogue-choice">
+      <CatalogueLine country={regionalCountry} idBase={idBase} />
     </div>
   );
 };
@@ -91,22 +67,28 @@ const DETAIL_LABEL_KEYS = {
 };
 
 export const useCatalogue = () => {
-  const { country } = useCatalogueChoice();
+  const { country, setChoice } = useCatalogueChoice();
   const restored = useLocalDataRevision();
   const [state, setState] = useState({ catalogue: null, failed: false });
   const [version, setVersion] = useState(0);
   useEffect(() => {
     let live = true;
     loadCatalogue(country)
-      .then((catalogue) => live && setState({ catalogue, failed: false }))
-      .catch(() => live && setState({ catalogue: null, failed: true }));
+      .then((catalogue) => live && setState({ country, catalogue, failed: false }))
+      .catch(() => live && setState({ country, catalogue: null, failed: true }));
     return () => { live = false; };
   }, [version, country, restored]);
   const reload = () => {
     resetCatalogueCache();
     setVersion((v) => v + 1);
   };
-  return { ...state, reload };
+  const catalogue = state.country === country ? state.catalogue : null;
+  return {
+    catalogue,
+    regionalCountry: country === 'generic' ? null : country || catalogue?.country,
+    failed: state.country === country && state.failed,
+    setChoice, reload,
+  };
 };
 
 /* The product's own sizes and stock, offered but never forced. */
@@ -243,11 +225,11 @@ const DetailFields = ({ catalogue, value, onChange, idBase, label, sheet = false
 
 const ProductPicker = ({
   kind, value, onChange, dims, memoryKey, label,
-  onUseDimensions, onUseLengths, onUseFormat, showCatalogue = true, showCataloguePrompt = showCatalogue, hideEmptySummary = false,
+  onUseDimensions, onUseLengths, onUseFormat, showCatalogue = true, hideEmptySummary = false,
   presentation,
 }) => {
   const { t, i18n } = useTranslation();
-  const { catalogue, failed, reload } = useCatalogue();
+  const { catalogue, regionalCountry, failed, reload, setChoice } = useCatalogue();
   const isAdmin = !!useContext(AuthContext)?.user?.is_admin;
   const idBase = useId().replace(/:/g, '');
   const listId = `${idBase}-list`;
@@ -257,6 +239,7 @@ const ProductPicker = ({
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [changing, setChanging] = useState(false);
   const wrapper = useRef(null);
+  const searchInput = useRef(null);
   const changeTrigger = useRef(null);
   const restoreChangeFocus = useRef(false);
 
@@ -268,7 +251,7 @@ const ProductPicker = ({
     return text ? [...found, { kind: 'free', score: 0 }] : found;
   }, [catalogue, text, kind]);
 
-  useEffect(() => setActive(0), [text]);
+  useEffect(() => setActive(0), [text, catalogue]);
 
   const commit = (next) => {
     onChange(next);
@@ -363,6 +346,7 @@ const ProductPicker = ({
       {sheet && showSearch && <span className="form-label">{label} <span className="opt-mark">{t('formUi.optionalMark')}</span></span>}
       {showSearch && (
       <input
+        ref={searchInput}
         type="text"
         role="combobox"
         className="form-input is-optional"
@@ -377,20 +361,17 @@ const ProductPicker = ({
         placeholder={t(`productUi.${kind === 'sheet' ? 'sheetSearchPlaceholder' : 'searchPlaceholder'}${catalogue?.country ? '' : 'Own'}`)}
         onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
         onKeyDown={onKeyDown}
       />
       )}
       {showSearch && open && (
+        <div className="product-search-panel">
         <ul
           id={listId}
           role="listbox"
+          tabIndex={-1}
           aria-label={t('productUi.results')}
-          style={{
-            position: 'absolute', zIndex: 20, left: 0, right: 0, margin: '4px 0 0', padding: '4px',
-            listStyle: 'none', maxHeight: '260px', overflowY: 'auto',
-            background: 'var(--card)', border: '1px solid var(--rule)', borderRadius: '10px',
-            boxShadow: '0 6px 20px rgba(0,0,0,.12)',
-          }}
         >
           {!catalogue && <li className="synthetic" style={{ padding: '8px 10px' }}>{failed ? t('productUi.loadFailed') : t('common.loading')}</li>}
           {catalogue && rows.every((row) => row.kind === 'free') && <li className="synthetic" style={{ padding: '8px 10px' }}>{t('productUi.noResults')}</li>}
@@ -414,10 +395,32 @@ const ProductPicker = ({
             </li>
           ))}
         </ul>
+        {catalogue && !regionalCountry && (
+          <div className="product-regions" role="group" aria-label={t('catalogueCountry.standardSizes')}
+            onKeyDown={event => {
+              if (event.key === 'Escape') {
+                searchInput.current.focus();
+                setOpen(false);
+              }
+            }}>
+            <span>{t('catalogueCountry.standardSizes')}</span>
+            {CATALOGUE_COUNTRIES.map(code => (
+              <button key={code} type="button" className="btn-text"
+                onMouseDown={event => event.preventDefault()}
+                onClick={() => {
+                  searchInput.current.focus();
+                  setChoice(code);
+                }}>
+                {countryName(code, i18n.language)}
+              </button>
+            ))}
+          </div>
+        )}
+        </div>
       )}
 
       </div>
-      {sheet && showSearch && <CatalogueLine catalogue={catalogue} idBase={idBase} kind={kind} topLabel />}
+      {sheet && showSearch && <CatalogueLine country={regionalCountry} idBase={idBase} presentation="sheet" />}
       </div>
       {sheet && hasSelection && !showSearch && <div className="sheet-material-selected">
         <div><span className="form-label">{label}</span><h3>{material.identity}</h3>{material.details && <p>{material.details}</p>}</div>
@@ -445,8 +448,7 @@ const ProductPicker = ({
         </div>
       )}
 
-      {!sheet && showSearch && showCatalogue && <CatalogueLine catalogue={catalogue} idBase={idBase} kind={kind} />}
-      {!sheet && showSearch && showCataloguePrompt && catalogue && !catalogue.country && <GenericPrompt kind={kind} />}
+      {!sheet && showSearch && showCatalogue && <CatalogueLine country={regionalCountry} idBase={idBase} />}
 
       {!sheet && isAdmin && free && catalogue && (
         <SaveToCatalogue

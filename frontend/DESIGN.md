@@ -463,8 +463,10 @@ prices are incomplete, with recovery to the first missing positive price.
 Material/specification changes retire results, retain sizes and the chosen goal,
 and clear inherited prices. Unspecified material must never become plywood.
 Sheet part names receive a full labelled row on mobile. Draw part copies to
-one relative scale and keep each part colour consistent with the plan. Show
-the first sheet format and turn the grain arrow with rotation. Sheet results show
+one relative scale and keep each part colour consistent with the plan. Preview
+the first sheet size initially and whenever the previewed size is removed.
+Follow the last size whose width or height received focus, updating the drawing
+as the user types. Turn the grain arrow with rotation. Sheet results show
 actual per-sheet sizes, grouped purchases and only complete purchase totals.
 Saved summaries, print and shopping retain those distinctions. The shared
 planning-readiness component keeps incomplete attempts actionable and focuses
@@ -532,8 +534,24 @@ Board entry uses a full-width material strip, then required parts beside a
 stock column with a 24px gap. Scale stock bars to the longest valid length.
 This uses the shared 1032px inner grid, not results alongside unfinished inputs.
 Below 981px the columns stack in DOM/focus order: material, parts, stock,
-pricing, submit. Product search and the top-labelled product catalogue
-align; thickness, width and kerf remain compact and visible.
+pricing, submit. The introduction explains that each plan has one board type,
+thickness and width, while lengths can vary. Keep those measurements and kerf
+visible. Align product search with the catalogue selector when present.
+The timber drawing follows the board proportions and uses the selected species
+to tint the grain. Highlight the focused label and its dimension guide together.
+In the end view, distinguish the finished outline from the stock guides. Show
+the saw cut while editing kerf. Keep values immediate as the drawing resizes.
+Briefly highlight dimensions filled by the catalogue. Adding a part or stock
+length focuses its length field; removal focuses the next length or the previous
+one at the end. With reduced motion, keep focus and highlights instantaneous
+and skip transitions, row movement and completion animations.
+**Start from a larger board** is off by default. When checked, label the
+original dimensions as finished and show separate stock inputs. Product
+choices fill only stock. Suggest the smallest fitting rectangular timber by
+area, respecting the chosen type, and keep manual entry available. Show a
+proportional end view with the removed area hatched and total reductions
+by dimension. Keep both sizes in the plan and print, use stock for prices
+and purchases, and identify waste and efficiency as length-based.
 At 640px and below, each part's optional name has its own labelled row.
 Start with one blank editable part and retain the example shortcut.
 All board prices and the optimisation strategy share one disclosure; stock
@@ -899,9 +917,12 @@ heading, so the step's `h1` names the tool ("Board cutting"), not the first
 card. In a table, required columns carry the `*` and optional ones
 "(optional)" in the header; cells never use "Optional" as a placeholder.
 
-A page-wide setting is shown once, not inside each card: the 3D model page's
-catalogue choice sits above the cutlist cards (`CatalogueChoice`, with
-`showCatalogue={false}` on each `ProductPicker`).
+Board, Sheet and Model show a catalogue selector only when a regional catalogue
+is active. Name the resolved country even for automatic selection. Otherwise,
+offer regional standard sizes only inside the open product search, after the
+results. Keep the query and focus when a country is chosen; choosing a country
+alone never applies dimensions. Model shows one active catalogue selector above
+the cutlists (`CatalogueChoice`, with `showCatalogue={false}` on each picker).
 
 **Approved Wallpaper flow — 2026-11-29.** Keep the five-step workflow and use
 the full shared workspace for Wallpaper, Room, Plan and Review. Save retains
@@ -1022,6 +1043,12 @@ A board plan's document and printout include **Parts to cut** (name, length,
 and quantity) before the cutting diagram. This is distinct from the project
 shopping list: the former is the job's cut specification, while the latter
 aggregates raw stock to buy.
+
+For boards prepared from larger stock, show one preparation section after
+the summary in the live plan, saved document and printout. Pair the end view
+with the board count and finished targets. Only show operations for dimensions
+that change. Label reductions as totals across the faces or edges; leave the
+order, number of passes and distribution to the woodworker.
 
 Board diagram cells prioritise the cut length, with a part name only when it
 also fits. A cut schedule is included in the image only when a piece is too
@@ -1169,6 +1196,12 @@ colour-matched shape swatches, intact measurements, quantities and a quiet
 row when the template already gives the details. Older plans without a
 template retain a description instead. On phones, rows stack their facts
 without breaking a measurement across lines.
+
+Cut templates keep the piece colour from the layout. Use opaque grey hatching
+for waste, orange for the saw path and thin neutral guides with ink measurements
+in millimetres. Keep the drawing on white in both themes for consistent print
+and screen contrast. Pair it with a localized keep, waste and cut-line key.
+On small screens, offer full-size inspection of the original template.
 
 Hovering or focusing a row subtly highlights it and its matching pieces;
 hovering a piece highlights the matching row without moving the page. A
@@ -1630,9 +1663,9 @@ smaller desktop composition is right-aligned in the right-hand grid column.
 It is
 decorative (`aria-hidden`); the headline and tool cards carry the meaning.
 
-**Intentional exception:** this illustration is the only place on the site
-that uses material colours (oak, birch, tile cream, sage) and its own drawn
-amber marks. They belong to the picture, not to the interface, so they do
+**Intentional exception:** the hero and planner drawings use material
+colours (oak, birch, tile cream, sage) and drawn amber marks.
+These belong to the picture, so they do
 not count against the One Accent Rule or the colour palette. Keep any
 replacement illustration honest about what the tools do: organic materials
 are fine, but cuts are straight and parts rectangular.
