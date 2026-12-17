@@ -186,9 +186,14 @@
 .workbench .board-workspace .cat-table :is(td, th) { border: 0; padding-block: 6px; }
 .workbench .board-workspace .cat-table .is-sum td { border-top: 1px solid var(--rule-hair); }
 .stock-scale { display: block; background: #ad9067; height: 6px; margin-top: 3px; }
-.workbench .sheet-stock-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--column-gap); border: none; padding-block: 10px; }
+.workbench :is(.sheet-stock-row, .sheet-stock-actions) { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--column-gap); }
+.workbench .sheet-stock-row { border: none; padding-block: 10px; }
 .workbench .sheet-stock-row :is(.sheet-row-number, .sheet-stock-times) { display: none; }
-.workbench .sheet-stock-actions { min-height: 44px; margin-top: 6px; row-gap: 10px; }
+.workbench .sheet-stock-sizes .sheet-stock-row { padding-block: 6px; }
+.workbench .sheet-stock-sizes .form-field-head { min-height: 24px; }
+.sheet-stock-sizes .cell-strike { min-height: 44px; }
+.workbench .sheet-stock-actions { display: grid; justify-items: start; min-height: 44px; row-gap: 6px; }
+.workbench .sheet-stock-actions :is(.form-select, .sheet-stock-status) { grid-column: 2 / -1; }
 .workbench .sheet-stock-actions .form-select { max-width: min(100%, 260px); }
 .sheet-stock-status { font-size: 14px; color: var(--ink-2); }
 .workbench .sheet-cut-settings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--column-gap); }
@@ -259,7 +264,7 @@
   .workbench .board-workspace { grid-template-columns: minmax(0,1fr); gap: var(--section-gap); }
   .workbench .board-workspace .sec-card + .sec-card { padding-top: var(--section-gap); border-top: 1px solid var(--rule-hair); }
   .workbench .tile-specification { max-width: 100%; }
-  .workbench .sheet-cut-settings, .workbench .sheet-stock-row, .workbench .board-dimensions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .workbench :is(.sheet-cut-settings, .sheet-stock-row, .sheet-stock-actions, .board-dimensions) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .workbench .sheet-rotation { grid-column: 1 / -1; padding: 0; }
   .workbench .material-pair .tile-dimensions { max-width: 320px; }
 }
@@ -278,6 +283,8 @@
   .material-art, .surface-preview { max-width: 250px; margin-inline: auto; }
   .workbench .board-material-fields, .workbench .sheet-material-search, .workbench .wallpaper-measurements, .workbench .sheet-cut-settings, .workbench .board-dimensions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workbench .sheet-stock-row { grid-template-columns: repeat(2, minmax(0, 1fr)) 34px; }
+  .workbench .sheet-stock-actions { grid-template-columns: minmax(0, 1fr); }
+  .workbench .sheet-stock-actions :is(.form-select, .sheet-stock-status) { grid-column: 1; }
   .workbench .sheet-planner .parts-table tr { grid-template-columns: repeat(2, minmax(0,1fr)) 36px; gap: 12px; }
   .workbench .sheet-planner .parts-table tr td { grid-column: auto; grid-row: auto; padding: 0; max-width: none; }
   .workbench .sheet-planner .parts-table tr td:nth-child(4), .workbench .sheet-planner .parts-table tr td:only-child { grid-column: 1 / -1; }
