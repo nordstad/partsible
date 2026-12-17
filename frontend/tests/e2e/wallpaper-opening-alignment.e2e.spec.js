@@ -32,6 +32,7 @@ for (const dark of [false, true]) test(`opening inputs remain aligned with field
     ['From left edge (mm)', '300'], ['From lower edge (mm)', '0'],
     ['Width (mm)', '900'], ['Height (mm)', '2100'],
   ];
+  const openingInputs = page.locator('.wallpaper-opening-dimensions input');
   for (const [name, value] of fields) await page.getByLabel(name, { exact: true }).fill(value);
   await page.getByLabel(fields[0][0], { exact: true }).fill('');
   await page.getByRole('button', { name: 'Create plan →', exact: true }).click();
@@ -40,11 +41,13 @@ for (const dark of [false, true]) test(`opening inputs remain aligned with field
     await expect(page.getByLabel(name, { exact: true })).toHaveAttribute('aria-invalid', 'true');
     for (const width of [1440, 390, 320]) {
       await page.setViewportSize({ width, height: 1000 });
-      const boxes = await Promise.all(fields.map(async ([label]) => page.getByLabel(label, { exact: true }).boundingBox()));
-      if (width === 1440) expect(Math.max(...boxes.map(box => box.y)) - Math.min(...boxes.map(box => box.y))).toBeLessThan(1);
+      // Measure one layout: resizing can shift the scroll position between separate boundingBox calls.
+      const tops = await openingInputs.evaluateAll(inputs => inputs.map(input => input.getBoundingClientRect().top));
+      expect(tops).toHaveLength(fields.length);
+      if (width === 1440) expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
       else {
-        expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThan(1);
-        expect(Math.abs(boxes[2].y - boxes[3].y)).toBeLessThan(1);
+        expect(Math.abs(tops[0] - tops[1])).toBeLessThan(1);
+        expect(Math.abs(tops[2] - tops[3])).toBeLessThan(1);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
       if (name === fields[0][0] && width !== 320) {
