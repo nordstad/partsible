@@ -73,6 +73,18 @@ export const SheetIcon = ({ size = 22 }) => (
   </svg>
 );
 
+export const ChatIcon = ({ size = 22 }) => (
+  <svg {...base} viewBox="0 0 24 24" width={size} height={size}>
+    <path d="M3 4h18v13H10l-5 4v-4H3zM7 9h10M7 13h6" />
+  </svg>
+);
+
+export const CoffeeIcon = ({ size = 20 }) => (
+  <svg {...base} viewBox="0 0 24 24" width={size} height={size}>
+    <path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a3 3 0 0 1 0 6h-2M7 3v2m4-2v2m4-2v2" />
+  </svg>
+);
+
 export const CubeIcon = ({ size = 22 }) => (
   <svg {...base} viewBox="0 0 24 24" width={size} height={size}>
     <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />

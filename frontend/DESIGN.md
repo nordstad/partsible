@@ -422,6 +422,20 @@ below 900px it is centered at up to 480px, still after the cards. Desktop
 row gaps are 24px, narrow-layout gaps 20px. Keep the existing headline;
 descriptions on the cards carry the detailed capability list, not the hero.
 
+Lite adds **Use with AI** after the five tools, beside 3D model on desktop.
+Keep the same card treatment and order. The AI page pairs instructions for
+the user's own assistant with local draft import. Stack them in that order on
+phones. Project ideas append editable text to the optional prompt. Copy only
+the instructions and that prompt; keep the JSON field and saved work separate.
+Keep installation commands and the example supplier profile in a disclosure.
+Keep backup export separate from draft import. Offer the worked example only
+while the input is empty. Show available stock per board or sheet plan on
+review and flag missing sizes for entry in the planner.
+Opening a draft never calculates or saves. A plan opens
+in its existing editor with a link back to the original draft. Missing board
+and sheet stock, profile and blade measurements stay blank; a draft needs
+explicit permission for rotation. Manual planner defaults are unchanged.
+
 Planners are **stepped**: enter requirements, read the result, save it. The
 `.plan-steps` rail shows the sequence with one active workspace below it.
 All five planners and saved documents use `.workbench` (`src/workbench.css`).
@@ -1694,14 +1708,16 @@ versions, or redraw the grid. The gradient master and the lockups live in
 
 ### Footer and Support Link
 
-The self-hosted homepage footer (`.hp-footer`) and the Partsible Lite footer end
-with one plain text link, "Buy me a coffee", to `https://ko-fi.com/nordstad`.
-It looks like its neighbours (Help, Source, Licence): same type, same colour,
-no icon, no button, no banner or popup. It opens in a new tab with
-`rel="noopener noreferrer"`. Self-hosted tools omit this link; Lite keeps it in
-its shared footer, never inside a working form or result action group. It has no
-analytics event, and it does not load a Ko-fi widget or script, so the app
-makes no third-party request until the link is clicked.
+The self-hosted homepage keeps a plain "Buy me a coffee" footer link.
+Lite shows a cup and the same label in the accent colour. At 1200 × 540px
+and above, the footer link becomes a fixed right-side tab outside the planner.
+On smaller screens the label stays in the footer. When the navigation is
+compact and the footer scrolls away, repeat the link beside the theme control.
+Below 500px use just the cup there with a localised accessible name.
+Hide Lite support links in print. Keep support out of forms, result actions
+and popups. Open `https://ko-fi.com/nordstad` in a new tab with
+`rel="noopener noreferrer"`. No analytics event, widget or external asset:
+Ko-fi receives a request only when the user follows the link.
 
 The Lite shell places its footer at the bottom on short pages. Only the footer
 may stick, and only on roomy viewports (at least 700px wide and 720px high);

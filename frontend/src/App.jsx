@@ -25,6 +25,7 @@ const SettingsPage = lazy(() => import('./components/SettingsPage'));
 // Compared inline, not through isStaticMode(): only a literal comparison lets
 // the bundler drop the runtime from a normal build.
 const LiteShell = import.meta.env.VITE_PARTSIBLE_MODE === 'static' ? lazy(() => import('./components/lite/LiteShell')) : null;
+const UseWithAI = import.meta.env.VITE_PARTSIBLE_MODE === 'static' ? lazy(() => import('./components/lite/UseWithAI')) : null;
 const SolverStatus = import.meta.env.VITE_PARTSIBLE_MODE === 'static' ? lazy(() => import('./components/SolverStatus')) : null;
 
 const App = () => {
@@ -41,6 +42,7 @@ const App = () => {
             <Shell>
             <RouteErrorBoundary><Routes>
             <Route path="/" element={<HomePage />} />
+            {lite && <Route path="/ai" element={<UseWithAI />} />}
             <Route path="/cutting" element={<ProtectedRoute fallbackMessage="access.board"><CuttingOptimizer /></ProtectedRoute>} />
             <Route path="/cutting/plan/:planId" element={<ProtectedRoute fallbackMessage="access.board"><BoardPlanPage /></ProtectedRoute>} />
             <Route path="/sheet-cutting" element={<ProtectedRoute fallbackMessage="access.sheet"><SheetOptimizer /></ProtectedRoute>} />

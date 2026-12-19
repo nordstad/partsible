@@ -39,6 +39,7 @@ output, catalogue search, and STEP and STL cutlists.
 | Sync between devices | Not available. Export and import a backup file | Every device that reaches your server |
 | Data loss risk | Clearing browser data deletes projects; Safari can clear unused storage after about seven days | Your server's own backups (`partsible backup`) |
 | MCP server for AI assistants | Not available | Included |
+| [Use with AI](guide/use-with-ai.md) | Copy instructions or install the skill, then import drafts locally | Use the MCP server for direct calls |
 | REST API and Swagger docs | Not available | Included |
 | Custom catalogue entries | The Catalogue page, stored in this browser | Edited by the instance admin |
 | Speed | About 2.5 times slower than native on a desktop; large diagonal tile layouts can take 10 to 20 seconds | Native speed |
@@ -60,4 +61,4 @@ and save it again on your server.
 
 Use Lite to try Partsible or for a one-off plan. Use the self-hosted version
 if you want your projects kept safely on a server, on more than one device, or
-if you want the API or AI assistants.
+if you want the API or direct MCP access from an assistant.

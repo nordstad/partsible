@@ -29,6 +29,7 @@ import Disclosure from './Disclosure';
 import FormField, { SectionCard, SectionStatus } from './FormField';
 import SavePlanCard from './SavePlanCard';
 import { useProjectChoice } from '../hooks/useProjectChoice';
+import { useProjectDraft } from '../contexts/ProjectDraft';
 import { millimetresError, isWholeMillimetres } from '../utils/measurementInput';
 import { focusSection } from '../utils/focusSection';
 import { focusDestination } from '../utils/focusDestination';
@@ -128,10 +129,11 @@ const TileOptimizer = () => {
   const navigate = useNavigate();
   const [step, setStep] = useState(STEP_SURFACE);
 
-  const [surfaceKind, setSurfaceKind] = useState(DEFAULT_SURFACE_KIND);
+  const { plan: imported } = useProjectDraft();
+  const [surfaceKind, setSurfaceKind] = useState(imported?.surface || DEFAULT_SURFACE_KIND);
   const kind = kindConfig(surfaceKind);
-  const [surfaceWidth, setSurfaceWidth] = useState('');
-  const [surfaceHeight, setSurfaceHeight] = useState('');
+  const [surfaceWidth, setSurfaceWidth] = useState(String(imported?.width ?? ''));
+  const [surfaceHeight, setSurfaceHeight] = useState(String(imported?.height ?? ''));
   const [cutouts, setCutouts] = useState([]);
   const openingToFocus = useRef(null);
   const addOpeningButton = useRef(null);
@@ -142,24 +144,24 @@ const TileOptimizer = () => {
     openingToFocus.current = null;
   }, [cutouts.length]);
 
-  const [tileWidth, setTileWidth] = useState('');
-  const [tileHeight, setTileHeight] = useState('');
-  const [materialType, setMaterialType] = useState('ceramic');
-  const [customMaterial, setCustomMaterial] = useState('');
-  const [tileThickness, setTileThickness] = useState(DEFAULT_TILE_THICKNESS);
-  const [allowRotation, setAllowRotation] = useState(false);
+  const [tileWidth, setTileWidth] = useState(String(imported?.tileWidth ?? ''));
+  const [tileHeight, setTileHeight] = useState(String(imported?.tileHeight ?? ''));
+  const [materialType, setMaterialType] = useState(imported?.material ? 'custom' : kind.defaults.materialType);
+  const [customMaterial, setCustomMaterial] = useState(imported?.material || '');
+  const [tileThickness, setTileThickness] = useState(String(imported?.thickness ?? DEFAULT_TILE_THICKNESS));
+  const [allowRotation, setAllowRotation] = useState(!!imported?.allowRotation);
   const [unitPrice, setUnitPrice] = useState('');
   const [pricingDefaults, setPricingDefaults] = useState({ currency: 'SEK', vatRate: 25, pricesIncludeVat: true });
   const pricingLoadedFromProject = useRef(false);
 
-  const [jointWidth, setJointWidth] = useState('3');
-  const [perimeterGap, setPerimeterGap] = useState('0');
+  const [jointWidth, setJointWidth] = useState(String(imported?.joint ?? kind.defaults.jointWidth));
+  const [perimeterGap, setPerimeterGap] = useState(String(imported?.perimeterGap ?? kind.defaults.perimeterGap));
   const [perimeterSides, setPerimeterSides] = useState({ ...ALL_SIDES });
   const [perimeterAdvanced, setPerimeterAdvanced] = useState(false);
   const [perimeterSideGaps, setPerimeterSideGaps] = useState({ ...EMPTY_SIDE_GAPS });
   const perimeter = { perimeterGap, perimeterSides, perimeterAdvanced, perimeterSideGaps };
 
-  const [bondPattern, setBondPattern] = useState('running');
+  const [bondPattern, setBondPattern] = useState(imported?.pattern || 'running');
   const [offsetFraction, setOffsetFraction] = useState('0.5');
 
   const [minEdgeCut, setMinEdgeCut] = useState('');
@@ -198,7 +200,7 @@ const TileOptimizer = () => {
   const [projectGroups, setProjectGroups] = useState([]);
   const [projectsStatus, setProjectsStatus] = useState('loading');
   const [projectLoadAttempt, setProjectLoadAttempt] = useState(0);
-  const [projectName, setProjectName] = useState('');
+  const [projectName, setProjectName] = useState(imported?.name || '');
   const { groupId, setGroupId, newName, setNewName, resolve: resolveProject } = useProjectChoice({
     groups: projectGroups,
     onCreated: (group) => setProjectGroups(prev => [group, ...prev]),

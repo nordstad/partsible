@@ -1,5 +1,21 @@
 # Backup and restore
 
+## Partsible Lite
+
+Save your plans first. In the browser profile where you saved them, choose
+**My projects → Backup → Export backup** or use **Export backup** on
+[Use with AI](https://partsible.com/#/ai). Check your downloads for
+`partsible-backup-YYYY-MM-DD.json` and keep a copy outside browser storage.
+Export again after important changes and before clearing site data.
+
+To restore, use **My projects → Backup → Import backup**. Review additions
+and replacements before confirming. Even a new browser profile can have
+default settings to replace. Unrelated records stay in place.
+A `.partsible` draft contains only inputs; keep it separately from backups.
+Keep backup files private. No AI assistant needs to read them.
+
+## Self-hosted Partsible
+
 Partsible stores local accounts and saved projects in the backend SQLite
 database. In Docker Compose installs, that file lives in the persistent
 `backend_data` volume at `/app/backend/data/partsible.db`.

@@ -1,5 +1,8 @@
 # MCP server (AI assistants)
 
+Using partsible.com? [Use with AI in Lite](use-with-ai.md) works with your
+own assistant and needs no server. The MCP setup below is for self-hosting.
+
 `mcp-server/` ships a [Model Context Protocol](https://modelcontextprotocol.io/)
 server so any MCP-compatible AI assistant or agent can drive
 the optimizer in natural language, instead of you filling in the form.

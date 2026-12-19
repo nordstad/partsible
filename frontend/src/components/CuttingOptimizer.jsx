@@ -33,7 +33,7 @@ import ProductPicker, { CatalogueChoice, useCatalogue } from './ProductPicker';
 import PlanningReadiness from './PlanningReadiness';
 import {
   emptySelection, selectionName, buildSnapshot, selectionFromSnapshot, selectionFromLegacyMaterial,
-  findType, largerBoard, sizeLabel, typeSelection,
+  findType, freeTextSelection, largerBoard, sizeLabel, typeSelection,
 } from '../utils/catalogue';
 import {
   SAW_KERF_MAX,
@@ -53,6 +53,7 @@ import Disclosure from './Disclosure';
 import FormField, { SectionCard, SectionStatus, splitUnit } from './FormField';
 import SavePlanCard from './SavePlanCard';
 import { useProjectChoice } from '../hooks/useProjectChoice';
+import { useProjectDraft } from '../contexts/ProjectDraft';
 import { millimetresError, isWholeMillimetres } from '../utils/measurementInput';
 import { focusSection } from '../utils/focusSection';
 import { focusDestination } from '../utils/focusDestination';
@@ -94,12 +95,13 @@ const CuttingOptimizer = () => {
   const navigate = useNavigate();
   const [step, setStep] = useState(STEP_PARTS);
 
-  const [parts, setParts] = useState([{ length: '', quantity: '', name: '' }]);
-  const [boards, setBoards] = useState(["2500", "3600", "4200", "5100"]);
-  const [sawKerf, setSawKerf] = useState("3"); // millimetres, whole numbers
-  const [productSel, setProductSel] = useState(emptySelection);
-  const [boardThickness, setBoardThickness] = useState('');
-  const [boardWidth, setBoardWidth] = useState('');
+  const { plan: imported } = useProjectDraft();
+  const [parts, setParts] = useState(() => imported ? restoreBoardParts(imported.parts) : [{ length: '', quantity: '', name: '' }]);
+  const [boards, setBoards] = useState(() => imported ? imported.stockLengths?.map(String) || [''] : ["2500", "3600", "4200", "5100"]);
+  const [sawKerf, setSawKerf] = useState(imported ? String(imported.kerf ?? '') : "3");
+  const [productSel, setProductSel] = useState(() => imported?.material ? freeTextSelection('board', imported.material) : emptySelection());
+  const [boardThickness, setBoardThickness] = useState(String(imported?.thickness ?? ''));
+  const [boardWidth, setBoardWidth] = useState(String(imported?.width ?? ''));
   const [stock, setStock] = useState(null);
   const { catalogue } = useCatalogue();
   const [currency, setCurrency] = useState(DEFAULT_CURRENCY);
@@ -122,7 +124,7 @@ const CuttingOptimizer = () => {
   const [projectGroups, setProjectGroups] = useState([]);
   const [projectsStatus, setProjectsStatus] = useState('loading');
   const [projectLoadAttempt, setProjectLoadAttempt] = useState(0);
-  const [projectName, setProjectName] = useState("");
+  const [projectName, setProjectName] = useState(imported?.name || '');
   const { groupId, setGroupId, newName, setNewName, resolve: resolveProject } = useProjectChoice({
     groups: projectGroups,
     onCreated: (group) => setProjectGroups(prev => [group, ...prev]),
@@ -146,7 +148,7 @@ const CuttingOptimizer = () => {
   const requestedProject = userProjects.find(project => String(project.id) === editId);
   const [loadModalOpen, setLoadModalOpen] = useState(false);
   const inputRevision = useRef(0);
-  const modelStockImported = useRef(false);
+  const modelStockImported = useRef(Boolean(imported));
   const draftStarted = useRef(false);
   const calculatedInputs = useRef(null);
 

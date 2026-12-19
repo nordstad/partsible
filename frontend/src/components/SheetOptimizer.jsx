@@ -17,8 +17,9 @@ import Loader from './Loader';
 import { ArrowLeft, ArrowRight, Plus, Tick } from './icons';
 import { useAuth } from '../contexts/AuthContext';
 import { useProjectChoice } from '../hooks/useProjectChoice';
+import { useProjectDraft } from '../contexts/ProjectDraft';
 import { useCatalogue } from './ProductPicker';
-import { emptySelection, selectionFromSnapshot, selectionFromLegacyMaterial } from '../utils/catalogue';
+import { emptySelection, freeTextSelection, selectionFromSnapshot, selectionFromLegacyMaterial } from '../utils/catalogue';
 import { materialLabel } from '../utils/materialLabel';
 import { sheetSelectionDescription, sheetSnapshot } from '../utils/sheetMaterial';
 import { MAX_SHEET_FORMATS, restoreSheetFormats, serializeSheetFormats } from '../utils/sheetStock';
@@ -33,6 +34,10 @@ import PlanPageShell from './plan/PlanPageShell';
 import PlannerLibraryStatus from './PlannerLibraryStatus';
 
 const blankPart = id => ({ id, width: '', height: '', quantity: '', name: '' });
+const restoreParts = parts => parts.map((part, index) => ({
+  ...part, id: part.id || `part_${index + 1}`, width: String(part.width), height: String(part.height),
+  quantity: String(part.quantity), name: part.name || '',
+}));
 const algorithmKeys = { bottom_left_fill: 'ui.bottomLeft', best_fit_2d: 'ui.bestFit', genetic_2d: 'ui.genetic', guillotine_cut: 'ui.guillotine' };
 const blank = value => value == null || String(value).trim() === '';
 const priceMissing = format => blank(format.price) || !Number.isFinite(Number(format.price)) || Number(format.price) <= 0;
@@ -58,15 +63,19 @@ const SheetOptimizer = () => {
   const { catalogue } = useCatalogue();
   const location = useLocation(), navigate = useNavigate();
   const [step, setStep] = useState(0);
-  const [parts, setParts] = useState([blankPart('part_1')]);
-  const [formats, setFormats] = useState([{ id: 'sheet_1', width: '1200', height: '2500', price: '' }]);
-  const [product, setProduct] = useState(emptySelection);
-  const [thickness, setThickness] = useState('10'), [kerf, setKerf] = useState('3');
-  const [rotation, setRotation] = useState(true), [algorithm, setAlgorithm] = useState('');
+  const { plan: imported } = useProjectDraft();
+  const [parts, setParts] = useState(() => imported ? restoreParts(imported.parts) : [blankPart('part_1')]);
+  const [formats, setFormats] = useState(() => imported
+    ? restoreSheetFormats({ stock_options: { available_sheet_formats: imported.stockSizes } })
+    : [{ id: 'sheet_1', width: '1200', height: '2500', price: '' }]);
+  const [product, setProduct] = useState(() => imported?.material ? freeTextSelection('sheet', imported.material) : emptySelection());
+  const [thickness, setThickness] = useState(imported ? String(imported.thickness ?? '') : '10');
+  const [kerf, setKerf] = useState(imported ? String(imported.kerf ?? '') : '3');
+  const [rotation, setRotation] = useState(imported ? !!imported.allowRotation : true), [algorithm, setAlgorithm] = useState('');
   const [goal, setGoal] = useState('waste'), [pricingOpen, setPricingOpen] = useState(false);
   const [pricing, setPricing] = useState({ currency: 'SEK', vat_rate: 25, prices_include_vat: true });
   const restoredPricing = useRef(false);
-  const draftStarted = useRef(false);
+  const draftStarted = useRef(Boolean(imported));
   const [attempted, setAttempted] = useState(false), [materialMessage, setMaterialMessage] = useState('');
   const [result, setResult] = useState(null), [appliedStock, setAppliedStock] = useState(null);
   const [loading, setLoading] = useState(false), [apiError, setApiError] = useState('');
@@ -77,7 +86,7 @@ const SheetOptimizer = () => {
   const editId = new URLSearchParams(location.search).get('edit');
   const requestedProject = projects.find(project => String(project.id) === editId);
   const [projectsStatus, setProjectsStatus] = useState('loading'), [projectLoadAttempt, setProjectLoadAttempt] = useState(0);
-  const [planName, setPlanName] = useState(''), [editingProject, setEditingProject] = useState(null);
+  const [planName, setPlanName] = useState(imported?.name || ''), [editingProject, setEditingProject] = useState(null);
   const [saveMode, setSaveMode] = useState('new'), [saveAttempted, setSaveAttempted] = useState(false);
   const [saving, setSaving] = useState(false), [saved, setSaved] = useState(null), [saveError, setSaveError] = useState(null);
   const [confirmUpdate, setConfirmUpdate] = useState(false), [loadOpen, setLoadOpen] = useState(false);
@@ -165,7 +174,7 @@ const SheetOptimizer = () => {
   };
   const loadProject = project => {
     retire();
-    setParts(project.parts_data.map((part, index) => ({ ...part, id: part.id || `part_${index + 1}`, width: String(part.width), height: String(part.height), quantity: String(part.quantity), name: part.name || '' })));
+    setParts(restoreParts(project.parts_data));
     setFormats(restoreSheetFormats(project));
     setThickness(project.sheet_thickness == null ? '' : String(project.sheet_thickness)); setKerf(String(project.kerf_width));
     setProduct(project.product ? { ...selectionFromSnapshot(project.product), savedDetails: project.product.details, detailLabels: project.product.detail_labels } : selectionFromLegacyMaterial('sheet', materialLabel(project.material_type || '', t)));
@@ -185,7 +194,7 @@ const SheetOptimizer = () => {
       const data = JSON.parse(localStorage.getItem('partsible-3d-sheet-import'));
       if (!data || data.source !== 'model-cutlist-sheet' || !data.parts?.length) throw new Error('Missing cutlist');
       retire();
-      setParts(data.parts.map((part, index) => ({ ...part, id: part.id || `part_${index + 1}`, width: String(part.width), height: String(part.height), quantity: String(part.quantity), name: part.name || '' })));
+      setParts(restoreParts(data.parts));
       setPlanName(data.projectName || '');
       if (data.product?.type) setProduct(data.product);
       if (data.sheetThickness != null) setThickness(String(data.sheetThickness));

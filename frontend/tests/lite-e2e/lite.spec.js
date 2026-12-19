@@ -41,6 +41,35 @@ test("a first visit shows Lite without interrupting it", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
 });
 
+test("the coffee link stays clear of the planner and out of print", async ({ page }) => {
+  const seen = watchRequests(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/cutting");
+  const support = { name: "Buy me a coffee" };
+  const tab = page.getByRole("contentinfo").getByRole("link", support);
+  await expect(tab).toHaveAttribute("href", "https://ko-fi.com/nordstad");
+  await expect(tab).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(tab).toHaveAttribute("target", "_blank");
+  await expect(tab).toHaveCSS("position", "fixed");
+  await expect(tab).toBeInViewport({ ratio: 1 });
+  const planner = await page.getByRole("main").boundingBox();
+  expect((await tab.boundingBox()).x).toBeGreaterThanOrEqual(planner.x + planner.width);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  const cup = page.getByRole("navigation").getByRole("link", support);
+  await expect(cup).toBeInViewport({ ratio: 1 });
+  await expect(cup).toHaveAttribute("href", "https://ko-fi.com/nordstad");
+  await expect(tab).toHaveCSS("position", "static");
+  await expect(tab.getByText(support.name)).toBeVisible();
+  const theme = await page.locator(".app-nav-theme").boundingBox();
+  const icon = await cup.boundingBox();
+  expect(icon.y).toBe(theme.y);
+  expect(icon.x + icon.width).toBeLessThan(theme.x);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("link", support)).toHaveCount(0);
+  expect(seen.outside).toEqual([]);
+});
+
 test("a wallpaper plan is solved in the browser, saved, and can be modified from the dashboard", async ({ page }) => {
   await page.goto(`${APP}#/wallpaper`);
   const seen = watchRequests(page);

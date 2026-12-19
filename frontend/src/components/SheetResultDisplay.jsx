@@ -122,7 +122,7 @@ const SheetResultDisplay = ({ result, projectName, refined = false, purchase, pa
               disabled={activeSheetIndex === result.sheets.length - 1}
               aria-label={t('workflow.nextSheet')}
             ><ArrowRight /></button>
-            {refined && <span className="sheet-selected-facts">{t('workflow.partCount', { count: selectedSheet.parts_count })}</span>}
+            {refined && <span className="sheet-selected-facts">{t('ui.partCount', { count: selectedSheet.parts.length })}</span>}
           </div>
         )}
         {refined && hasDiagram && <div className="sheet-plan-paper">

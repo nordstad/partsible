@@ -1,0 +1,22 @@
+.ai-page { overflow-wrap: anywhere; }
+.ai-page .ai-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin: 28px 0; }
+.ai-page section { min-width: 0; }
+.ai-page h2 { font-size: 20px; font-weight: 700; margin: 0 0 12px; }
+.ai-page > section:first-of-type:not(.fold) { margin-top: 24px; }
+.ai-page p { max-width: 70ch; line-height: 1.55; color: var(--ink-2); }
+.ai-page .ai-ideas { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+.ai-page label { display: block; font-weight: 700; margin: 16px 0 6px; }
+.ai-page textarea.form-input { display: block; height: auto; resize: vertical; font-weight: 400; }
+.ai-page .ai-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; margin: 16px 0; }
+.ai-page code { display: block; padding: 12px; margin-top: 12px; background: var(--ground-2); }
+.ai-page [role="alert"] { color: var(--revision); margin-top: 8px; }
+.ai-page .ai-plans { margin: 20px 0; border-top: 1px solid var(--rule-hair); }
+.ai-page .ai-backup { padding-top: 24px; border-top: 1px solid var(--rule-hair); }
+.ai-page .ai-plans li {
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between;
+  gap: 12px 24px; padding: 16px 0; border-bottom: 1px solid var(--rule-hair);
+}
+@media (max-width: 767px) {
+  .ai-page .ai-columns { grid-template-columns: 1fr; gap: 24px; }
+  .ai-page h2 { font-size: 18px; }
+}
