@@ -78,6 +78,7 @@ nav:
       - Getting started: getting-started.md
       - Lite or self-hosted: lite-vs-self-hosted.md
   - Plan a project:
+      - Use with AI (Lite): guide/use-with-ai.md
       - Board cutting: guide/board-cutting.md
       - Sheet cutting: guide/sheet-cutting.md
       - Tile layout: guide/tile-layout.md

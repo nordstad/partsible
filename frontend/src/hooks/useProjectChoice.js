@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createProjectGroup } from '../utils/api';
 import { NEW_PROJECT } from '../components/ProjectPicker';
+import { useProjectDraft } from '../contexts/ProjectDraft';
 
 const LAST_PROJECT_KEY = 'partsible.lastProjectGroup';
 
@@ -27,10 +28,14 @@ export function useProjectChoice({ groups, onCreated, fallbackName }) {
   const [typedName, setTypedName] = useState(null);
 
   const find = (id) => groups.find((group) => String(group.id) === String(id));
-  const defaultGroup = find(readLast()) || groups[0];
+  const { draft, plan } = useProjectDraft();
+  const importedName = plan && draft.name.trim();
+  const defaultGroup = importedName
+    ? groups.find(group => group.name.trim().toLowerCase() === importedName.toLowerCase())
+    : find(readLast()) || groups[0];
   const groupId = picked === NEW_PROJECT || find(picked) ? picked : defaultGroup?.id ?? NEW_PROJECT;
   const defaultName = t('ui.defaultProjectName');
-  const newName = typedName ?? (groups.length === 0 ? defaultName : '');
+  const newName = typedName ?? (importedName || (groups.length === 0 ? defaultName : ''));
 
   // Returns the id to save under, making the project first so that a failure
   // there saves nothing.

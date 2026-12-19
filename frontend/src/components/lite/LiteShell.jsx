@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { SELF_HOSTED_URL, PRIVACY_URL, SUPPORT_URL } from '../../utils/mode';
+import { ProjectDraftProvider } from '../../contexts/ProjectDraft';
+import { SELF_HOSTED_URL, PRIVACY_URL } from '../../utils/mode';
+import CoffeeLink from './CoffeeLink';
+import './CoffeeLink.css';
 import { analyticsState, setAnalyticsEnabled, startAnalytics, track } from '../../utils/analytics';
 import { version as appVersion } from '../../../package.json';
 
@@ -79,7 +82,7 @@ const LiteShell = ({ children }) => {
 
   return (
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ flex: 1 }}>{children}</div>
+      <div style={{ flex: 1 }}><ProjectDraftProvider>{children}</ProjectDraftProvider></div>
       {bannerOpen && <Banner onDismiss={dismissBanner} />}
       <div className="lite-dock">
       <footer
@@ -92,7 +95,7 @@ const LiteShell = ({ children }) => {
         <a href={SELF_HOSTED_URL} target="_blank" rel="noopener noreferrer" onClick={countCta('footer')}>{t('lite.footer.full')}</a>
         <a href={DOCS_URL} target="_blank" rel="noopener noreferrer">{t('lite.footer.docs')}</a>
         <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">{t('lite.footer.source')}</a>
-        <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">{t('lite.footer.support')}</a>
+        <CoffeeLink />
         <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">{t('lite.analytics.privacy')}</a>
         {analytics !== 'unavailable' && (
           <span>

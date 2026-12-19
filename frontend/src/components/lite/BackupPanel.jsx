@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { backupExport, backupImport, backupPreview, hasSavedWork } from '../../runtime/localBackend';
+import { backupImport, backupPreview, hasSavedWork } from '../../runtime/localBackend';
 import {
-  getStorageStatus, markExported, needsBackupReminder, readLastExported, requestPersistence,
+  getStorageStatus, needsBackupReminder, readLastExported, requestPersistence,
 } from '../../runtime/dataSafety';
-import { track } from '../../utils/analytics';
+import { downloadBackup } from './downloadBackup';
 import { VISUALLY_HIDDEN } from '../../utils/visuallyHidden';
 import { Chevron } from '../icons';
 import StockSketch from '../StockSketch';
@@ -12,15 +12,6 @@ import StockSketch from '../StockSketch';
 const planKinds = { projects: 'board', sheet_projects: 'sheet', tile_projects: 'tile', wallpaper_projects: 'wallpaper' };
 
 const BACKUP_ERRORS = ['notBackup', 'tooNew', 'invalid', 'stale', 'previewRequired', 'confirmationRequired'];
-
-const download = (name, data) => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
-};
 
 /* Lite's answer to "what if I lose my browser data": export, import, a
    reminder, and an honest word about whether the browser will keep it. */
@@ -73,10 +64,7 @@ const BackupPanel = () => {
 
   const exportNow = async () => {
     try {
-      const backup = await backupExport();
-      download(`partsible-backup-${new Date().toISOString().slice(0, 10)}.json`, backup);
-      markExported();
-      track('project_exported');
+      await downloadBackup();
       setLastExported(readLastExported());
       setFeedback({ text: t('lite.backup.exported') });
     } catch {

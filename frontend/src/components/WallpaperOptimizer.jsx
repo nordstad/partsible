@@ -16,6 +16,7 @@ import WallpaperHangingStrategy from './WallpaperHangingStrategy';
 import { wallpaperAnnotationLines, wallpaperLabelPosition } from '../utils/wallpaperLabelLayout';
 import { modalTrigger } from './Modal';
 import { useProjectChoice } from '../hooks/useProjectChoice';
+import { useProjectDraft } from '../contexts/ProjectDraft';
 import WallOutlineEditor from './WallOutlineEditor';
 import { ArrowLeft, ArrowRight, Tick } from './icons';
 import FormField, { SectionStatus, splitUnit } from './FormField';
@@ -325,17 +326,26 @@ const WallpaperOptimizer = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
-  const [wallpaper, setWallpaper] = useState({ name: '', manufacturer: '', roll_width: '530', roll_length: '10050', repeat: '0', match: 'straight', price_per_roll: '' });
-  const [walls, setWalls] = useState(() => [initialWall(t)]);
-  const [corners, setCorners] = useState([]);
+  const { plan: imported } = useProjectDraft();
+  const [wallpaper, setWallpaper] = useState(() => ({
+    name: imported?.material || '', manufacturer: imported?.manufacturer || '',
+    roll_width: imported ? text(imported.rollWidth) : '530', roll_length: imported ? text(imported.rollLength) : '10050',
+    repeat: text(imported?.repeat ?? 0), match: imported?.match || 'straight', price_per_roll: '',
+  }));
+  const [walls, setWalls] = useState(() => imported ? imported.walls.map(({ name, width, height }, index) => ({
+    ...initialWall(t), name: name || wallLetter(index, t),
+    width_top: text(width), width_middle: text(width), width_bottom: text(width),
+    height_left: text(height), height_middle: text(height), height_right: text(height),
+  })) : [initialWall(t)]);
+  const [corners, setCorners] = useState(() => imported ? imported.walls.slice(1).map(initialCorner) : []);
   const [closed, setClosed] = useState(false);
-  const [patterned, setPatterned] = useState(false);
+  const [patterned, setPatterned] = useState(!!imported?.repeat);
   const [plan, setPlan] = useState(null);
   const [calculating, setCalculating] = useState(false);
   const inputRevision = useRef(0);
   const calculationRequest = useRef(null);
   const [error, setError] = useState('');
-  const [projectName, setProjectName] = useState('');
+  const [projectName, setProjectName] = useState(imported?.name || '');
   const [saved, setSaved] = useState(null);
   const [saving, setSaving] = useState(false);
   const saveRequest = useRef(null);

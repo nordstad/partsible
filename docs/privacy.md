@@ -15,6 +15,17 @@ projects are saved only in this browser on this device. They are never
 uploaded. Clearing browser data deletes them, so export a backup if you want to
 keep them.
 
+[Use with AI](guide/use-with-ai.md) copies instructions for use in your own
+chat. Partsible never asks for AI credentials or contacts an AI provider.
+What you choose to share in a chat is subject to that provider's policies.
+Imported drafts stay in the current tab until cleared or reloaded. Save plans
+to keep them. Keep full backups out of chats.
+
+An installed skill can use a [local supplier profile](guide/use-with-ai.md#remember-a-supplier-for-next-time)
+with your permission. Lite does not access these files. Your assistant may
+send information it reads to its model provider. Remove personal details
+from supplier screenshots and price lists before sharing them.
+
 ## Hosting
 
 Partsible Lite and this documentation site are served by Cloudflare Pages. Like
@@ -36,11 +47,12 @@ personal information and does not follow you across websites.
 
 **What we collect, and why.** Which pages and tools are opened, whether an
 optimisation succeeded or failed, whether a project was saved or exported,
-whether a link to the self-hosted version was clicked, and whether the calculation engine
-failed, with the tool in use and the stage (starting up, calculating or
-crashing), but never the error text. Umami also records your browser,
-operating system, screen size, language and country. We use this only to learn which features are used
-and what is broken, so we can improve Partsible.
+whether a link to the self-hosted version was clicked, and whether the
+calculation engine failed, with the tool in use and the stage (starting up,
+calculating or crashing), but never the error text. Umami also records your
+browser, operating system, screen size, language and country. We use this
+only to learn which features are used and what is broken, so we can improve
+Partsible.
 
 **What we never collect.** Project names, measurements, uploaded files,
 anything you type, your name or email address, or your IP address as a stored
@@ -48,8 +60,9 @@ value. Sizes are grouped into coarse ranges such as "6 to 20 parts", never
 exact values. Lite has no accounts, so nothing can be linked to a person.
 
 **Turn it off.** In [Partsible Lite](https://partsible.com/), select
-**Turn off** next to **Analytics: on** in the footer. We also respect your browser's Do Not Track and Global Privacy
-Control settings, and when either is set nothing is loaded at all.
+**Turn off** next to **Analytics: on** in the footer. We also respect your
+browser's Do Not Track and Global Privacy Control settings, and when either
+is set nothing is loaded at all.
 
 The choice is stored only in your browser and is never sent anywhere. Clearing
 browser data resets it.

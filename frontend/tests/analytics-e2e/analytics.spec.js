@@ -58,7 +58,10 @@ test("footer analytics shares the link baseline and still toggles consent", asyn
             range.selectNodeContents(node);
             return range.getBoundingClientRect().top;
           };
-          return [...element.children].map(child => textTop(child.firstChild));
+          // On wide screens the Ko-fi tab is fixed outside the footer row.
+          return [...element.children]
+            .filter(child => getComputedStyle(child).position !== "fixed")
+            .map(child => textTop(child.firstChild));
         });
         expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
       }

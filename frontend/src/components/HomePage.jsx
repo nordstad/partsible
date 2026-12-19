@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import CatalogPage from './CatalogPage';
-import { BoardIcon, SheetIcon, CubeIcon, TileIcon, WallpaperIcon } from './icons';
+import { BoardIcon, SheetIcon, CubeIcon, TileIcon, WallpaperIcon, ChatIcon } from './icons';
 import { getHealth, getLatestRelease } from '../utils/api';
 import { isStaticMode, SUPPORT_URL } from '../utils/mode';
 import { version as appVersion } from '../../package.json';
@@ -50,6 +50,7 @@ const TOOLS = [
     body: 'home.modelDescription',
     Icon: CubeIcon,
   },
+  { path: '/ai', title: 'ai.title', body: 'ai.description', Icon: ChatIcon, liteOnly: true },
 ];
 
 /* The materials each tool plans, cut into their plans by a passing blade.
@@ -124,7 +125,7 @@ const HomePage = () => {
 
       <div className="hp-grid-area">
         <div className="hp-grid">
-          {TOOLS.map(({ path, title, body, Icon }) => (
+          {TOOLS.filter(tool => !tool.liteOnly || isStaticMode()).map(({ path, title, body, Icon }) => (
             <Link key={path} to={path} className="hp-card">
               <div className="hp-card-ic"><Icon size={22} /></div>
               <div>

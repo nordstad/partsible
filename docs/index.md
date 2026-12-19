@@ -44,8 +44,9 @@ lumber yard, you can [buy me a coffee](https://ko-fi.com/nordstad).
 - **Five ways in.** Plan board cuts, sheet layouts, tile layouts, or wallpaper
   for a room, or upload an STL or STEP file and let Partsible measure the parts
   for you.
-- **AI-ready.** A REST API and an MCP server let an AI assistant drive the
-  optimizer in natural language.
+- **Use your own AI assistant.** [Prepare a draft in a chat](guide/use-with-ai.md)
+  and calculate in Lite. Self-hosted Partsible also offers a REST API and
+  an [MCP server](guide/mcp-server.md).
 
 ## Where to start
 
@@ -100,6 +101,15 @@ lumber yard, you can [buy me a coffee](https://ko-fi.com/nordstad).
     Upload an STL or STEP file and skip typing part lists by hand.
 
     [:octicons-arrow-right-24: 3D model / STEP cutlists](guide/model-cutlist.md)
+
+- :material-message-text-outline:{ .lg .middle } **Starting from notes or a chat?**
+
+    ---
+
+    Copy instructions or install the skill. Bring your draft back to Lite
+    to check measurements, plan cuts and back up saved work.
+
+    [:octicons-arrow-right-24: Use with AI](guide/use-with-ai.md)
 
 </div>
 <!-- markdownlint-enable MD033 -->

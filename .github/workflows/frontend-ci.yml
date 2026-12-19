@@ -8,10 +8,12 @@ on:
     branches: [main]
     paths:
       - "frontend/**"
+      - "skills/partsible/**"
       - ".github/workflows/frontend-ci.yml"
   pull_request:
     paths:
       - "frontend/**"
+      - "skills/partsible/**"
       - ".github/workflows/frontend-ci.yml"
 
 jobs:

@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { useDarkMode } from '../hooks/useDarkMode';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useProjectDraft } from '../contexts/ProjectDraft';
 import { LANGUAGES } from '../i18n/languages';
 import AuthModal from './auth/AuthModal';
+import CoffeeLink from './lite/CoffeeLink';
 import { modalTrigger } from './Modal';
 import { isStaticMode } from '../utils/mode';
 import { focusDestination } from '../utils/focusDestination';
@@ -67,6 +69,7 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
   const { user, isAuthenticated, logout, needsSetup, singleUser, setupCheckError, authStorageError } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const lite = isStaticMode();
+  const { plan } = useProjectDraft();
   const routeKey = pathname === '/' ? 'accessibilityUi.homeTitle'
     : pathname.startsWith('/dashboard/project/') ? 'ui.project'
       : pathname === '/dashboard' ? 'common.myProjects'
@@ -223,6 +226,7 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
               )}
             </div>
           </div>
+          {import.meta.env.VITE_PARTSIBLE_MODE === 'static' && <CoffeeLink />}
           <DayNight isDark={isDark} setIsDark={setIsDark} t={t} />
           <button ref={menuButton} type="button" className="app-nav-menu"
             aria-label={t(menuOpen ? 'common.closeMenu' : 'common.openMenu')}
@@ -242,6 +246,7 @@ const CatalogPage = ({ children, bodyClassName = '', title }) => {
             <button type="button" className="btn" onClick={() => window.location.reload()}>{t('common.authStorageRetry')}</button>
           </section>
         )}
+        {plan && <p className="mb-4"><Link className="btn-text" to="/ai">← {t('ai.back')}</Link></p>}
         {children}
       </main>
       {!lite && !setupCheckError && !authStorageError && (

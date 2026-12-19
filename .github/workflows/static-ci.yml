@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - "frontend/**"
+      - "skills/partsible/**"
       - "backend/partsible/**"
       - "backend/tests/test_build_lite.py"
       - "backend/tests/test_no_lite_code.py"
@@ -19,6 +20,7 @@ on:
   pull_request:
     paths:
       - "frontend/**"
+      - "skills/partsible/**"
       - "backend/partsible/**"
       - "backend/tests/test_build_lite.py"
       - "backend/tests/test_no_lite_code.py"

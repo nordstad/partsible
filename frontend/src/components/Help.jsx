@@ -176,6 +176,7 @@ const HelpPage = () => {
               </tr>
             </tbody>
           </table>
+          {accountContext.context === 'lite' && <p><Link to="/ai">{t('ai.title')}</Link> · {t('ai.description')}</p>}
           <p>
             {t('help.chooseIntro')}
           </p>

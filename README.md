@@ -44,8 +44,9 @@ storage.
   server. Self-hosted Partsible contains no analytics. Only the public demo and
   docs site use anonymous, cookie-free usage counting; see the
   [privacy page](https://docs.partsible.com/privacy/).
-- **AI Assistant Integration**: Includes an MCP (Model Context Protocol) server
-  for any MCP-compatible AI assistant or agent.
+- **Use your own AI assistant**: [Prepare a draft for Lite](https://docs.partsible.com/guide/use-with-ai/)
+  with a copyable prompt or reusable skill. Self-hosted Partsible also
+  includes an MCP (Model Context Protocol) server.
 
 ---
 
@@ -80,6 +81,16 @@ with nothing to install and no account. It runs entirely in your browser,
 saves projects only in that browser, and has no accounts, REST API or MCP
 server. See
 [Lite or self-hosted](https://docs.partsible.com/lite-vs-self-hosted/).
+
+**Already planning in a chat?** Open [Use with AI](https://partsible.com/#/ai),
+copy the instructions into your assistant, then bring the draft back to Lite
+to check the measurements and calculate locally. You use your own AI account
+or model. For repeated use, install the [Partsible skill](skills/partsible/SKILL.md):
+
+```bash
+npx skills add nordstad/partsible --skill partsible
+```
+
 Running your own server (below) is the self-hosted version.
 
 Partsible is free and developed in my spare time. If it is useful to you, you
