@@ -10,6 +10,7 @@
 }
 .lite-coffee:hover { text-decoration: underline; text-underline-offset: 3px; }
 .lite-coffee:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lite-dock .lite-coffee { align-self: center; }
 .app-nav .lite-coffee { display: none; }
 
 /* Keep the tab outside the 1080px planner, including room for the scrollbar. */

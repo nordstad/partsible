@@ -87,7 +87,7 @@ const LiteShell = ({ children }) => {
       <div className="lite-dock">
       <footer
         style={{
-          display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '4px 18px',
+          display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'center', gap: '4px 18px',
           padding: '8px 16px', borderTop: '1px solid var(--rule)', color: 'var(--ink-3)', fontSize: '12px',
         }}
       >
