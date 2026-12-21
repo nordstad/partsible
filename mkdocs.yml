@@ -45,7 +45,7 @@ theme:
     repo: fontawesome/brands/github
 
 extra_css:
-  - stylesheets/extra.css
+  - stylesheets/partsible.css
 
 extra:
   social:
