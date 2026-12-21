@@ -309,6 +309,16 @@ html { scrollbar-color: var(--pt-line) transparent; }
   .md-typeset .grid.cards > ul > li { transition: none; transform: none !important; }
 }
 
+/* Keep the theme's reading gutters below its desktop sidebar breakpoint. */
+@media (width < 76.25em) {
+  .md-content { padding-inline: .8rem; }
+}
+
+/* Keep code blocks inside those gutters rather than bleeding to the edges. */
+@media (width < 45em) {
+  .md-content__inner > :is(pre, .highlight) { margin-inline: 0; }
+}
+
 @media (max-width: 44.9375em) {
   .md-typeset h1 { font-size: 1.8rem; }
   .md-typeset h2 { font-size: 1.3rem; }
