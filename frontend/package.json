@@ -9,11 +9,11 @@
     "@fontsource/archivo": "^5.3.1",
     "@fontsource/archivo-narrow": "^5.3.1",
     "axios": "^1.22.0",
-    "i18next": "^27.2.12",
+    "i18next": "^27.2.15",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^18.0.3",
-    "react-router-dom": "^7.18.7",
+    "react-i18next": "^18.0.4",
+    "react-router-dom": "^7.18.8",
     "three": "0.187.0"
   },
   "scripts": {
@@ -29,7 +29,7 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -37,12 +37,12 @@
     "@vitejs/plugin-react": "^6.3.1",
     "autoprefixer": "^10.7.1",
     "esbuild": "^0.28.2",
-    "jsdom": "^31.2.0",
+    "jsdom": "^31.3.0",
     "playwright": "^1.55.0",
     "postcss": "^8.5.35",
     "source-map-js": "^1.2.4",
     "tailwindcss": "^4.3.3",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }
