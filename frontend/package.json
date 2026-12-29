@@ -6,15 +6,15 @@
   "type": "module",
   "packageManager": "npm@11.12.1",
   "dependencies": {
-    "@fontsource/archivo": "^5.3.1",
-    "@fontsource/archivo-narrow": "^5.3.1",
-    "axios": "^1.22.0",
-    "i18next": "^27.2.15",
+    "@fontsource/archivo": "^6.0.0",
+    "@fontsource/archivo-narrow": "^6.0.0",
+    "axios": "^1.23.0",
+    "i18next": "^27.2.17",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^18.0.4",
+    "react-i18next": "^18.0.5",
     "react-router-dom": "^7.18.8",
-    "three": "0.187.0"
+    "three": "0.188.0"
   },
   "scripts": {
     "start": "vite",
@@ -34,7 +34,7 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "autoprefixer": "^10.7.1",
     "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
@@ -42,7 +42,7 @@
     "postcss": "^8.5.35",
     "source-map-js": "^1.2.4",
     "tailwindcss": "^4.3.3",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
